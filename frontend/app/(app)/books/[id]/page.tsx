@@ -1,20 +1,20 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { BookForm, type BookFormValues } from '@/components/BookForm';
+import { BackToBookListLink } from '@/components/BackToBookListLink';
+import { BookForm } from '@/components/BookForm';
 import { ErrorAlert } from '@/components/ErrorAlert';
+import { deleteBook, errorMessages, getBook, isBookNotFound, updateBook } from '@/lib/api';
 import {
-  ApiError,
-  deleteBook,
-  errorMessages,
-  getBook,
-  updateBook,
-  type BookInput,
-} from '@/lib/api';
+  changedFields,
+  toBookFormValues,
+  toBookInput,
+  type BookFormValues,
+} from '@/lib/bookInput';
 import { formatDateTime } from '@/lib/format';
 import { STATUS_LABELS } from '@/lib/labels';
+import { useRememberedBookListHref } from '@/lib/navigation';
 import type { Book } from '@/lib/types';
 import { cardClass, dangerButtonClass } from '@/lib/ui';
 import { useCategories } from '@/lib/useCategories';
@@ -26,15 +26,10 @@ interface DetailState {
   errors?: string[];
 }
 
-const backLink = (
-  <Link href="/books" className="text-sm font-medium text-blue-700 hover:underline">
-    ← Kembali ke daftar buku
-  </Link>
-);
-
 export default function BookDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const bookListHref = useRememberedBookListHref();
   const { categories, errors: categoryErrors } = useCategories();
 
   const [detail, setDetail] = useState<DetailState | null>(null);
@@ -50,11 +45,7 @@ export default function BookDetailPage() {
       })
       .catch((error: unknown) => {
         if (!active) return;
-        if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
-          setDetail({ id, notFound: true });
-        } else {
-          setDetail({ id, errors: errorMessages(error) });
-        }
+        setDetail(isBookNotFound(error) ? { id, notFound: true } : { id, errors: errorMessages(error) });
       });
     return () => {
       active = false;
@@ -70,7 +61,7 @@ export default function BookDetailPage() {
   if (current.notFound) {
     return (
       <div className="space-y-4">
-        {backLink}
+        <BackToBookListLink />
         <div className="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-10 text-center">
           <p className="text-lg font-medium text-gray-900">Buku tidak ditemukan</p>
           <p className="mt-1 text-sm text-gray-600">
@@ -85,7 +76,7 @@ export default function BookDetailPage() {
   if (!book) {
     return (
       <div className="space-y-4">
-        {backLink}
+        <BackToBookListLink />
         <ErrorAlert messages={current.errors ?? []} />
       </div>
     );
@@ -95,15 +86,7 @@ export default function BookDetailPage() {
     if (!book) return;
     setNotice('');
 
-    const changes: Partial<BookInput> = {};
-    const title = values.title.trim();
-    const author = values.author.trim();
-    const categoryId = values.categoryId || null;
-    if (title !== book.title) changes.title = title;
-    if (author !== book.author) changes.author = author;
-    if (values.status !== book.status) changes.status = values.status;
-    if (categoryId !== book.categoryId) changes.categoryId = categoryId;
-
+    const changes = changedFields(book, toBookInput(values));
     if (Object.keys(changes).length === 0) {
       setNotice('Tidak ada perubahan.');
       return;
@@ -124,7 +107,7 @@ export default function BookDetailPage() {
     setDeleteErrors([]);
     try {
       await deleteBook(book.id);
-      router.push('/books');
+      router.push(bookListHref);
     } catch (error) {
       setDeleteErrors(errorMessages(error));
       setDeleting(false);
@@ -142,7 +125,7 @@ export default function BookDetailPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      {backLink}
+      <BackToBookListLink />
       <h1 className="text-2xl font-semibold text-gray-900">{book.title}</h1>
 
       <div className={cardClass}>
@@ -170,12 +153,7 @@ export default function BookDetailPage() {
         </div>
         <BookForm
           key={book.updatedAt}
-          initialValues={{
-            title: book.title,
-            author: book.author,
-            status: book.status,
-            categoryId: book.categoryId ?? '',
-          }}
+          initialValues={toBookFormValues(book)}
           categories={categories}
           submitLabel="Simpan perubahan"
           onSubmit={handleSave}

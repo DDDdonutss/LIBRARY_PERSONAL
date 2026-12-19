@@ -3,24 +3,11 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorAlert } from './ErrorAlert';
 import { errorMessages } from '@/lib/api';
+import { NO_CATEGORY, type BookFormValues } from '@/lib/bookInput';
 import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
 import type { BookStatus, Category } from '@/lib/types';
 import { inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { validateBook } from '@/lib/validation';
-
-export interface BookFormValues {
-  title: string;
-  author: string;
-  status: BookStatus;
-  categoryId: string;
-}
-
-export const EMPTY_BOOK_VALUES: BookFormValues = {
-  title: '',
-  author: '',
-  status: 'WANT_TO_READ',
-  categoryId: '',
-};
 
 interface BookFormProps {
   initialValues: BookFormValues;
@@ -120,7 +107,9 @@ export function BookForm({ initialValues, categories, submitLabel, onSubmit }: B
           disabled={categories === null}
           className={inputClass}
         >
-          <option value="">{categories === null ? 'Memuat kategori…' : 'Tanpa kategori'}</option>
+          <option value={NO_CATEGORY}>
+            {categories === null ? 'Memuat kategori…' : 'Tanpa kategori'}
+          </option>
           {categories?.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}

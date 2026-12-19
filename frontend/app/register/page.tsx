@@ -2,21 +2,27 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { AuthCard } from '@/components/AuthCard';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { errorMessages, register } from '@/lib/api';
-import { saveToken } from '@/lib/auth';
+import { saveToken, useToken } from '@/lib/auth';
+import { BOOK_LIST_PATH } from '@/lib/bookListQuery';
 import { inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { validateRegister } from '@/lib/validation';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const token = useToken();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (token) router.replace(BOOK_LIST_PATH);
+  }, [token, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +39,6 @@ export default function RegisterPage() {
     try {
       const result = await register({ name: name.trim(), email: email.trim(), password });
       saveToken(result.accessToken);
-      router.replace('/books');
     } catch (error) {
       setErrors(errorMessages(error));
       setSubmitting(false);

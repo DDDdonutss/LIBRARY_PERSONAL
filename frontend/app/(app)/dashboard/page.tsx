@@ -40,8 +40,8 @@ export default function DashboardPage() {
       return (
         <div className="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-10 text-center text-sm text-gray-600">
           <p>Belum ada buku.</p>
-          <Link href="/books" className="mt-2 inline-block font-medium text-blue-700 hover:underline">
-            Tambah buku di halaman Daftar Buku
+          <Link href="/books/new" className="mt-2 inline-block font-medium text-blue-700 hover:underline">
+            Tambah buku pertama
           </Link>
         </div>
       );
