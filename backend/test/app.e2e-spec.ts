@@ -815,6 +815,9 @@ describe('Personal Library API (e2e)', () => {
       expect(await bookCount(user)).toBe(500);
     });
 
+    it('body di atas 2 MB tetap ditolak → 413', () =>
+      importCsv(owner, 'x'.repeat(2 * 1024 * 1024)).expect(413));
+
     it('body tanpa csv → 400', () =>
       api()
         .post(`${API}/books/import`)
