@@ -8,9 +8,9 @@ import {
   MaxLength,
 } from 'class-validator';
 import { trimString } from '../../common/transforms/trim-string.js';
-import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from '../book-limits.js';
 import { IsOptionalButNotNull } from '../../common/validators/is-optional-but-not-null.js';
 import { BookStatus } from '../../generated/prisma/enums.js';
+import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from '../book-limits.js';
 
 export class CreateBookDto {
   @Transform(trimString)
