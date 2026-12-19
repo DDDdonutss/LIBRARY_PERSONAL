@@ -28,8 +28,6 @@ body:json {
 }
 
 tests {
-  // Mengirim balik seluruh objek dari GET /books/:id ditolak (issue #32):
-  // PATCH hanya boleh berisi title, author, status, dan/atau categoryId.
   test("status 400", function () {
     expect(res.status).to.equal(400);
   });

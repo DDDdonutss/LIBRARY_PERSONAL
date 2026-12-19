@@ -19,8 +19,6 @@ body:json {
 }
 
 script:pre-request {
-  // User khusus folder ini (issue #22). Email ditulis dengan huruf besar dan
-  // spasi di awal/akhir untuk menguji trim sebelum validasi.
   const email = `Hardening.${Date.now()}@Example.com`;
   bru.setVar("hardeningEmailMixed", email);
   bru.setVar("hardeningEmail", email.toLowerCase());

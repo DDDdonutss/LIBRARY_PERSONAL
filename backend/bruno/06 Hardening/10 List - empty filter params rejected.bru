@@ -15,8 +15,6 @@ auth:bearer {
 }
 
 tests {
-  // Frontend tidak boleh mengirim parameter kosong (issue #33): pilihan
-  // "Semua status/kategori" berarti parameternya tidak dikirim sama sekali.
   test("status 400", function () {
     expect(res.status).to.equal(400);
   });

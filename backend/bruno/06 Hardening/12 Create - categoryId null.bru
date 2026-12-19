@@ -27,7 +27,6 @@ script:post-response {
 }
 
 tests {
-  // Body yang dikirim frontend untuk pilihan "Tanpa kategori" (issue #31).
   test("status 201 (categoryId null diterima)", function () {
     expect(res.status).to.equal(201);
   });
