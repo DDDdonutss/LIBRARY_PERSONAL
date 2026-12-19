@@ -2,7 +2,7 @@
 
 Penjelasan dalam bahasa Indonesia untuk setiap commit di branch `main`: apa yang diubah dan apa maksudnya. Judul commit asli tetap apa adanya (bahasa Inggris, format Conventional Commits). History tidak ditulis ulang, karena SHA commit dirujuk di [`IMPLEMENTATION-LOG.md`](IMPLEMENTATION-LOG.md), di halaman PR, dan di issue.
 
-**Cakupan:** 94 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`592fb59`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/592fb595a70fae0ee1194488db37ad3bb9c61bd1) (merge PR #43, 2026-11-21). Commit sesudahnya dicatat pada pembaruan berikutnya.
+**Cakupan:** 96 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`b9ef62d`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/b9ef62d84b4bf3e4b9c87298a02f868942c59537) (merge PR #44, 2026-11-21). Commit sesudahnya dicatat pada pembaruan berikutnya.
 
 ## Cara Membaca
 
@@ -31,7 +31,7 @@ Teks dalam kurung setelah awalan menunjukkan bagian yang diubah, mis. `feat(auth
 | 15 Nov 2026 | Pelacakan lewat GitHub Issues, hapus Observe, kategori final, audit dokumen | [#17](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/17)–[#21](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/21) |
 | 17 Nov 2026 | Hardening backend, token akun terhapus, rate limiting, unit test dan CI | [#24](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/24)–[#28](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/28) |
 | 18 Nov 2026 | Edit README lewat web GitHub | — |
-| 21 Nov 2026 | Frontend dalam 6 tahap, tes Bruno tambahan, dokumentasi rilis | [#35](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/35)–[#43](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/43) |
+| 21 Nov 2026 | Frontend dalam 6 tahap, tes Bruno tambahan, dokumentasi rilis, panduan riwayat commit | [#35](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/35)–[#44](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/44) |
 
 ## Detail per PR
 
@@ -354,3 +354,13 @@ Mencatat merge PR #42 dan penghapusan dua branch lama.
 | Commit | Tanggal | Judul asli | Maksud perubahan |
 |---|---|---|---|
 | [`832f571`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/832f5711c0a1230cb16f2bf2c0dcaed3c689c588) | 2026-11-21 | docs: record PR #42 merge and old branch cleanup | Mencatat merge PR #42 dan penghapusan dua branch lama di Implementation Log. |
+
+### PR [#44](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/44) — Panduan riwayat commit
+
+Merge [`b9ef62d`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/b9ef62d84b4bf3e4b9c87298a02f868942c59537) · 2026-11-21 · branch `docs/commit-history`
+
+Menambahkan dokumen ini.
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`7c4c1b3`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/7c4c1b3df851a1b3c79c4065aa9b488f8281e239) | 2026-11-21 | docs: add commit history guide in Indonesian | Menambahkan `docs/RIWAYAT-COMMIT.md`, yang menjelaskan 94 commit di `main` sampai PR #43 dalam bahasa Indonesia, per PR, dengan tautan ke setiap commit dan PR. History tidak ditulis ulang karena SHA-nya dirujuk di Implementation Log, PR, dan issue. Dokumen ini juga ditautkan dari README, dan PR #43 dicatat di Implementation Log. |
