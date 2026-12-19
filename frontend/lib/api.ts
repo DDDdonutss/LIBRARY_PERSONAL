@@ -10,6 +10,7 @@ import type {
   BookStatus,
   Category,
   DeleteBookResponse,
+  ImportResult,
   User,
 } from './types';
 import { withQuery } from './url';
@@ -21,6 +22,7 @@ const HttpStatus = {
   BadRequest: 400,
   Unauthorized: 401,
   NotFound: 404,
+  PayloadTooLarge: 413,
   TooManyRequests: 429,
   InternalServerError: 500,
 } as const;
@@ -29,6 +31,7 @@ export const NETWORK_ERROR_STATUS = 0;
 export const NETWORK_ERROR_MESSAGE = 'Tidak dapat terhubung ke server';
 export const TIMEOUT_MESSAGE = 'Server tidak merespons. Coba lagi.';
 export const GENERIC_ERROR_MESSAGE = 'Terjadi kesalahan, coba lagi';
+const PAYLOAD_TOO_LARGE_MESSAGE = 'Data terlalu besar untuk dikirim.';
 const MISSING_API_URL_MESSAGE =
   'NEXT_PUBLIC_API_URL belum diisi. Salin .env.example menjadi .env.local, lalu jalankan ulang npm run dev.';
 
@@ -51,22 +54,35 @@ interface RequestOptions {
   body?: unknown;
 }
 
-export async function apiFetch<T>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
+export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await request(path, options);
+  return (await readJson(response)) as T;
+}
+
+async function apiDownload(path: string): Promise<Blob> {
+  const response = await request(path);
+  return response.blob();
+}
+
+async function request(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<Response> {
   const response = await send(`${apiBaseUrl()}${path}`, {
     method,
     headers: requestHeaders(body),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const data: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
     if (response.status === HttpStatus.Unauthorized && path !== LOGIN_ENDPOINT) {
       endExpiredSession();
     }
-    throw new ApiError(response.status, errorMessagesFrom(response, data));
+    throw new ApiError(response.status, errorMessagesFrom(response, await readJson(response)));
   }
 
-  return data as T;
+  return response;
+}
+
+function readJson(response: Response): Promise<unknown> {
+  return response.json().catch(() => null);
 }
 
 export function errorMessages(error: unknown): string[] {
@@ -120,6 +136,7 @@ function endExpiredSession(): void {
 
 function errorMessagesFrom(response: Response, data: unknown): string[] {
   if (response.status >= HttpStatus.InternalServerError) return [GENERIC_ERROR_MESSAGE];
+  if (response.status === HttpStatus.PayloadTooLarge) return [PAYLOAD_TOO_LARGE_MESSAGE];
 
   const retryAfter = retryAfterSeconds(response);
   if (response.status === HttpStatus.TooManyRequests && retryAfter) {
@@ -205,4 +222,12 @@ export function deleteBook(id: string) {
 
 export function getStats() {
   return apiFetch<BookStats>('/books/stats');
+}
+
+export function exportBooksCsv() {
+  return apiDownload('/books/export');
+}
+
+export function importBooksCsv(csv: string) {
+  return apiFetch<ImportResult>('/books/import', { method: 'POST', body: { csv } });
 }

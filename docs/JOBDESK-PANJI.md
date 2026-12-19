@@ -2,8 +2,8 @@
 # Backend, Database & Integration Developer
 
 **Project:** Personal Library Management  
-**Version:** 1.12  
-**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.12 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
+**Version:** 1.13  
+**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.13 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
 **Role:** Team Lead, Backend Developer, Database Developer, Integration Developer
 
 ---
@@ -66,6 +66,7 @@ Mengimplementasikan:
 - Filter kategori.
 - Pagination.
 - Urutan daftar: terbaru, judul A–Z, penulis A–Z.
+- Ekspor koleksi ke CSV dan impor buku dari CSV (buku yang sudah ada dilewati).
 - Statistik koleksi (total, per status, per kategori) untuk dashboard.
 
 ### E. Category API
@@ -219,6 +220,7 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 - Update request dan response.
 - Delete response.
 - Stats response (dashboard).
+- Export CSV response dan import CSV request/response.
 
 ### Categories
 - Category list response.
@@ -233,12 +235,13 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 
 ### Error Handling
 Gunakan HTTP status yang sesuai:
-- 200 OK — GET, login, PATCH, DELETE
+- 200 OK — GET, login, PATCH, DELETE, impor CSV
 - 201 Created — register, create book
 - 400 Bad Request — validasi gagal, field tidak dikenal, ID bukan UUID, kategori tidak ada
 - 401 Unauthorized — token tidak ada/tidak valid, kredensial salah
 - 404 Not Found — buku tidak ada **atau milik user lain**
 - 409 Conflict — email sudah terdaftar
+- 413 Payload Too Large — body JSON lebih dari 2 MB
 - 500 Internal Server Error — kesalahan tak terduga
 
 ## 8. Backend Structure (aktual)
@@ -247,7 +250,7 @@ Rancangan awal di versi 1.0 diikuti; struktur di bawah adalah hasil implementasi
 
 ```text
 backend/
-├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search
+├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/              # 20261113060551_init
@@ -394,7 +397,7 @@ Urutan pengerjaan aktual: Category API dikerjakan **sebelum** Book Management, k
 
 ## 11. Testing Checklist
 
-Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 100 request / 159 tes), e2e test (`npm run test:e2e`, 64 tes), dan unit test (`npm test`, 86 tes: `AuthService`, `BooksService` termasuk pencarian dan urutan, nilai `sort`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
+Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 113 request / 183 tes), e2e test (`npm run test:e2e`, 77 tes), dan unit test (`npm test`, 116 tes: `AuthService`, `BooksService` termasuk pencarian dan urutan, nilai `sort`, pembaca dan penulis CSV, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
 
 ### Authentication
 - [x] Register berhasil.
@@ -419,12 +422,15 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 100 request / 15
 - [x] Filter berhasil.
 - [x] Pagination berhasil. *(termasuk batas atas `page`: di luar rentang → 400, bukan 500)*
 - [x] Statistik koleksi benar (per status, per kategori) dan hanya menghitung buku user sendiri.
+- [x] Ekspor CSV berhasil. *(UTF-8 dengan BOM, label status Indonesia, buku paling lama dulu, judul berawalan `=` diamankan)*
+- [x] Impor CSV berhasil. *(koma atau titik koma; buku yang sudah ada dilewati; satu baris salah → 400 dengan nomor baris dan tidak ada yang disimpan; 500 buku diterima; body > 2 MB → 413)*
 
 ### Data Ownership
 - [x] Pengguna A hanya melihat buku miliknya.
 - [x] Pengguna A tidak dapat membaca buku pengguna B.
 - [x] Pengguna A tidak dapat mengubah buku pengguna B.
 - [x] Pengguna A tidak dapat menghapus buku pengguna B.
+- [x] Ekspor hanya memuat buku milik sendiri; impor selalu masuk ke akun pemilik token.
 
 ### Category
 - [x] Kategori tersedia.
@@ -497,3 +503,4 @@ Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9�
 | 1.10 | 2026-11-21 | Frontend selesai (issue #29–#34): §9 `frontend/.env.example`; §10 status Integration dan Testing & Documentation; §11 checklist "Frontend dapat menggunakan API" dan jumlah request/tes Bruno (88/141) |
 | 1.11 | 2026-12-19 | Perbaikan dan clean code: §6 token HS256, `Retry-After` terbaca frontend, tanpa `X-Powered-By`; §8 file baru (`common/validators/`, `prisma/prisma-errors.ts`); §11 jumlah tes e2e (56), CI frontend, checklist token HS256 dan `status: null` |
 | 1.12 | 2026-12-19 | Fitur urutan dan pencarian penulis (PRD v1.7): §2D cakupan Book Management API; §7 query parameter `sort` dan `search` judul atau penulis; §8 folder Bruno `07 Sort and Search`; §11 jumlah tes dan checklist sort |
+| 1.13 | 2026-12-19 | Fitur ekspor dan impor CSV (PRD v1.8): §2D cakupan Book Management API; §7 response ekspor, request/response impor, status 200 dan 413; §8 folder Bruno `08 CSV`; §11 jumlah tes dan checklist ekspor, impor, serta kepemilikan data |

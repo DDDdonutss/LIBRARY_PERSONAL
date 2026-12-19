@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { BackToBookListLink } from '@/components/BackToBookListLink';
 import { BookForm } from '@/components/BookForm';
 import { ErrorAlert } from '@/components/ErrorAlert';
+import { SuccessAlert } from '@/components/SuccessAlert';
 import { deleteBook, errorMessages, getBook, isBookNotFound, updateBook } from '@/lib/api';
 import {
   changedFields,
@@ -143,21 +144,17 @@ export default function BookDetailPage() {
         <h2 id="edit-heading" className="mb-4 text-lg font-semibold text-gray-900">
           Ubah buku
         </h2>
-        {notice && (
-          <p role="status" className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-            {notice}
-          </p>
-        )}
-        <div className="mb-4">
+        <div className="space-y-4">
+          <SuccessAlert message={notice} />
           <ErrorAlert messages={categoryErrors} />
+          <BookForm
+            key={book.updatedAt}
+            initialValues={toBookFormValues(book)}
+            categories={categories}
+            submitLabel="Simpan perubahan"
+            onSubmit={handleSave}
+          />
         </div>
-        <BookForm
-          key={book.updatedAt}
-          initialValues={toBookFormValues(book)}
-          categories={categories}
-          submitLabel="Simpan perubahan"
-          onSubmit={handleSave}
-        />
       </section>
 
       <section className={cardClass} aria-labelledby="delete-heading">

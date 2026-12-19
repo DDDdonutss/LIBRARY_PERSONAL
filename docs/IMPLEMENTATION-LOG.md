@@ -34,11 +34,11 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 2 — Backend Setup | ✅ Completed |
 | 3 — Database Design | ✅ Completed (schema, migration, seed kategori) |
 | 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`) |
-| 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard) |
+| 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard, ekspor dan impor CSV) |
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
-| 7 — API Testing | ✅ Completed (Bruno 100 request / 159 tes; e2e 64 tes; unit backend 86 tes; unit frontend 69 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
+| 7 — API Testing | ✅ Completed (Bruno 113 request / 183 tes; e2e 77 tes; unit backend 116 tes; unit frontend 84 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#43 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, dan clean code 2026-12-19 di branch `claude/perbaikan-peningkatan-2d23fa`, PR #45 menunggu review; demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#44 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, dan clean code 2026-12-19 di branch `claude/perbaikan-peningkatan-2d23fa`, PR #45 menunggu review; ekspor dan impor CSV di PR #46 (bertumpuk di atas PR #45) menunggu review; demo belum) |
 
 ### Endpoint
 
@@ -86,7 +86,9 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 25 | `test/bruno-frontend-contract` | `a1709f4` | #41 | `2559e7b` | ✅ Merged 2026-11-21; tes Bruno dan API Contract |
 | 26 | `docs/record-frontend-prs` | `45f6da7` | #42 | `d28c4ce` | ✅ Merged 2026-11-21; menutup issue #12 (dokumen saja) |
 | 27 | `docs/record-pr-42` | `832f571` | #43 | `592fb59` | ✅ Merged 2026-11-21 (dokumen saja) |
-| 28 | `claude/perbaikan-peningkatan-2d23fa` | lihat PR | #45 | — | ⏳ Dibuat 2026-12-19; audit, clean code, dan fitur urutan + pencarian penulis; menunggu review dan merge Team Lead |
+| 28 | `docs/commit-history` | `7c4c1b3` | #44 | `b9ef62d` | ✅ Merged 2026-11-21; panduan riwayat commit `docs/RIWAYAT-COMMIT.md` (dokumen saja) |
+| 29 | `claude/perbaikan-peningkatan-2d23fa` | lihat PR | #45 | — | ⏳ Dibuat 2026-12-19; audit, clean code, dan fitur urutan + pencarian penulis; menunggu review dan merge Team Lead |
+| 30 | `feature/book-csv` | lihat PR | #46 | — | ⏳ Dibuat 2026-12-19, bertumpuk di atas PR #45 (base: `claude/perbaikan-peningkatan-2d23fa`); ekspor dan impor CSV; menunggu review, di-merge setelah PR #45 |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1568,6 +1570,77 @@ Dua run Bruno (koleksi lengkap, lalu folder `07 Sort and Search` saja) membuat u
 
 ---
 
+## 2026-12-19 — Fitur: Ekspor dan Impor CSV (PRD v1.8)
+
+**Pelaksana:** Panji
+**Branch:** `feature/book-csv` (dari `claude/perbaikan-peningkatan-2d23fa` `5c24e6e`, branch PR #45)
+**PR:** #46 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/46), base `claude/perbaikan-peningkatan-2d23fa` — menunggu review, di-merge setelah PR #45. CI hanya berjalan untuk PR ke `main`, jadi baru berjalan setelah base pindah ke `main`
+**Commit:**
+- `99a274e` `feat(books): export and import the collection as CSV`
+- `a34fd3a` `test(books): keep rejecting import bodies over 2 MB`
+- `f251ba5` `style(books): list the length-limit import after the shared imports`
+- `69e1c71` `feat(frontend): export and import the book list as CSV`
+- `405806e` `fix(books): measure imported titles and authors the way POST /books does`
+- `416b4ce` `test(api): cover CSV export and import in Bruno`
+- `83c8c2d` `test(books): check the CSV endpoints with a deleted user's token`
+- commit dokumen ini
+
+Team Lead memilih fitur no. 5 (ekspor/impor CSV) dan no. 8 (mode gelap) dari daftar usulan, lalu menyetujui desain ("Ya, jalankan"): buku yang sudah ada dilewati saat impor. Mode gelap dikerjakan sesudahnya di branch terpisah.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| CSV dibuat dan dibaca di backend; frontend hanya mengunduh file dan mengirim isinya | Aturan validasi cukup di satu tempat dan sama dengan `POST /books`; Bruno dan klien lain memakai endpoint yang sama |
+| Isi file dikirim sebagai `{ csv }` (JSON), bukan upload multipart | Tanpa dependensi upload baru; `ValidationPipe` yang sama memeriksa body |
+| Pembaca dan penulis CSV ditulis sendiri (RFC 4180) tanpa library | Kebutuhannya sempit (pemisah, kutip, baris baru di dalam field), dan dependensi baru dibatasi |
+| Pemisah `,` atau `;` dideteksi dari baris judul kolom | Excel dengan format regional Indonesia menyimpan CSV dengan `;` |
+| Ekspor: UTF-8 dengan BOM, koma, CRLF, buku paling lama dulu | BOM agar Excel membaca huruf beraksen; urutan lama ke baru agar impor ulang mempertahankan urutan koleksi |
+| Judul atau penulis berawalan `=`, `+`, `-`, `@` diberi `'` saat ekspor dan dikembalikan saat impor | Mencegah CSV/formula injection saat file dibuka di spreadsheet, tanpa mengubah data saat bolak-balik |
+| Impor semua-atau-tidak-sama-sekali, dengan pesan per nomor baris (maks. 10) | Tidak ada impor setengah jalan; nomor baris sama dengan nomor di spreadsheet |
+| Buku dengan judul + penulis sama (tidak peka huruf besar/kecil) dilewati, bukan error | Keputusan Team Lead; impor ulang file sendiri aman |
+| `createdAt` buku impor = waktu mulai + posisi baris (milidetik) | Semua buku dibuat dalam satu `createMany`, tetapi urutan "Terbaru" tetap mengikuti urutan file |
+| Batas body JSON 2 MB (bawaan 100 KB); `csv` maks. 1.000.000 karakter dan 500 buku | 500 buku berjudul panjang (±170 KB) ditolak 413 oleh batas bawaan; 2 MB memberi ruang untuk escape JSON |
+| Frontend memeriksa file dulu (`.csv`, tidak kosong, maks. 1 MB) dan membacanya sebagai UTF-8, atau Windows-1252 bila bukan UTF-8 yang valid | Pesan langsung tanpa request; huruf beraksen di file CSV lama dari Excel tidak rusak |
+| Unduhan bernama `koleksi-buku-YYYY-MM-DD.csv` (tanggal lokal), diambil lewat `fetch` dengan token | Cadangan mudah dibedakan; token tidak pernah ditaruh di URL |
+| Pesan sukses memakai komponen bersama `SuccessAlert` (juga di halaman detail buku) | Gaya pesan sukses cukup ditulis di satu tempat |
+
+Temuan saat menulis dokumen: impor semula menghitung panjang judul per *code point*, sedangkan class-validator di `POST /books` tidak menghitung penanda variasi emoji (U+FE0F). Judul sepanjang batas yang diakhiri emoji seperti ❤️ bisa disimpan lewat form, tetapi ditolak saat file ekspornya diimpor ulang. Impor kini memakai fungsi `maxLength` yang sama dari class-validator (tes ditulis dan dilihat gagal lebih dulu, `405806e`).
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu: unit backend (modul CSV belum ada), e2e 9 dari 10 tes baru gagal (tes `GET /books/export` tanpa token sudah lolos karena path itu tertangkap route `/books/:id` yang juga dijaga JWT), unit frontend 4 tes klien API gagal dan file tes helper CSV gagal dimuat. Tes body di atas 2 MB dibuktikan bisa gagal dengan menaikkan batas sementara ke 3 MB (hasilnya 400, bukan 413).
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit | ✅ 116/116 (30 baru: 17 pembaca/penulis CSV, 13 pemetaan kolom, validasi baris, duplikat, dan panjang sama dengan DTO) |
+| Backend e2e | ✅ 77/77 (13 baru: ekspor (header, BOM, urutan, formula, kutip), ekspor akun lain hanya judul kolom, impor titik koma dengan baris berulang, impor ulang, impor file ekspor ke akun lain dengan urutan sama, baris salah tanpa ada yang tersimpan, 500 buku, body > 2 MB → 413, body tanpa `csv`, tanpa token ×2, token user terhapus ×2) |
+| Backend lint, typecheck, format, build | ✅ |
+| Frontend unit | ✅ 84/84 (15 baru: klien API ekspor, impor, error baris, 413; nama file, pemeriksaan file, pembacaan UTF-8 dan Windows-1252, ringkasan) |
+| Frontend lint, typecheck, build | ✅ |
+| Bruno lengkap | ✅ 113 request, 183/183 tes (folder baru `08 CSV`: 13 request, 24 tes, juga lolos dijalankan sendiri) |
+
+Uji browser (build produksi frontend terhadap backend dan database lokal, akun uji yang sama dengan entri sebelumnya). Untuk memeriksa isi unduhan, `HTMLAnchorElement.prototype.click` dibungkus sementara di halaman agar blob bisa dibaca; halaman dimuat ulang sesudahnya.
+
+| Alur | Hasil |
+|---|---|
+| Tampilan | Tombol "Ekspor CSV" dan "Impor CSV" di samping "Tambah buku" |
+| Ekspor (12 buku) | File `koleksi-buku-2026-12-19.csv`, diawali BOM `EF BB BF`, judul kolom benar, 12 baris mulai dari buku paling lama, diakhiri CRLF; tautan sementara dibuang dan tombol aktif kembali |
+| Impor CSV Excel lama (Windows-1252, titik koma, kolom tambahan "Catatan") | "3 buku ditambahkan."; daftar menjadi 15 buku; "Café Society — Zoë Heller" tanpa karakter rusak; penulis berkutip "Hirata, Andrea" utuh; kategori `fiction` menjadi Fiction; baris terakhir file ada di urutan teratas |
+| Impor ulang file yang sama | "Tidak ada buku baru; 3 dilewati karena sudah ada."; tetap 15 buku |
+| Impor file dengan baris salah | "Baris 3: Judul wajib diisi" dan "Baris 3: Kategori "Novel" tidak dikenal (…)"; tetap 15 buku, baris 2 yang benar pun tidak disimpan |
+| File `.txt` | "Pilih file berformat .csv." tanpa request ke server |
+| Ekspor ulang | 15 baris; judul `=SUM(A1)` ditulis `'=SUM(A1)`; `"Hirata, Andrea"` dikutip; huruf beraksen utuh |
+| Konsol browser | Hanya respons 400 dari uji baris salah (disengaja) |
+
+Uji browser menambah 3 buku ke akun `verify.1797670291@example.com` (kini 15 buku). Tiga run Bruno (koleksi lengkap dua kali dan folder `08 CSV` sekali) membuat user uji baru (`csv.*@example.com`, `csv.copy.*@example.com`, dan user folder lain) beserta bukunya. User e2e dihapus oleh tes itu sendiri. Data dibiarkan sesuai kebijakan data uji.
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.8 (FR-16, FR-17, §8.1, §8.2, §9, §11, §12); `API-CONTRACT.md` (§1.2 batas body, §1.5 status 413, §4.9 ekspor, §4.10 impor, error Books menjadi §4.11, jumlah tes, riwayat); `README.md`; `backend/README.md` (endpoint, jumlah tes, Bruno, struktur, keamanan; jumlah request register koleksi Bruno diperbaiki dari 12 menjadi 15); `frontend/README.md` (bagian Ekspor dan impor CSV, struktur, aturan, pengujian); `JOBDESK-PANJI.md` v1.13; dokumen ini.
+
+---
+
 ## Pekerjaan Tersisa
 
 Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/LIBRARY_PERSONAL/issues); tabel ini merangkumnya.
@@ -1583,6 +1656,8 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Tes otomatis dan job CI frontend~~ | #12 (opsional) | Panji (Team Lead) | ✅ 2026-12-19: Vitest (69 unit test) dan job CI frontend (lint, unit test, build); PR #45 |
 | Keputusan telemetri anonim Next.js | — | Panji (Team Lead) | ⏳ Masih aktif saat `dev`/`build` lokal; job CI frontend memakai `NEXT_TELEMETRY_DISABLED=1`. Cara mematikan ada di `frontend/README.md` |
 | Review dan merge PR #45 (audit, clean code, serta fitur urutan dan pencarian penulis 2026-12-19) | — | Panji (Team Lead) | ⏳ Branch di-push dan PR dibuat 2026-12-19; menunggu review dan merge. `RIWAYAT-COMMIT.md` diperbarui setelah merge |
+| Review dan merge PR #46 (ekspor dan impor CSV, bertumpuk di atas PR #45) | — | Panji (Team Lead) | ⏳ Branch di-push dan PR dibuat 2026-12-19; di-merge setelah PR #45. CI berjalan setelah base pindah ke `main` |
+| Mode gelap (fitur no. 8, disetujui bersama ekspor/impor CSV) | — | Panji (Team Lead) | ⏳ Berikutnya, di branch `feature/dark-mode` dari `feature/book-csv` |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
 | Persiapan demo | #13 | Tim | ⏳ |
 | ~~Hardening hasil audit kode 2026-11-17 (JWT expiry, `page`, search, error Prisma, trim email)~~ | #22 | Panji | ✅ PR #24, merged 2026-11-17. Item INFO opsional ditunda |

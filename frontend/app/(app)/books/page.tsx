@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { BookCsvButtons } from '@/components/BookCsvButtons';
 import { BookFilters } from '@/components/BookFilters';
 import { BookTable } from '@/components/BookTable';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { Pagination } from '@/components/Pagination';
+import { SuccessAlert } from '@/components/SuccessAlert';
 import { errorMessages, getBooks, updateBook } from '@/lib/api';
 import {
   bookListHref,
@@ -19,6 +21,7 @@ import {
 import { rememberBookListHref } from '@/lib/navigation';
 import type { Book, BookList, BookStatus } from '@/lib/types';
 import { primaryButtonClass } from '@/lib/ui';
+import { useBookCsv } from '@/lib/useBookCsv';
 import { useCategories } from '@/lib/useCategories';
 
 interface ListState {
@@ -51,6 +54,7 @@ function BookListView() {
   const [reloadCount, setReloadCount] = useState(0);
   const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [statusErrors, setStatusErrors] = useState<string[]>([]);
+  const csv = useBookCsv(() => setReloadCount((count) => count + 1));
 
   useEffect(() => {
     rememberBookListHref(href);
@@ -141,10 +145,20 @@ function BookListView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-gray-900">Daftar Buku</h1>
-        <Link href="/books/new" className={primaryButtonClass}>
-          Tambah buku
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <BookCsvButtons
+            task={csv.task}
+            onExport={() => void csv.exportCollection()}
+            onImport={(file) => void csv.importFile(file)}
+          />
+          <Link href="/books/new" className={primaryButtonClass}>
+            Tambah buku
+          </Link>
+        </div>
       </div>
+
+      <SuccessAlert message={csv.notice} />
+      <ErrorAlert messages={csv.errors} />
 
       <BookFilters
         query={query}

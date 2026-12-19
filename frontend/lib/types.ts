@@ -48,6 +48,12 @@ export interface DeleteBookResponse {
   id: string;
 }
 
+export interface ImportResult {
+  message: string;
+  imported: number;
+  skipped: number;
+}
+
 export interface BookStats {
   total: number;
   byStatus: Record<BookStatus, number>;

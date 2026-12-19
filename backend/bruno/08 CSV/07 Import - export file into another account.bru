@@ -1,0 +1,35 @@
+meta {
+  name: Import - export file into another account
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/books/import
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{csvCopyToken}}
+}
+
+body:json {
+  {
+    "csv": ""
+  }
+}
+
+script:pre-request {
+  req.setBody({ csv: bru.getVar("csvExport") });
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("file ekspor terbaca apa adanya", function () {
+    expect(res.body).to.deep.equal({ message: "Impor selesai", imported: 3, skipped: 0 });
+  });
+}

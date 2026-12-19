@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, getBooks } from './api';
+import { ApiError, apiFetch, exportBooksCsv, getBooks, importBooksCsv } from './api';
 
 const API_URL = 'http://api.test/api/v1';
 
@@ -184,5 +184,78 @@ describe('getBooks', () => {
     await getBooks({ page: 1, search: '', status: '', categoryId: '', sort: 'newest' });
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books`);
+  });
+});
+
+describe('CSV', () => {
+  it('exportBooksCsv mengunduh /books/export sebagai file dengan token', async () => {
+    stubSignedInBrowser();
+    const fetchMock = stubFetch(
+      new Response('\uFEFFJudul,Penulis\r\n', {
+        status: 200,
+        headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+      }),
+    );
+
+    const file = await exportBooksCsv();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/books/export`,
+      expect.objectContaining({ headers: { Authorization: 'Bearer token-1' } }),
+    );
+    const keepByteOrderMark = new TextDecoder('utf-8', { ignoreBOM: true });
+    expect(keepByteOrderMark.decode(await file.arrayBuffer())).toBe('\uFEFFJudul,Penulis\r\n');
+  });
+
+  it('body yang ditolak karena terlalu besar dijelaskan dalam bahasa Indonesia', async () => {
+    stubSignedInBrowser();
+    stubFetch(
+      jsonResponse(413, {
+        statusCode: 413,
+        message: 'request entity too large',
+        error: 'Payload Too Large',
+      }),
+    );
+
+    await expect(importBooksCsv('Judul,Penulis')).rejects.toMatchObject({
+      status: 413,
+      messages: ['Data terlalu besar untuk dikirim.'],
+    });
+  });
+
+  it('importBooksCsv mengirim isi file sebagai { csv }', async () => {
+    stubSignedInBrowser();
+    const fetchMock = stubFetch(
+      jsonResponse(200, { message: 'Impor selesai', imported: 1, skipped: 0 }),
+    );
+
+    await expect(importBooksCsv('Judul,Penulis\r\nDune,Frank Herbert')).resolves.toEqual({
+      message: 'Impor selesai',
+      imported: 1,
+      skipped: 0,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/books/import`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ csv: 'Judul,Penulis\r\nDune,Frank Herbert' }),
+      }),
+    );
+  });
+
+  it('kesalahan baris dari backend diteruskan sebagai pesan', async () => {
+    stubSignedInBrowser();
+    stubFetch(
+      jsonResponse(400, {
+        statusCode: 400,
+        error: 'Bad Request',
+        message: ['Baris 3: Judul wajib diisi'],
+      }),
+    );
+
+    await expect(importBooksCsv('Judul,Penulis\r\n,X')).rejects.toMatchObject({
+      status: 400,
+      messages: ['Baris 3: Judul wajib diisi'],
+    });
   });
 });

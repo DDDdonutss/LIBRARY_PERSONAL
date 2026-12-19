@@ -1,0 +1,33 @@
+meta {
+  name: Register copy user
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "CSV Copy User",
+    "email": "{{csvCopyEmail}}",
+    "password": "password123"
+  }
+}
+
+script:pre-request {
+  bru.setVar("csvCopyEmail", `csv.copy.${Date.now()}@example.com`);
+}
+
+script:post-response {
+  bru.setVar("csvCopyToken", res.body.accessToken);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
