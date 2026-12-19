@@ -38,7 +38,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
 | 7 — API Testing | ✅ Completed (Bruno 100 request / 159 tes; e2e 64 tes; unit backend 86 tes; unit frontend 69 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#43 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, dan clean code 2026-12-19 di branch `claude/perbaikan-peningkatan-2d23fa` (lokal, belum di-push); demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#43 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, dan clean code 2026-12-19 di branch `claude/perbaikan-peningkatan-2d23fa`, PR #45 menunggu review; demo belum) |
 
 ### Endpoint
 
@@ -86,6 +86,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 25 | `test/bruno-frontend-contract` | `a1709f4` | #41 | `2559e7b` | ✅ Merged 2026-11-21; tes Bruno dan API Contract |
 | 26 | `docs/record-frontend-prs` | `45f6da7` | #42 | `d28c4ce` | ✅ Merged 2026-11-21; menutup issue #12 (dokumen saja) |
 | 27 | `docs/record-pr-42` | `832f571` | #43 | `592fb59` | ✅ Merged 2026-11-21 (dokumen saja) |
+| 28 | `claude/perbaikan-peningkatan-2d23fa` | lihat PR | #45 | — | ⏳ Dibuat 2026-12-19; audit, clean code, dan fitur urutan + pencarian penulis; menunggu review dan merge Team Lead |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1397,7 +1398,8 @@ Setelah Team Lead mengambil alih pekerjaan frontend, kode dikirim per tahap: sat
 ## 2026-12-19 — Audit Menyeluruh, Perbaikan, dan Clean Code
 
 **Pelaksana:** Panji
-**Branch:** `claude/perbaikan-peningkatan-2d23fa` (worktree lokal dari `main` `b9ef62d`; belum di-push, belum ada PR)
+**Branch:** `claude/perbaikan-peningkatan-2d23fa` (dari `main` `b9ef62d`)
+**PR:** #45 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/45) — menunggu review dan merge Team Lead
 **Commit:**
 - `aa96605` `refactor(backend): replace comments with self-explanatory code`
 - `ffd31a0` `refactor(frontend): replace comments with self-explanatory code`
@@ -1469,7 +1471,7 @@ Frontend (dev saja): `vitest` 4.1.12 dan `vite` 8.3.8, versi yang sama dengan ba
 | Frontend: `npm run lint` | ✅ 0 error, 0 warning |
 | Frontend: `npm test` | ✅ 64/64 |
 | Frontend: `npm run build` | ✅ 8 route + halaman 404 |
-| Workflow CI | ✅ YAML divalidasi dengan `js-yaml`; belum berjalan di GitHub karena branch belum di-push |
+| Workflow CI | ✅ YAML divalidasi dengan `js-yaml`; berjalan pertama kali di GitHub pada PR #45 |
 | Koleksi Bruno | Tidak dijalankan ulang: tidak ada perubahan endpoint, dan perilaku baru diuji e2e |
 
 Uji browser memakai build produksi frontend (`next start`, port 3100) terhadap backend hasil build (port 3101, `CORS_ORIGIN` diarahkan ke port 3100) dan database lokal, agar tidak bentrok dengan port 3000/3001:
@@ -1500,7 +1502,7 @@ Uji browser membuat akun `verify.1797670291@example.com` beserta 12 buku uji di 
 
 ### Belum dikerjakan
 
-- Push branch dan pembuatan PR menunggu keputusan Team Lead; `docs/RIWAYAT-COMMIT.md` diperbarui setelah merge.
+- Review dan merge PR #45 oleh Team Lead; `docs/RIWAYAT-COMMIT.md` diperbarui setelah merge.
 - Opsional untuk Bruno: request untuk `status: null` pada `POST /books` dan token HS512.
 - Telemetri anonim Next.js saat `dev`/`build` lokal masih menunggu keputusan Team Lead.
 - Persiapan demo (#13).
@@ -1510,7 +1512,8 @@ Uji browser membuat akun `verify.1797670291@example.com` beserta 12 buku uji di 
 ## 2026-12-19 — Fitur: Urutan Daftar Buku dan Pencarian Penulis (PRD v1.7)
 
 **Pelaksana:** Panji
-**Branch:** `claude/perbaikan-peningkatan-2d23fa` (lanjutan entri sebelumnya; belum di-push)
+**Branch:** `claude/perbaikan-peningkatan-2d23fa` (lanjutan entri sebelumnya)
+**PR:** #45 (sama dengan entri sebelumnya)
 **Commit:**
 - `57509a5` `feat(books): sort the book list and search by author`
 - `b5d976c` `feat(frontend): sort the book list and search by author`
@@ -1577,9 +1580,9 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Konfirmasi daftar kategori final; apakah `GET /categories` perlu publik~~ | #11 | Tim | ✅ 6 kategori final, tetap wajib login — PR #19, issue ditutup 2026-11-15 |
 | ~~Hapus baris `OBSERVE_*` dari `backend/.env` lokal (tidak lagi dipakai aplikasi)~~ | — | Panji (Team Lead) | ✅ Dicek 2026-11-17: tidak ada baris `OBSERVE_*` tersisa. Dashboard Observe sudah tanpa API key |
 | ~~Frontend Next.js dan integrasi (termasuk logout = hapus token dan halaman dashboard dari `GET /books/stats`)~~ | #12, #29–#34 | Panji (Team Lead) | ✅ PR #35–#40, merged 2026-11-21 |
-| ~~Tes otomatis dan job CI frontend~~ | #12 (opsional) | Panji (Team Lead) | ✅ 2026-12-19: Vitest (64 unit test) dan job CI frontend (lint, unit test, build); branch lokal, belum di-push |
+| ~~Tes otomatis dan job CI frontend~~ | #12 (opsional) | Panji (Team Lead) | ✅ 2026-12-19: Vitest (69 unit test) dan job CI frontend (lint, unit test, build); PR #45 |
 | Keputusan telemetri anonim Next.js | — | Panji (Team Lead) | ⏳ Masih aktif saat `dev`/`build` lokal; job CI frontend memakai `NEXT_TELEMETRY_DISABLED=1`. Cara mematikan ada di `frontend/README.md` |
-| Push branch `claude/perbaikan-peningkatan-2d23fa` dan buat PR (audit dan clean code 2026-12-19) | — | Panji (Team Lead) | ⏳ Menunggu keputusan Team Lead; `RIWAYAT-COMMIT.md` diperbarui setelah merge |
+| Review dan merge PR #45 (audit, clean code, serta fitur urutan dan pencarian penulis 2026-12-19) | — | Panji (Team Lead) | ⏳ Branch di-push dan PR dibuat 2026-12-19; menunggu review dan merge. `RIWAYAT-COMMIT.md` diperbarui setelah merge |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
 | Persiapan demo | #13 | Tim | ⏳ |
 | ~~Hardening hasil audit kode 2026-11-17 (JWT expiry, `page`, search, error Prisma, trim email)~~ | #22 | Panji | ✅ PR #24, merged 2026-11-17. Item INFO opsional ditunda |
