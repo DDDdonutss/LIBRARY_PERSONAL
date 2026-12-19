@@ -9,11 +9,11 @@ import { ErrorAlert } from '@/components/ErrorAlert';
 import { Pagination } from '@/components/Pagination';
 import { errorMessages, getBooks, updateBook } from '@/lib/api';
 import {
-  BOOK_LIST_PATH,
   bookListHref,
   FIRST_PAGE,
   hasActiveFilters,
   parseBookListQuery,
+  withoutFilters,
   type BookListQuery,
 } from '@/lib/bookListQuery';
 import { rememberBookListHref } from '@/lib/navigation';
@@ -150,7 +150,7 @@ function BookListView() {
         query={query}
         categories={categories}
         onChange={showList}
-        onReset={() => router.push(BOOK_LIST_PATH, { scroll: false })}
+        onReset={() => router.push(bookListHref(withoutFilters(query)), { scroll: false })}
       />
 
       <ErrorAlert messages={statusErrors} />

@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { hasActiveFilters, type BookListQuery } from '@/lib/bookListQuery';
-import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
-import type { BookStatus, Category } from '@/lib/types';
+import { BOOK_SORTS, BOOK_STATUSES, SORT_LABELS, STATUS_LABELS } from '@/lib/labels';
+import type { BookSort, BookStatus, Category } from '@/lib/types';
 import { inputClass, labelClass, secondaryButtonClass } from '@/lib/ui';
 
 interface BookFiltersProps {
@@ -28,14 +28,14 @@ export function BookFilters({ query, categories, onChange, onReset }: BookFilter
       >
         <div className="flex-1">
           <label htmlFor="search" className={labelClass}>
-            Cari judul
+            Cari judul atau penulis
           </label>
           <input
             id="search"
             name="search"
             type="search"
             maxLength={200}
-            placeholder="Mis. clean code"
+            placeholder="Mis. clean code atau Martin"
             defaultValue={query.search}
             className={inputClass}
           />
@@ -79,6 +79,24 @@ export function BookFilters({ query, categories, onChange, onReset }: BookFilter
           {categories?.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="sort" className={labelClass}>
+          Urutkan
+        </label>
+        <select
+          id="sort"
+          value={query.sort}
+          onChange={(event) => onChange({ sort: event.target.value as BookSort })}
+          className={inputClass}
+        >
+          {BOOK_SORTS.map((sort) => (
+            <option key={sort} value={sort}>
+              {SORT_LABELS[sort]}
             </option>
           ))}
         </select>

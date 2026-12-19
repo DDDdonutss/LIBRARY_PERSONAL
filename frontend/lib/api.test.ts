@@ -159,9 +159,20 @@ describe('getBooks', () => {
       jsonResponse(200, { data: [], meta: { page: 2, limit: 10, total: 0, totalPages: 0 } }),
     );
 
-    await getBooks({ page: 2, search: 'clean code', status: '', categoryId: '' });
+    await getBooks({ page: 2, search: 'clean code', status: '', categoryId: '', sort: 'newest' });
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books?search=clean+code&page=2`);
+  });
+
+  it('mengirim urutan selain terbaru', async () => {
+    stubSignedInBrowser();
+    const fetchMock = stubFetch(
+      jsonResponse(200, { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }),
+    );
+
+    await getBooks({ page: 1, search: '', status: '', categoryId: '', sort: 'author' });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books?sort=author`);
   });
 
   it('tanpa filter memanggil /books saja', async () => {
@@ -170,7 +181,7 @@ describe('getBooks', () => {
       jsonResponse(200, { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }),
     );
 
-    await getBooks({ page: 1, search: '', status: '', categoryId: '' });
+    await getBooks({ page: 1, search: '', status: '', categoryId: '', sort: 'newest' });
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books`);
   });

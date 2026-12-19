@@ -1,5 +1,7 @@
 export type BookStatus = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 
+export type BookSort = 'newest' | 'title' | 'author';
+
 export type IsoDateTime = string;
 
 export interface User {
