@@ -1,4 +1,6 @@
 import { clearToken, getToken } from './auth';
+import { bookListSearchParams, type BookListQuery } from './bookListQuery';
+import { currentPathWithQuery, loginHref } from './navigation';
 import type {
   ApiErrorBody,
   AuthResponse,
@@ -10,11 +12,25 @@ import type {
   DeleteBookResponse,
   User,
 } from './types';
+import { withQuery } from './url';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const REQUEST_TIMEOUT_MS = 15_000;
+const LOGIN_ENDPOINT = '/auth/login';
 
+const HttpStatus = {
+  BadRequest: 400,
+  Unauthorized: 401,
+  NotFound: 404,
+  TooManyRequests: 429,
+  InternalServerError: 500,
+} as const;
+
+export const NETWORK_ERROR_STATUS = 0;
 export const NETWORK_ERROR_MESSAGE = 'Tidak dapat terhubung ke server';
+export const TIMEOUT_MESSAGE = 'Server tidak merespons. Coba lagi.';
 export const GENERIC_ERROR_MESSAGE = 'Terjadi kesalahan, coba lagi';
+const MISSING_API_URL_MESSAGE =
+  'NEXT_PUBLIC_API_URL belum diisi. Salin .env.example menjadi .env.local, lalu jalankan ulang npm run dev.';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -30,60 +46,102 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-export async function apiFetch<T>(
-  path: string,
-  options: { method?: Method; body?: unknown } = {},
-): Promise<T> {
-  if (!API_URL) {
-    throw new ApiError(0, [
-      'NEXT_PUBLIC_API_URL belum diisi. Salin .env.example menjadi .env.local, lalu jalankan ulang npm run dev.',
-    ]);
-  }
+interface RequestOptions {
+  method?: Method;
+  body?: unknown;
+}
 
-  const { method = 'GET', body } = options;
-  const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  let response: Response;
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError(0, [NETWORK_ERROR_MESSAGE]);
-  }
-
+export async function apiFetch<T>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
+  const response = await send(`${apiBaseUrl()}${path}`, {
+    method,
+    headers: requestHeaders(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   const data: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    if (response.status === 401 && path !== '/auth/login') {
-      clearToken();
-      window.location.replace('/login');
+    if (response.status === HttpStatus.Unauthorized && path !== LOGIN_ENDPOINT) {
+      endExpiredSession();
     }
-    throw new ApiError(response.status, messagesFrom(data, response.status));
+    throw new ApiError(response.status, errorMessagesFrom(response, data));
   }
 
   return data as T;
 }
 
-function messagesFrom(data: unknown, status: number): string[] {
-  if (status >= 500) return [GENERIC_ERROR_MESSAGE];
+export function errorMessages(error: unknown): string[] {
+  return error instanceof ApiError ? error.messages : [GENERIC_ERROR_MESSAGE];
+}
 
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === HttpStatus.Unauthorized;
+}
+
+export function isBookNotFound(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === HttpStatus.NotFound || error.status === HttpStatus.BadRequest)
+  );
+}
+
+function apiBaseUrl(): string {
+  const url = process.env.NEXT_PUBLIC_API_URL;
+  if (!url) {
+    throw new ApiError(NETWORK_ERROR_STATUS, [MISSING_API_URL_MESSAGE]);
+  }
+  return url.replace(/\/+$/, '');
+}
+
+function requestHeaders(body: unknown): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+async function send(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch {
+    const message = controller.signal.aborted ? TIMEOUT_MESSAGE : NETWORK_ERROR_MESSAGE;
+    throw new ApiError(NETWORK_ERROR_STATUS, [message]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function endExpiredSession(): void {
+  clearToken();
+  window.location.replace(loginHref({ next: currentPathWithQuery(), reason: 'expired' }));
+}
+
+function errorMessagesFrom(response: Response, data: unknown): string[] {
+  if (response.status >= HttpStatus.InternalServerError) return [GENERIC_ERROR_MESSAGE];
+
+  const retryAfter = retryAfterSeconds(response);
+  if (response.status === HttpStatus.TooManyRequests && retryAfter) {
+    return [`Terlalu banyak percobaan. Coba lagi dalam ${retryAfter} detik.`];
+  }
+
+  return messagesFromBody(data);
+}
+
+function retryAfterSeconds(response: Response): number | null {
+  const seconds = Number(response.headers.get('Retry-After'));
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : null;
+}
+
+function messagesFromBody(data: unknown): string[] {
   const message = (data as Partial<ApiErrorBody> | null)?.message;
   if (typeof message === 'string' && message) return [message];
   if (Array.isArray(message)) {
-    const texts = message.filter((m): m is string => typeof m === 'string');
+    const texts = message.filter((text): text is string => typeof text === 'string');
     if (texts.length > 0) return texts;
   }
   return [GENERIC_ERROR_MESSAGE];
-}
-
-export function errorMessages(error: unknown): string[] {
-  return error instanceof ApiError ? error.messages : [GENERIC_ERROR_MESSAGE];
 }
 
 export interface RegisterInput {
@@ -102,7 +160,7 @@ export function register(input: RegisterInput) {
 }
 
 export function login(input: LoginInput) {
-  return apiFetch<AuthResponse>('/auth/login', { method: 'POST', body: input });
+  return apiFetch<AuthResponse>(LOGIN_ENDPOINT, { method: 'POST', body: input });
 }
 
 export function getMe() {
@@ -120,22 +178,8 @@ export interface BookInput {
   categoryId: string | null;
 }
 
-export interface BookQuery {
-  page: number;
-  search: string;
-  status: BookStatus | '';
-  categoryId: string;
-}
-
-export function getBooks(query: BookQuery) {
-  const params = new URLSearchParams();
-  if (query.page > 1) params.set('page', String(query.page));
-  if (query.search) params.set('search', query.search);
-  if (query.status) params.set('status', query.status);
-  if (query.categoryId) params.set('categoryId', query.categoryId);
-
-  const queryString = params.toString();
-  return apiFetch<BookList>(queryString ? `/books?${queryString}` : '/books');
+export function getBooks(query: BookListQuery) {
+  return apiFetch<BookList>(withQuery('/books', bookListSearchParams(query)));
 }
 
 export function getBook(id: string) {
