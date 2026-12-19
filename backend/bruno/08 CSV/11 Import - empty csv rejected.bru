@@ -1,0 +1,31 @@
+meta {
+  name: Import - empty csv rejected
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/books/import
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{csvToken}}
+}
+
+body:json {
+  {
+    "csv": ""
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("pesan validasi csv", function () {
+    expect(res.body.message).to.include("csv should not be empty");
+  });
+}

@@ -1,0 +1,31 @@
+meta {
+  name: Import - missing columns rejected
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/books/import
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{csvToken}}
+}
+
+body:json {
+  {
+    "csv": "Title;Writer\r\nDune;Frank Herbert"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("menyebut kolom yang wajib ada", function () {
+    expect(res.body.message).to.deep.equal(['Kolom "Judul" dan "Penulis" wajib ada di baris pertama']);
+  });
+}

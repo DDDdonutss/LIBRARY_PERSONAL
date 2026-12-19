@@ -1,0 +1,33 @@
+meta {
+  name: Register csv user
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "CSV User",
+    "email": "{{csvEmail}}",
+    "password": "password123"
+  }
+}
+
+script:pre-request {
+  bru.setVar("csvEmail", `csv.${Date.now()}@example.com`);
+}
+
+script:post-response {
+  bru.setVar("csvToken", res.body.accessToken);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
