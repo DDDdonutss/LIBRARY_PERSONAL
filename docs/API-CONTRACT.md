@@ -1,7 +1,7 @@
 # API Contract
 # Personal Library Management — Backend REST API
 
-**Status:** Lengkap untuk scope PRD v1.8 — diperbarui setiap kali endpoint berubah.
+**Status:** Lengkap untuk scope PRD v1.9 — diperbarui setiap kali endpoint berubah.
 **Pemilik:** Panji (Backend). Perubahan kontrak wajib diinformasikan ke Frontend Developer.
 
 Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 113 request / 183 tes) dan e2e test (`npm run test:e2e`, 77 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 116 tes) mencakup logika `GET /books/stats`, pencarian dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
@@ -545,3 +545,4 @@ Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 ka
 | 2026-12-19 | Tidak ada endpoint baru; bentuk response sukses tidak berubah. `POST /books` dengan `"status": null` kini ditolak 400 (sebelumnya 500, §4.2). Token hanya diterima bila ditandatangani HS256 (§1.3). `Retry-After` kini terbaca oleh JavaScript di browser lewat CORS (§2.4). Header `X-Powered-By` tidak lagi dikirim. Jumlah tes e2e diperbarui |
 | 2026-12-19 | `GET /books` (§4.4): parameter baru `sort` (`newest` bawaan, `title`, `author`), dan `search` kini mencocokkan judul **atau penulis** (PRD v1.7, FR-10 dan FR-15). Tanpa `sort`, urutan dan bentuk response tidak berubah. Koleksi Bruno ditambah folder `07 Sort and Search` (100 request / 159 tes); jumlah tes diperbarui |
 | 2026-12-19 | Endpoint baru `GET /books/export` (§4.9) dan `POST /books/import` (§4.10) untuk ekspor dan impor CSV (PRD v1.8, FR-16 dan FR-17); bagian error Books menjadi §4.11. Batas body JSON dinaikkan dari 100 KB (bawaan) menjadi 2 MB, dan body yang lebih besar ditolak 413 (§1.2, §1.5). Endpoint lain dan bentuk response-nya tidak berubah. Koleksi Bruno ditambah folder `08 CSV` (113 request / 183 tes); jumlah tes diperbarui |
+| 2026-12-19 | Tidak ada perubahan endpoint. PRD v1.9 (FR-18, pilihan tema terang/gelap) hanya mengubah frontend; status dokumen kini mencakup PRD v1.9 |
