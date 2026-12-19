@@ -1,0 +1,28 @@
+meta {
+  name: Create - atomic Habits
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{sortToken}}
+}
+
+body:json {
+  {
+    "title": "atomic Habits",
+    "author": "James Clear"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

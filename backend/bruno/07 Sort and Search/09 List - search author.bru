@@ -1,0 +1,25 @@
+meta {
+  name: List - search author
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/books?search=SAGAN
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{sortToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("search juga mencocokkan penulis", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["Cosmos"]);
+  });
+}
