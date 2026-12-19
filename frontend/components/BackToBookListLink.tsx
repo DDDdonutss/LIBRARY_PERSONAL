@@ -7,7 +7,7 @@ export function BackToBookListLink() {
   const href = useRememberedBookListHref();
 
   return (
-    <Link href={href} className="text-sm font-medium text-blue-700 hover:underline">
+    <Link href={href} className="text-sm font-medium text-accent-ink hover:underline">
       ← Kembali ke daftar buku
     </Link>
   );

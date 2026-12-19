@@ -31,16 +31,16 @@ export default function DashboardPage() {
   }, []);
 
   function renderContent() {
-    if (!state) return <p className="text-sm text-gray-600">Memuat…</p>;
+    if (!state) return <p className="text-sm text-ink-muted">Memuat…</p>;
     if (!state.stats) return <ErrorAlert messages={state.errors ?? []} />;
 
     const { total, byStatus, byCategory } = state.stats;
 
     if (total === 0) {
       return (
-        <div className="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-10 text-center text-sm text-gray-600">
+        <div className="rounded-lg border border-dashed border-line-strong bg-surface px-6 py-10 text-center text-sm text-ink-muted">
           <p>Belum ada buku.</p>
-          <Link href="/books/new" className="mt-2 inline-block font-medium text-blue-700 hover:underline">
+          <Link href="/books/new" className="mt-2 inline-block font-medium text-accent-ink hover:underline">
             Tambah buku pertama
           </Link>
         </div>
@@ -51,19 +51,19 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className={cardClass}>
-            <p className="text-sm text-gray-600">Total buku</p>
-            <p className="mt-2 text-3xl font-semibold text-gray-900">{total}</p>
+            <p className="text-sm text-ink-muted">Total buku</p>
+            <p className="mt-2 text-3xl font-semibold text-ink">{total}</p>
           </div>
           {BOOK_STATUSES.map((status) => (
             <div key={status} className={cardClass}>
-              <p className="text-sm text-gray-600">{STATUS_LABELS[status]}</p>
-              <p className="mt-2 text-3xl font-semibold text-gray-900">{byStatus[status]}</p>
+              <p className="text-sm text-ink-muted">{STATUS_LABELS[status]}</p>
+              <p className="mt-2 text-3xl font-semibold text-ink">{byStatus[status]}</p>
             </div>
           ))}
         </div>
 
         <section className={cardClass} aria-labelledby="category-heading">
-          <h2 id="category-heading" className="mb-4 text-lg font-semibold text-gray-900">
+          <h2 id="category-heading" className="mb-4 text-lg font-semibold text-ink">
             Per kategori
           </h2>
           <ul className="space-y-3">
@@ -73,13 +73,13 @@ export default function DashboardPage() {
               return (
                 <li key={item.categoryId ?? 'none'}>
                   <div className="flex justify-between text-sm">
-                    <span className="font-medium text-gray-900">{name}</span>
-                    <span className="text-gray-600">
+                    <span className="font-medium text-ink">{name}</span>
+                    <span className="text-ink-muted">
                       {item.count} buku ({percent}%)
                     </span>
                   </div>
-                  <div className="mt-1 h-2 rounded-full bg-gray-100" aria-hidden="true">
-                    <div className="h-2 rounded-full bg-blue-500" style={{ width: `${percent}%` }} />
+                  <div className="mt-1 h-2 rounded-full bg-surface-muted" aria-hidden="true">
+                    <div className="h-2 rounded-full bg-chart" style={{ width: `${percent}%` }} />
                   </div>
                 </li>
               );
@@ -92,7 +92,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
+      <h1 className="text-2xl font-semibold text-ink">Dashboard</h1>
       {renderContent()}
     </div>
   );

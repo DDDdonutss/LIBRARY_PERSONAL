@@ -1,3 +1,4 @@
+import type { ThemePreference } from './theme';
 import type { BookSort, BookStatus } from './types';
 
 export const BOOK_STATUSES: readonly BookStatus[] = [
@@ -18,4 +19,10 @@ export const SORT_LABELS: Record<BookSort, string> = {
   newest: 'Terbaru',
   title: 'Judul (A–Z)',
   author: 'Penulis (A–Z)',
+};
+
+export const THEME_LABELS: Record<ThemePreference, string> = {
+  light: 'Tema terang',
+  dark: 'Tema gelap',
+  system: 'Ikuti tema sistem',
 };

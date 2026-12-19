@@ -22,7 +22,7 @@ export default function NewBookPage() {
   return (
     <div className="max-w-xl space-y-6">
       <BackToBookListLink />
-      <h1 className="text-2xl font-semibold text-gray-900">Tambah Buku</h1>
+      <h1 className="text-2xl font-semibold text-ink">Tambah Buku</h1>
       <ErrorAlert messages={categoryErrors} />
       <div className={cardClass}>
         <BookForm

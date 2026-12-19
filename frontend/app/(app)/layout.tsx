@@ -51,7 +51,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const current = token && session?.attemptKey === attemptKey ? session : null;
 
   if (!current) {
-    return <p className="p-6 text-sm text-gray-600">Memuat…</p>;
+    return <p className="p-6 text-sm text-ink-muted">Memuat…</p>;
   }
 
   if (!current.user) {

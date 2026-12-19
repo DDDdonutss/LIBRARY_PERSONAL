@@ -15,7 +15,7 @@ import { validateLogin } from '@/lib/validation';
 const registerPrompt = (
   <>
     Belum punya akun?{' '}
-    <Link href="/register" className="font-medium text-blue-700 hover:underline">
+    <Link href="/register" className="font-medium text-accent-ink hover:underline">
       Daftar akun
     </Link>
   </>
@@ -24,7 +24,7 @@ const registerPrompt = (
 export default function LoginPage() {
   return (
     <AuthCard title="Masuk" footer={registerPrompt}>
-      <Suspense fallback={<p className="text-sm text-gray-600">Memuat…</p>}>
+      <Suspense fallback={<p className="text-sm text-ink-muted">Memuat…</p>}>
         <LoginForm />
       </Suspense>
     </AuthCard>
@@ -71,7 +71,7 @@ function LoginForm() {
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {sessionExpired && (
-        <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p role="status" className="rounded-md border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
           Sesi Anda telah berakhir. Silakan masuk kembali.
         </p>
       )}

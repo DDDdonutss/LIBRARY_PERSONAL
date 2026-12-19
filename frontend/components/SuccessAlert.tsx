@@ -4,7 +4,7 @@ export function SuccessAlert({ message }: { message: string }) {
   return (
     <p
       role="status"
-      className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
+      className="rounded-md border border-success-line bg-success-soft px-4 py-3 text-sm text-success-ink"
     >
       {message}
     </p>
