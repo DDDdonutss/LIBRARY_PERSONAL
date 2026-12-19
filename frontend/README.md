@@ -1,6 +1,6 @@
 # Personal Library Management — Frontend
 
-Website Next.js untuk Personal Library Management: daftar akun, masuk, kelola koleksi buku (cari, filter, pindah halaman, ubah status), dan dashboard ringkasan. Semua data diambil dari backend REST API di folder `backend/`.
+Website Next.js untuk Personal Library Management: daftar akun, masuk, kelola koleksi buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status), dan dashboard ringkasan. Semua data diambil dari backend REST API di folder `backend/`.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · ESLint
 
@@ -45,7 +45,7 @@ Buka **`http://localhost:3000`** (bukan `127.0.0.1:3000`).
 | `npm run build` | Build produksi, termasuk pemeriksaan TypeScript |
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | ESLint (aturan Next.js, React Hooks, dan TypeScript) |
-| `npm test` | Unit test Vitest untuk fungsi di `lib/` (64 tes) |
+| `npm test` | Unit test Vitest untuk fungsi di `lib/` (69 tes) |
 
 ## 4. Halaman
 
@@ -54,7 +54,7 @@ Buka **`http://localhost:3000`** (bukan `127.0.0.1:3000`).
 | `/` | Mengarahkan ke `/books` atau `/login` | — |
 | `/register` | Daftar akun; setelah berhasil langsung masuk. Pengguna yang sudah masuk diarahkan ke `/books` | Tidak |
 | `/login` | Masuk; setelah berhasil kembali ke halaman asal (`?next=`). Pengguna yang sudah masuk langsung diarahkan | Tidak |
-| `/books` | Daftar buku: cari judul, filter status dan kategori, pindah halaman, ganti status. Pencarian, filter, dan halaman tersimpan di alamat, mis. `/books?status=READING&page=2` | Ya |
+| `/books` | Daftar buku: cari judul atau penulis, filter status dan kategori, urutkan (Terbaru, Judul A–Z, Penulis A–Z), pindah halaman, ganti status. Pencarian, filter, urutan, dan halaman tersimpan di alamat, mis. `/books?status=READING&sort=title&page=2`. "Hapus filter" mengosongkan pencarian dan filter, tetapi urutan tetap | Ya |
 | `/books/new` | Tambah buku | Ya |
 | `/books/[id]` | Detail, ubah, dan hapus buku | Ya |
 | `/dashboard` | Total buku, jumlah per status, dan jumlah per kategori | Ya |
@@ -115,7 +115,7 @@ frontend/
 
 ## 7. Pengujian
 
-`npm test` menjalankan 64 unit test (Vitest) untuk validasi form, klien API (token, timeout, 401, 429, alamat API), parameter daftar buku di alamat, alamat Masuk dan daftar buku terakhir, serta konversi form buku. CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
+`npm test` menjalankan 69 unit test (Vitest) untuk validasi form, klien API (token, timeout, 401, 429, alamat API), parameter daftar buku di alamat (termasuk urutan), alamat Masuk dan daftar buku terakhir, serta konversi form buku. CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
 
 Sebelum membuat PR, jalankan ketiga perintah itu, lalu uji manual:
 

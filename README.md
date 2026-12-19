@@ -1,6 +1,6 @@
 # Personal Library Management
 
-Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. Setiap pengguna dapat mendaftar, login, lalu menambah, melihat, mengubah, menghapus, mencari, dan memfilter buku miliknya sendiri serta memperbarui status membacanya.
+Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. Setiap pengguna dapat mendaftar, login, lalu menambah, melihat, mengubah, menghapus, mencari (berdasarkan judul atau penulis), memfilter, dan mengurutkan buku miliknya sendiri serta memperbarui status membacanya.
 
 ## Technology Stack
 
@@ -17,8 +17,8 @@ Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. S
 
 | Bagian | Status |
 |---|---|
-| Backend | ✅ Selesai untuk scope PRD v1.6 (termasuk `GET /books/stats` untuk dashboard) — semua endpoint diimplementasikan dan diuji |
-| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari, filter, pindah halaman, ubah status), dan dashboard. Pencarian, filter, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (64 unit test), dan `npm run build` lolos dan dijalankan CI |
+| Backend | ✅ Selesai untuk scope PRD v1.7 (termasuk `GET /books/stats` untuk dashboard serta urutan dan pencarian penulis di `GET /books`) — semua endpoint diimplementasikan dan diuji |
+| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status), dan dashboard. Pencarian, filter, urutan, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (69 unit test), dan `npm run build` lolos dan dijalankan CI |
 | Integrasi frontend–backend | ✅ Alur lengkap diuji di browser terhadap backend dan database lokal, termasuk isolasi data antar-akun dan penanganan error |
 
 Rincian progres dan bukti pengujian: [`docs/IMPLEMENTATION-LOG.md`](docs/IMPLEMENTATION-LOG.md).

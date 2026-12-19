@@ -36,7 +36,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`) |
 | 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard) |
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
-| 7 — API Testing | ✅ Completed (Bruno 88 request / 141 tes; e2e 56 tes; unit backend 74 tes; unit frontend 64 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
+| 7 — API Testing | ✅ Completed (Bruno 100 request / 159 tes; e2e 64 tes; unit backend 86 tes; unit frontend 69 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
 | 9 — Finalization | ⏳ In Progress (PR #1–#43 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, dan clean code 2026-12-19 di branch `claude/perbaikan-peningkatan-2d23fa` (lokal, belum di-push); demo belum) |
 
@@ -1504,6 +1504,64 @@ Uji browser membuat akun `verify.1797670291@example.com` beserta 12 buku uji di 
 - Opsional untuk Bruno: request untuk `status: null` pada `POST /books` dan token HS512.
 - Telemetri anonim Next.js saat `dev`/`build` lokal masih menunggu keputusan Team Lead.
 - Persiapan demo (#13).
+
+---
+
+## 2026-12-19 — Fitur: Urutan Daftar Buku dan Pencarian Penulis (PRD v1.7)
+
+**Pelaksana:** Panji
+**Branch:** `claude/perbaikan-peningkatan-2d23fa` (lanjutan entri sebelumnya; belum di-push)
+**Commit:**
+- `57509a5` `feat(books): sort the book list and search by author`
+- `b5d976c` `feat(frontend): sort the book list and search by author`
+- `33ee42c` `test(api): remove comments from the Bruno collection`
+- `2eac3e5` `test(api): cover sorting and author search in Bruno`
+- commit dokumen ini
+
+Team Lead memilih fitur no. 1 dari daftar usulan: urutkan daftar buku (terbaru, judul, penulis) dan cari berdasarkan penulis.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| Satu kotak cari untuk judul **atau** penulis, bukan kotak terpisah | Paling sederhana bagi pengguna; parameter `search` yang sudah ada cukup diperluas, tanpa parameter baru |
+| `sort` berupa satu enum: `newest` (bawaan), `title`, `author` | Cocok dengan pilihan di layar; lebih sederhana dan mudah divalidasi daripada pasangan `sortBy` + `order` |
+| Urutan cadangan: `title` → terbaru → `id`; `author` → judul → `id`; `newest` → `id` | Urutan stabil antarhalaman walau ada judul atau penulis yang sama |
+| `sort` kosong atau tidak dikenal → 400 | Sama dengan parameter lain (`status=`, `page=`, dst.) |
+| Urutan A–Z memakai `ORDER BY` biasa | Collation database lokal (`English_United States.1252`) dan image Docker CI (`en_US.utf8`) sama-sama tidak membedakan huruf besar/kecil; diperiksa langsung: `apple, ápple, Banana, cherry, Zebra` |
+| Di frontend, urutan tersimpan di alamat (`?sort=title`) dan hanya dikirim bila bukan "Terbaru" | Konsisten dengan pencarian dan filter; "Hapus filter" mengosongkan pencarian dan filter tetapi urutan tetap, karena urutan adalah pilihan tampilan, bukan filter |
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu: unit backend 8 gagal (nilai `sort` belum divalidasi, `orderBy` dan `where` belum berubah), e2e 8 gagal (`sort` masih ditolak sebagai field asing, urutan salah, penulis tidak dicari), unit frontend 9 gagal.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit | ✅ 86/86 (12 baru: nilai `sort`, `where` judul ATAU penulis dengan escape, `orderBy` per urutan) |
+| Backend e2e | ✅ 64/64 (8 baru: urutan judul dan penulis tanpa membedakan huruf besar/kecil, `newest` = tanpa `sort`, cari penulis, cari penulis + filter status, `sort` kosong/tidak dikenal → 400) |
+| Backend lint, typecheck, format, build | ✅ |
+| Frontend unit | ✅ 69/69 (5 baru) |
+| Frontend lint, build | ✅ |
+| Bruno lengkap | ✅ 100 request, 159/159 tes (folder baru `07 Sort and Search`: 12 request, 18 tes, juga lolos dijalankan sendiri) |
+
+Komentar di koleksi Bruno (15 baris dan satu blok `docs`) juga dihapus, sesuai konvensi tanpa komentar; koleksi lengkap tetap lolos.
+
+Uji browser (build produksi frontend terhadap backend dan database lokal, akun uji yang sama dengan entri sebelumnya):
+
+| Alur | Hasil |
+|---|---|
+| Tampilan | Label "Cari judul atau penulis"; pilihan "Urutkan": Terbaru, Judul (A–Z), Penulis (A–Z) |
+| Urutkan Judul (A–Z) | `/books?sort=title`: A Brief History of Time, Atomic Habits, Bumi Manusia, Clean Code, … |
+| Urutkan Penulis (A–Z) → halaman 2 | `/books?sort=author&page=2`: Stephen Hawking, Yuval Noah Harari; halaman 1 diawali Andrea Hirata |
+| Cari "MARTIN" saat urut penulis | `/books?search=MARTIN&sort=author`: Martin Fowler — Refactoring, Robert C. Martin — Clean Code (2 buku, cocok dari nama penulis) |
+| "Hapus filter" | `/books?sort=author`: pencarian kosong, urutan penulis tetap, 12 buku |
+| Tombol Back browser | Kembali ke `search=MARTIN&sort=author` dengan isi kotak cari dan pilihan urutan yang sama |
+
+Dua run Bruno (koleksi lengkap, lalu folder `07 Sort and Search` saja) membuat user dan buku uji baru di database lokal, seperti dijelaskan di `backend/README.md` (folder `07` membuat satu user `sort.*@example.com` dan lima buku per run). Data dibiarkan sesuai kebijakan data uji.
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.7 (FR-10, FR-15, §8.2, §9, §12); `API-CONTRACT.md` (§4.4 `sort` dan `search` penulis, jumlah tes, riwayat); `README.md`; `backend/README.md` (endpoint, jumlah tes, Bruno); `frontend/README.md` (halaman `/books`, jumlah tes); `JOBDESK-PANJI.md` v1.12; dokumen ini.
 
 ---
 

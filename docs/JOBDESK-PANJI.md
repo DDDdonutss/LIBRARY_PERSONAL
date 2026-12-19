@@ -2,8 +2,8 @@
 # Backend, Database & Integration Developer
 
 **Project:** Personal Library Management  
-**Version:** 1.11  
-**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.11 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
+**Version:** 1.12  
+**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.12 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
 **Role:** Team Lead, Backend Developer, Database Developer, Integration Developer
 
 ---
@@ -61,10 +61,11 @@ Mengimplementasikan:
 - Get Book Detail.
 - Update Book.
 - Delete Book.
-- Search berdasarkan judul.
+- Search berdasarkan judul atau penulis.
 - Filter status.
 - Filter kategori.
 - Pagination.
+- Urutan daftar: terbaru, judul A–Z, penulis A–Z.
 - Statistik koleksi (total, per status, per kategori) untuk dashboard.
 
 ### E. Category API
@@ -225,9 +226,10 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 ### Query Parameters
 - page
 - limit
-- search
+- search (judul atau penulis)
 - status
 - categoryId
+- sort (`newest`, `title`, `author`)
 
 ### Error Handling
 Gunakan HTTP status yang sesuai:
@@ -245,7 +247,7 @@ Rancangan awal di versi 1.0 diikuti; struktur di bawah adalah hasil implementasi
 
 ```text
 backend/
-├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening
+├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/              # 20261113060551_init
@@ -392,7 +394,7 @@ Urutan pengerjaan aktual: Category API dikerjakan **sebelum** Book Management, k
 
 ## 11. Testing Checklist
 
-Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 88 request / 141 tes), e2e test (`npm run test:e2e`, 56 tes), dan unit test (`npm test`, 74 tes: `AuthService`, `BooksService`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
+Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 100 request / 159 tes), e2e test (`npm run test:e2e`, 64 tes), dan unit test (`npm test`, 86 tes: `AuthService`, `BooksService` termasuk pencarian dan urutan, nilai `sort`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
 
 ### Authentication
 - [x] Register berhasil.
@@ -412,7 +414,8 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 88 request / 141
 - [x] Get detail berhasil.
 - [x] Update berhasil.
 - [x] Delete berhasil.
-- [x] Search berhasil. *(`%`, `_`, `\` dicari apa adanya)*
+- [x] Search berhasil. *(judul atau penulis; `%`, `_`, `\` dicari apa adanya)*
+- [x] Sort berhasil. *(`newest`, `title`, `author`; nilai lain → 400)*
 - [x] Filter berhasil.
 - [x] Pagination berhasil. *(termasuk batas atas `page`: di luar rentang → 400, bukan 500)*
 - [x] Statistik koleksi benar (per status, per kategori) dan hanya menghitung buku user sendiri.
@@ -493,3 +496,4 @@ Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9�
 | 1.9 | 2026-11-17 | Issue #23: §11 jumlah tes dan CI GitHub Actions; §13 branch `chore/tests-ci` dan pemeriksaan CI pada setiap PR |
 | 1.10 | 2026-11-21 | Frontend selesai (issue #29–#34): §9 `frontend/.env.example`; §10 status Integration dan Testing & Documentation; §11 checklist "Frontend dapat menggunakan API" dan jumlah request/tes Bruno (88/141) |
 | 1.11 | 2026-12-19 | Perbaikan dan clean code: §6 token HS256, `Retry-After` terbaca frontend, tanpa `X-Powered-By`; §8 file baru (`common/validators/`, `prisma/prisma-errors.ts`); §11 jumlah tes e2e (56), CI frontend, checklist token HS256 dan `status: null` |
+| 1.12 | 2026-12-19 | Fitur urutan dan pencarian penulis (PRD v1.7): §2D cakupan Book Management API; §7 query parameter `sort` dan `search` judul atau penulis; §8 folder Bruno `07 Sort and Search`; §11 jumlah tes dan checklist sort |

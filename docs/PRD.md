@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
 # Personal Library Management
 
-**Version:** 1.6  
-**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register)  
+**Version:** 1.7  
+**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis atas permintaan Team Lead)  
 **Project Type:** Full-Stack Web Application  
 **Architecture:** Monorepo  
 **Team Size:** 2 Developers
@@ -74,9 +74,10 @@ Pengguna umum yang ingin mengelola koleksi buku pribadi. Sistem mendukung banyak
 | FR-07 | Book Detail | Pengguna dapat melihat detail buku |
 | FR-08 | Update Book | Pengguna dapat mengubah informasi buku |
 | FR-09 | Delete Book | Pengguna dapat menghapus buku |
-| FR-10 | Search | Pengguna dapat mencari berdasarkan judul |
+| FR-10 | Search | Pengguna dapat mencari berdasarkan judul atau penulis (ditambahkan v1.7: penulis) |
 | FR-11 | Filter | Pengguna dapat memfilter berdasarkan status dan kategori |
 | FR-12 | Pagination | Sistem menampilkan daftar buku secara bertahap |
+| FR-15 | Sort | Pengguna dapat mengurutkan daftar buku: terbaru (bawaan), judul A–Z, atau penulis A–Z (ditambahkan v1.7) |
 
 ### 4.3 Global Category
 
@@ -211,7 +212,8 @@ Rincian yang ditetapkan saat implementasi:
 | Email maksimal | 255 karakter; spasi di awal/akhir dihapus sebelum validasi; disimpan dan dicocokkan dalam huruf kecil |
 | Nama, judul, penulis | Spasi di awal/akhir dihapus sebelum validasi; tidak boleh kosong setelahnya (nama berisi spasi saja ditolak 400) |
 | Pagination | `page` 1 – 90071992547409 (default 1); `limit` 1–100 (default 10) |
-| Search | Pada judul, tidak peka huruf besar/kecil, cocok sebagian; `%`, `_`, dan `\` dicari apa adanya (bukan wildcard) |
+| Search | Pada judul **atau penulis**, tidak peka huruf besar/kecil, cocok sebagian; `%`, `_`, dan `\` dicari apa adanya (bukan wildcard) |
+| Sort | `newest` (bawaan, terbaru dibuat lebih dulu), `title` (judul A–Z), atau `author` (penulis A–Z, lalu judul A–Z); huruf besar/kecil tidak membedakan urutan pada collation bawaan PostgreSQL; nilai lain atau kosong ditolak (400) |
 | `categoryId` | Harus UUID kategori yang ada, atau kosong/`null` |
 | Field tidak dikenal | Ditolak (400), termasuk `userId` dari frontend |
 
@@ -246,6 +248,7 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 - `search`
 - `status`
 - `categoryId`
+- `sort`
 
 ## 10. Out of Scope
 
@@ -279,7 +282,7 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 
 ## 12. Definition of Done
 
-Status per 2026-11-21 (bukti: `docs/IMPLEMENTATION-LOG.md`):
+Status per 2026-12-19 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 
 - [x] Register berhasil.
 - [x] Login menghasilkan JWT.
@@ -288,9 +291,10 @@ Status per 2026-11-21 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 - [x] CRUD buku berjalan.
 - [x] Kepemilikan data diterapkan.
 - [x] Kategori global tersedia.
-- [x] Search berjalan.
+- [x] Search berjalan. *(judul atau penulis sejak v1.7)*
 - [x] Filter berjalan.
 - [x] Pagination berjalan.
+- [x] Urutan daftar buku (terbaru, judul, penulis) berjalan. *(v1.7)*
 - [x] Statistik koleksi tersedia (`GET /books/stats`) dan ditampilkan di halaman `/dashboard`.
 - [x] Logout menghapus token.
 - [x] Data tersimpan di PostgreSQL.
@@ -331,3 +335,4 @@ Pembagian lebih rinci terdapat dalam `JOBDESK-PANJI.md` dan dokumen jobdesk fron
 | 1.4 | 2026-11-17 | §8.2 (hasil audit kode, issue #22): email di-trim sebelum validasi, batas atas `page`, karakter `%`/`_`/`\` pada search dicari apa adanya. Scope fitur tidak berubah |
 | 1.5 | 2026-11-17 | §8.2: batas atas `page` menjadi 90071992547409 (hasil review PR #24: offset ke database selalu tepat). Scope fitur tidak berubah |
 | 1.6 | 2026-11-17 | §8.1: rate limiting login dan register per IP (issue #14; sebelumnya dicatat di luar scope). Fitur produk tidak berubah |
+| 1.7 | 2026-12-19 | Fitur baru atas permintaan Team Lead: FR-10 pencarian juga berdasarkan penulis, FR-15 urutan daftar buku (terbaru, judul A–Z, penulis A–Z); §8.2 aturan `sort`; §9 query parameter `sort`; §12 item DoD urutan |

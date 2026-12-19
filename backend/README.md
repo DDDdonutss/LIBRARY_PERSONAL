@@ -89,7 +89,7 @@ API tersedia di **`http://localhost:3001/api/v1`**. Server siap bila log menampi
 | `npm run lint` | Lint dengan oxlint (`src/`, `test/`, `prisma/`) |
 | `npm run format` | Format kode dengan Prettier (`src/`, `test/`, `prisma/`, dan file konfigurasi `*.ts` di folder `backend/`) |
 | `npm run format:check` | Cek format yang sama tanpa mengubah file (dipakai CI) |
-| `npm test` | Unit test (Vitest, tanpa database, 74 tes): `AuthService` (register, login, user saat ini), `BooksService` (statistik, pemetaan error update/hapus), konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
+| `npm test` | Unit test (Vitest, tanpa database, 86 tes): `AuthService` (register, login, user saat ini), `BooksService` (pencarian judul atau penulis, urutan, statistik, pemetaan error update/hapus), nilai `sort`, konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
 | `npm run test:e2e` | E2E test: seluruh API terhadap database dari `.env` (lihat §5) |
 
 Saat mengembangkan schema, buat migration baru dengan `npx prisma migrate dev --name <nama_perubahan>`.
@@ -105,7 +105,7 @@ Base URL: `http://localhost:3001/api/v1`. 🔒 = membutuhkan header `Authorizati
 | GET | `/auth/me` 🔒 | Data user yang sedang login |
 | GET | `/categories` 🔒 | Daftar kategori global |
 | POST | `/books` 🔒 | Tambah buku |
-| GET | `/books` 🔒 | Daftar buku milik user (`page`, `limit`, `search`, `status`, `categoryId`) |
+| GET | `/books` 🔒 | Daftar buku milik user (`page`, `limit`, `search` judul atau penulis, `status`, `categoryId`, `sort` = `newest`/`title`/`author`) |
 | GET | `/books/stats` 🔒 | Ringkasan untuk dashboard: total, jumlah per status, jumlah per kategori |
 | GET | `/books/:id` 🔒 | Detail buku |
 | PATCH | `/books/:id` 🔒 | Ubah buku (sebagian) |
@@ -121,7 +121,7 @@ Logout dilakukan di frontend dengan menghapus token (stateless, tanpa endpoint).
 npm run test:e2e
 ```
 
-Menjalankan 56 test (auth, kategori, buku, statistik, kepemilikan data, hardening input, token kedaluwarsa, milik user yang sudah dihapus, atau ditandatangani algoritma selain HS256, register paralel, rate limiting beserta header `Retry-After` yang terbaca browser, dan tanpa header `X-Powered-By`) terhadap aplikasi lengkap dengan konfigurasi yang sama seperti `main.ts`. Server **tidak** perlu dijalankan terlebih dahulu.
+Menjalankan 64 test (auth, kategori, buku, urutan dan pencarian penulis, statistik, kepemilikan data, hardening input, token kedaluwarsa, milik user yang sudah dihapus, atau ditandatangani algoritma selain HS256, register paralel, rate limiting beserta header `Retry-After` yang terbaca browser, dan tanpa header `X-Powered-By`) terhadap aplikasi lengkap dengan konfigurasi yang sama seperti `main.ts`. Server **tidak** perlu dijalankan terlebih dahulu.
 
 - Prasyarat: `.env` terisi, migration diterapkan, dan kategori sudah di-seed.
 - Test memakai database dari `DATABASE_URL`. Test membuat user uji sendiri (`e2e.*@example.com`) lalu **menghapus hanya user tersebut** di akhir; data lain tidak disentuh.
@@ -132,7 +132,7 @@ Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) berjalan pada
 
 ### Bruno (manual atau CLI)
 
-Koleksi Bruno ada di [`bruno/`](./bruno): 88 request dan 141 tes untuk auth, kategori, buku, kepemilikan data, statistik, dan hardening input (termasuk parameter query kosong, `categoryId` null atau string kosong, dan field asing pada `PATCH`). Folder `05 Stats` dan `06 Hardening` mandiri dan bisa dijalankan sendiri (mis. `npx @usebruno/cli run "05 Stats" --env local`).
+Koleksi Bruno ada di [`bruno/`](./bruno): 100 request dan 159 tes untuk auth, kategori, buku, kepemilikan data, statistik, hardening input (termasuk parameter query kosong, `categoryId` null atau string kosong, dan field asing pada `PATCH`), serta urutan dan pencarian penulis. Folder `05 Stats`, `06 Hardening`, dan `07 Sort and Search` mandiri dan bisa dijalankan sendiri (mis. `npx @usebruno/cli run "05 Stats" --env local`).
 
 Dengan backend berjalan dan kategori sudah di-seed:
 
