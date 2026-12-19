@@ -86,8 +86,9 @@ API tersedia di **`http://localhost:3001/api/v1`**. Server siap bila log menampi
 | `npm run db:migrate` | Menerapkan migration ke database (`prisma migrate deploy`) |
 | `npm run db:seed` | Mengisi kategori global |
 | `npm run prisma:generate` | Generate ulang Prisma Client (setelah mengubah `schema.prisma`) |
-| `npm run lint` | Lint dengan oxlint |
-| `npm run format` | Format kode dengan Prettier |
+| `npm run lint` | Lint dengan oxlint (`src/`, `test/`, `prisma/`) |
+| `npm run format` | Format kode dengan Prettier (`src/`, `test/`, `prisma/`, dan file konfigurasi `*.ts` di folder `backend/`) |
+| `npm run format:check` | Cek format yang sama tanpa mengubah file (dipakai CI) |
 | `npm test` | Unit test (Vitest, tanpa database, 74 tes): `AuthService` (register, login, user saat ini), `BooksService` (statistik, pemetaan error update/hapus), konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
 | `npm run test:e2e` | E2E test: seluruh API terhadap database dari `.env` (lihat §5) |
 
@@ -120,14 +121,14 @@ Logout dilakukan di frontend dengan menghapus token (stateless, tanpa endpoint).
 npm run test:e2e
 ```
 
-Menjalankan 53 test (auth, kategori, buku, statistik, kepemilikan data, hardening input, token kedaluwarsa dan milik user yang sudah dihapus, register paralel, rate limiting) terhadap aplikasi lengkap dengan konfigurasi yang sama seperti `main.ts`. Server **tidak** perlu dijalankan terlebih dahulu.
+Menjalankan 56 test (auth, kategori, buku, statistik, kepemilikan data, hardening input, token kedaluwarsa, milik user yang sudah dihapus, atau ditandatangani algoritma selain HS256, register paralel, rate limiting beserta header `Retry-After` yang terbaca browser, dan tanpa header `X-Powered-By`) terhadap aplikasi lengkap dengan konfigurasi yang sama seperti `main.ts`. Server **tidak** perlu dijalankan terlebih dahulu.
 
 - Prasyarat: `.env` terisi, migration diterapkan, dan kategori sudah di-seed.
 - Test memakai database dari `DATABASE_URL`. Test membuat user uji sendiri (`e2e.*@example.com`) lalu **menghapus hanya user tersebut** di akhir; data lain tidak disentuh.
 
 ### CI (GitHub Actions)
 
-Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) berjalan pada setiap pull request ke `main` dan setiap push ke `main`: `npm ci`, lint, type check, cek format Prettier, unit test, build, lalu migration + seed + e2e test terhadap PostgreSQL 18 (service container, database baru setiap run) dengan Node 26. Koleksi Bruno tidak dijalankan di CI.
+Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) berjalan pada setiap pull request ke `main` dan setiap push ke `main`: `npm ci`, lint, type check, cek format Prettier (`npm run format:check`), unit test, build, lalu migration + seed + e2e test terhadap PostgreSQL 18 (service container, database baru setiap run) dengan Node 26. Job terpisah memeriksa frontend (lint, unit test, build). Koleksi Bruno tidak dijalankan di CI.
 
 ### Bruno (manual atau CLI)
 
@@ -162,8 +163,8 @@ backend/
     ├── auth/              # Register, login, JWT strategy/guard, /auth/me, rate limiting
     ├── books/             # CRUD buku, search, filter, pagination, statistik, ownership
     ├── categories/        # GET /categories
-    ├── common/transforms/ # trimString: trim sebelum validasi (DTO auth & books)
-    ├── prisma/            # PrismaService (koneksi database), filter global error Prisma
+    ├── common/            # trimString (trim sebelum validasi) dan IsOptionalButNotNull (boleh tidak dikirim, tidak boleh null)
+    ├── prisma/            # PrismaService (koneksi database), kode error Prisma, filter global error Prisma
     ├── generated/prisma/  # Prisma Client hasil generate (tidak di-commit)
     ├── app.module.ts
     ├── app.setup.ts       # Prefix /api/v1, CORS, ValidationPipe, filter error Prisma (dipakai main.ts dan e2e)
@@ -173,10 +174,15 @@ backend/
 ## 7. Aturan Keamanan yang Diterapkan
 
 - Password di-hash dengan bcrypt (cost 12); `passwordHash` tidak pernah dikirim di response.
-- Semua endpoint buku dan kategori dilindungi JWT. Token milik user yang sudah dihapus ditolak (401) di semua endpoint.
-- Login dan register dibatasi per IP (`AUTH_RATE_LIMIT_PER_MINUTE`, default 5 per menit, dihitung terpisah); kelebihannya dijawab 429 dengan header `Retry-After`. Hitungan disimpan di memori proses: berlaku per instance aplikasi dan hilang saat restart. Di belakang reverse proxy, atur `trust proxy` agar IP klien terbaca benar.
+- Semua endpoint buku dan kategori dilindungi JWT. Token ditandatangani dan diverifikasi hanya dengan HS256; token dengan algoritma lain atau milik user yang sudah dihapus ditolak (401) di semua endpoint.
+- Login dan register dibatasi per IP (`AUTH_RATE_LIMIT_PER_MINUTE`, default 5 per menit, dihitung terpisah); kelebihannya dijawab 429 dengan header `Retry-After`, yang boleh dibaca frontend lewat CORS (`Access-Control-Expose-Headers`). Hitungan disimpan di memori proses: berlaku per instance aplikasi dan hilang saat restart. Di belakang reverse proxy, atur `trust proxy` agar IP klien terbaca benar.
 - Setiap query buku memfilter `userId` dari token. Buku milik user lain menghasilkan 404.
 - `userId` dari body request ditolak (400); field yang tidak dikenal juga ditolak.
 - Error database yang dikenali tetapi tidak ditangani service (unique, foreign key, record tidak ada) dikembalikan sebagai 409/400/404, bukan 500, dan dicatat sebagai warning di log server.
+- Header `X-Powered-By` tidak dikirim, sehingga framework server tidak diumumkan.
 - Secret disimpan di `.env` (di-ignore Git); `.env.example` hanya berisi placeholder.
 - Tidak ada telemetri ke layanan eksternal. Log hanya ditulis ke console oleh Logger bawaan NestJS.
+
+## 8. Konvensi Kode
+
+Kode ditulis tanpa komentar (clean code): maksud kode disampaikan lewat nama yang jelas, fungsi kecil, dan tes. Komentar yang hanya menjelaskan ulang kode tidak ditambahkan. File hasil generate dan migration yang sudah diterapkan dibiarkan apa adanya.

@@ -11,14 +11,14 @@ Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. S
 | Database | PostgreSQL |
 | ORM | Prisma 7 |
 | Authentication | JWT |
-| API Testing | Bruno, Vitest (e2e dan unit test), GitHub Actions (CI) |
+| Testing | Bruno, Vitest (unit test backend dan frontend, e2e backend), GitHub Actions (CI backend dan frontend) |
 
 ## Project Status
 
 | Bagian | Status |
 |---|---|
 | Backend | ✅ Selesai untuk scope PRD v1.6 (termasuk `GET /books/stats` untuk dashboard) — semua endpoint diimplementasikan dan diuji |
-| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari, filter, pindah halaman, ubah status), dan dashboard. `npm run lint` dan `npm run build` lolos |
+| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari, filter, pindah halaman, ubah status), dan dashboard. Pencarian, filter, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (64 unit test), dan `npm run build` lolos dan dijalankan CI |
 | Integrasi frontend–backend | ✅ Alur lengkap diuji di browser terhadap backend dan database lokal, termasuk isolasi data antar-akun dan penanganan error |
 
 Rincian progres dan bukti pengujian: [`docs/IMPLEMENTATION-LOG.md`](docs/IMPLEMENTATION-LOG.md).
@@ -80,6 +80,8 @@ Buka `http://localhost:3000` (port ini wajib karena CORS backend hanya mengizink
 4. Merge setelah direview Team Lead, dengan **"Create a merge commit"**.
 
 Jangan commit file `.env`. Perubahan kontrak API wajib diinformasikan ke tim dan dicatat di `docs/API-CONTRACT.md`.
+
+Kode ditulis tanpa komentar (clean code): maksud kode disampaikan lewat nama yang jelas, fungsi kecil, dan tes.
 
 ## Team
 
