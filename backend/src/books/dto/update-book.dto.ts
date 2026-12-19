@@ -6,29 +6,27 @@ import {
   IsString,
   IsUUID,
   MaxLength,
-  ValidateIf,
 } from 'class-validator';
 import { trimString } from '../../common/transforms/trim-string.js';
+import { IsOptionalButNotNull } from '../../common/validators/is-optional-but-not-null.js';
 import { BookStatus } from '../../generated/prisma/enums.js';
 
-const isNotUndefined = (_object: object, value: unknown) => value !== undefined;
-
 export class UpdateBookDto {
-  @ValidateIf(isNotUndefined)
+  @IsOptionalButNotNull()
   @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
   title?: string;
 
-  @ValidateIf(isNotUndefined)
+  @IsOptionalButNotNull()
   @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
   author?: string;
 
-  @ValidateIf(isNotUndefined)
+  @IsOptionalButNotNull()
   @IsEnum(BookStatus)
   status?: BookStatus;
 

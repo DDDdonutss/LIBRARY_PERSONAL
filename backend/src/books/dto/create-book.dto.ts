@@ -8,6 +8,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { trimString } from '../../common/transforms/trim-string.js';
+import { IsOptionalButNotNull } from '../../common/validators/is-optional-but-not-null.js';
 import { BookStatus } from '../../generated/prisma/enums.js';
 
 export class CreateBookDto {
@@ -23,7 +24,7 @@ export class CreateBookDto {
   @MaxLength(150)
   author: string;
 
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsEnum(BookStatus)
   status?: BookStatus;
 

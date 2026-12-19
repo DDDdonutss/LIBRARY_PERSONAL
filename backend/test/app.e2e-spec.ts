@@ -289,6 +289,16 @@ describe('Personal Library API (e2e)', () => {
         .send({ title: 'Buku', author: 'X', categoryId: NIL_UUID })
         .expect(400));
 
+    it('POST /books dengan status null → 400, bukan 500', async () => {
+      const res = await api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(userA))
+        .send({ title: 'Buku', author: 'X', status: null })
+        .expect(400);
+
+      expect(res.body.message.join(' ')).toContain('status');
+    });
+
     it('GET /books mendukung search, filter, dan pagination', async () => {
       await api()
         .post(`${API}/books`)
