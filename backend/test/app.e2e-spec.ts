@@ -862,8 +862,10 @@ describe('Personal Library API (e2e)', () => {
       ['GET', '/categories'],
       ['GET', '/books'],
       ['GET', '/books/stats'],
+      ['GET', '/books/export'],
       ['GET', `/books/${NIL_UUID}`],
       ['POST', '/books'],
+      ['POST', '/books/import'],
       ['PATCH', `/books/${NIL_UUID}`],
       ['DELETE', `/books/${NIL_UUID}`],
     ];
