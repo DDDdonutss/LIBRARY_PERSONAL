@@ -3,6 +3,9 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -15,6 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface.js';
 import { BooksService } from './books.service.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
+import { ImportBooksDto } from './dto/import-books.dto.js';
 import { QueryBooksDto } from './dto/query-books.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
 
@@ -39,6 +43,22 @@ export class BooksController {
   @Get('stats')
   getStats(@CurrentUser() user: AuthenticatedUser) {
     return this.booksService.getStats(user.id);
+  }
+
+  @Get('export')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="koleksi-buku.csv"')
+  exportCsv(@CurrentUser() user: AuthenticatedUser) {
+    return this.booksService.exportCsv(user.id);
+  }
+
+  @Post('import')
+  @HttpCode(HttpStatus.OK)
+  importCsv(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ImportBooksDto,
+  ) {
+    return this.booksService.importCsv(user.id, dto.csv);
   }
 
   @Get(':id')

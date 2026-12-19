@@ -1,9 +1,8 @@
-import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
-import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { getJwtExpiresIn } from '../src/auth/jwt.config.js';
@@ -33,7 +32,7 @@ function decodeJwtPayload(token: string): { iat: number; exp: number } {
 }
 
 describe('Personal Library API (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   let prisma: PrismaService;
   const createdUserIds: string[] = [];
 
@@ -63,7 +62,7 @@ describe('Personal Library API (e2e)', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.init();
 
@@ -651,6 +650,188 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
+  describe('Ekspor dan impor CSV', () => {
+    let owner: TestUser;
+
+    const csvOf = (...lines: string[]) => lines.join('\r\n');
+
+    const exportCsv = (user: TestUser) =>
+      api()
+        .get(`${API}/books/export`)
+        .set('Authorization', bearer(user))
+        .responseType('blob')
+        .expect(200);
+
+    const exportedText = async (user: TestUser) =>
+      ((await exportCsv(user)).body as Buffer).toString('utf8');
+
+    const importCsv = (user: TestUser, csv: string) =>
+      api()
+        .post(`${API}/books/import`)
+        .set('Authorization', bearer(user))
+        .send({ csv });
+
+    const bookCount = async (user: TestUser) => {
+      const res = await api()
+        .get(`${API}/books`)
+        .query({ limit: '1' })
+        .set('Authorization', bearer(user))
+        .expect(200);
+      return res.body.meta.total as number;
+    };
+
+    beforeAll(async () => {
+      owner = await registerUser('csv');
+      const books = [
+        {
+          title: 'Cosmos',
+          author: 'Carl Sagan',
+          status: 'READING',
+          categoryId: scienceCategoryId,
+        },
+        { title: '=1+1', author: 'Penulis, Anonim' },
+      ];
+      for (const book of books) {
+        await api()
+          .post(`${API}/books`)
+          .set('Authorization', bearer(owner))
+          .send(book)
+          .expect(201);
+      }
+    });
+
+    it('GET /books/export → CSV milik sendiri, paling lama dulu, dengan BOM dan label Indonesia', async () => {
+      const res = await exportCsv(owner);
+      const lines = (res.body as Buffer).toString('utf8').split('\r\n');
+
+      expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+      expect(res.headers['content-disposition']).toBe(
+        'attachment; filename="koleksi-buku.csv"',
+      );
+      expect(lines[0]).toBe(
+        '\uFEFFJudul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah',
+      );
+      expect(lines[1]).toMatch(/^Cosmos,Carl Sagan,Sedang dibaca,Science,/);
+      expect(lines[2]).toMatch(/^'=1\+1,"Penulis, Anonim",Ingin dibaca,,/);
+      expect(lines.slice(3)).toEqual(['']);
+    });
+
+    it('GET /books/export tidak memuat buku akun lain', async () => {
+      const stranger = await registerUser('csv-stranger');
+
+      expect((await exportedText(stranger)).split('\r\n')).toEqual([
+        '\uFEFFJudul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah',
+        '',
+      ]);
+    });
+
+    it('POST /books/import → menambah buku baru, melewati yang sudah ada dan yang berulang', async () => {
+      const res = await importCsv(
+        owner,
+        csvOf(
+          'Judul;Penulis;Status;Kategori',
+          'cosmos;CARL SAGAN;;',
+          'Dune;Frank Herbert;Selesai dibaca;science',
+          'DUNE;frank herbert;;',
+        ),
+      ).expect(200);
+
+      expect(res.body).toEqual({
+        message: 'Impor selesai',
+        imported: 1,
+        skipped: 2,
+      });
+      const dune = await api()
+        .get(`${API}/books`)
+        .query({ search: 'dune' })
+        .set('Authorization', bearer(owner))
+        .expect(200);
+      expect(dune.body.data).toMatchObject([
+        {
+          title: 'Dune',
+          author: 'Frank Herbert',
+          status: 'COMPLETED',
+          category: { name: 'Science' },
+        },
+      ]);
+    });
+
+    it('mengimpor ulang file ekspor sendiri tidak menggandakan koleksi', async () => {
+      const res = await importCsv(owner, await exportedText(owner)).expect(200);
+
+      expect(res.body).toEqual({
+        message: 'Impor selesai',
+        imported: 0,
+        skipped: 3,
+      });
+    });
+
+    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=" dan urutan barisnya', async () => {
+      const copy = await registerUser('csv-copy');
+
+      const res = await importCsv(copy, await exportedText(owner)).expect(200);
+
+      expect(res.body.imported).toBe(3);
+      const list = await api()
+        .get(`${API}/books`)
+        .set('Authorization', bearer(copy))
+        .expect(200);
+      expect(
+        list.body.data.map((book: { title: string }) => book.title),
+      ).toEqual(['Dune', '=1+1', 'Cosmos']);
+    });
+
+    it('baris yang tidak valid → 400 dengan nomor baris, dan tidak ada buku yang disimpan', async () => {
+      const before = await bookCount(owner);
+
+      const res = await importCsv(
+        owner,
+        csvOf(
+          'Judul,Penulis,Kategori',
+          'Buku Baru,Penulis Baru,',
+          ',Tanpa Judul,Novel',
+        ),
+      ).expect(400);
+
+      expect(res.body.message).toEqual([
+        'Baris 3: Judul wajib diisi',
+        'Baris 3: Kategori "Novel" tidak dikenal (pilih Education, Fiction, History, Other, Science, atau Technology)',
+      ]);
+      expect(await bookCount(owner)).toBe(before);
+    });
+
+    it('500 buku dengan judul dan penulis panjang diterima (body di atas 100 KB)', async () => {
+      const user = await registerUser('csv-large');
+      const rows = Array.from(
+        { length: 500 },
+        (_, index) => `${'J'.repeat(190)} ${index},${'P'.repeat(140)}`,
+      );
+
+      const res = await importCsv(user, csvOf('Judul,Penulis', ...rows)).expect(
+        200,
+      );
+
+      expect(res.body.imported).toBe(500);
+      expect(await bookCount(user)).toBe(500);
+    });
+
+    it('body tanpa csv → 400', () =>
+      api()
+        .post(`${API}/books/import`)
+        .set('Authorization', bearer(owner))
+        .send({})
+        .expect(400));
+
+    it('GET /books/export tanpa token → 401', () =>
+      api().get(`${API}/books/export`).expect(401));
+
+    it('POST /books/import tanpa token → 401', () =>
+      api()
+        .post(`${API}/books/import`)
+        .send({ csv: 'Judul,Penulis' })
+        .expect(401));
+  });
+
   describe('Token milik user yang sudah dihapus → 401 di semua endpoint (issue #15)', () => {
     type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
     let deleted: TestUser;
@@ -742,7 +923,7 @@ describe('Personal Library API (e2e)', () => {
   });
 
   describe('Rate limiting login dan register (issue #14)', () => {
-    let limitedApp: INestApplication<App>;
+    let limitedApp: NestExpressApplication;
     let limit: number;
     const limitedApi = () => request(limitedApp.getHttpServer());
 
@@ -752,7 +933,7 @@ describe('Personal Library API (e2e)', () => {
         imports: [AppModule],
       }).compile();
 
-      limitedApp = moduleRef.createNestApplication();
+      limitedApp = moduleRef.createNestApplication<NestExpressApplication>();
       configureApp(limitedApp);
       await limitedApp.init();
     });
