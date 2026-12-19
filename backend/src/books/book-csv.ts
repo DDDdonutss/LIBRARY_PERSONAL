@@ -1,3 +1,4 @@
+import { maxLength } from 'class-validator';
 import { BookStatus } from '../generated/prisma/enums.js';
 import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from './book-limits.js';
 import {
@@ -242,12 +243,12 @@ function createBookReader(columns: Columns, categories: CategoryOption[]) {
   };
 }
 
-function checkText(value: string, label: string, maxLength: number): string[] {
+function checkText(value: string, label: string, limit: number): string[] {
   if (value === '') {
     return [`${label} wajib diisi`];
   }
-  if ([...value].length > maxLength) {
-    return [`${label} maksimal ${maxLength} karakter`];
+  if (!maxLength(value, limit)) {
+    return [`${label} maksimal ${limit} karakter`];
   }
   return [];
 }

@@ -1,9 +1,11 @@
+import { maxLength } from 'class-validator';
 import {
   booksToCsv,
   MAX_IMPORTED_BOOKS,
   parseBooksCsv,
   withoutDuplicates,
 } from './book-csv.js';
+import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from './book-limits.js';
 
 const SCIENCE = { id: 'cat-science', name: 'Science' };
 const FICTION = { id: 'cat-fiction', name: 'Fiction' };
@@ -131,6 +133,23 @@ describe('parseBooksCsv', () => {
         'Baris 3: Status "dibaca" tidak dikenal (pilih Ingin dibaca, Sedang dibaca, atau Selesai dibaca)',
         'Baris 3: Kategori "Novel" tidak dikenal (pilih Fiction atau Science)',
       ],
+    });
+  });
+
+  it('menerima judul dan penulis sepanjang yang diterima POST /books, termasuk emoji', () => {
+    const title = `${'a'.repeat(MAX_TITLE_LENGTH - 1)}❤️`;
+    const author = `${'b'.repeat(MAX_AUTHOR_LENGTH - 1)}❤️`;
+    expect(maxLength(title, MAX_TITLE_LENGTH)).toBe(true);
+    expect(maxLength(author, MAX_AUTHOR_LENGTH)).toBe(true);
+
+    const result = parseBooksCsv(
+      csvOf('Judul,Penulis', `${title},${author}`),
+      CATEGORIES,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      books: [{ title, author, categoryId: null }],
     });
   });
 
