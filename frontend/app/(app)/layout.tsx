@@ -9,16 +9,11 @@ import { useToken } from '@/lib/auth';
 import type { User } from '@/lib/types';
 
 interface Session {
-  /** Token yang dipakai saat GET /auth/me. */
   token: string;
   user?: User;
   errors?: string[];
 }
 
-/**
- * Semua halaman di dalam folder (app) butuh login. Tanpa token langsung ke
- * /login; dengan token, GET /auth/me memastikan token masih berlaku.
- */
 export default function AppLayout({ children }: { children: ReactNode }) {
   const token = useToken();
   const router = useRouter();
@@ -36,7 +31,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         if (active) setSession({ token, user });
       })
       .catch((error: unknown) => {
-        // 401: fungsi pemanggil API sudah menghapus token dan membuka /login.
         if (!active || (error instanceof ApiError && error.status === 401)) return;
         setSession({ token, errors: errorMessages(error) });
       });

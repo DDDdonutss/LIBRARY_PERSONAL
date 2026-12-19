@@ -32,11 +32,9 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       const result = await register({ name: name.trim(), email: email.trim(), password });
-      // Backend langsung mengembalikan token: pengguna tidak perlu masuk ulang.
       saveToken(result.accessToken);
       router.replace('/books');
     } catch (error) {
-      // 409 = email sudah terdaftar, 400 = validasi, 429 = terlalu banyak percobaan.
       setErrors(errorMessages(error));
       setSubmitting(false);
     }

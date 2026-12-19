@@ -10,7 +10,6 @@ const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard' },
 ] as const;
 
-/** Header untuk semua halaman yang butuh login. */
 export function AppHeader({ userName }: { userName: string }) {
   const pathname = usePathname();
   const router = useRouter();

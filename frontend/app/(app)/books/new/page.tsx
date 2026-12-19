@@ -17,7 +17,6 @@ export default function NewBookPage() {
       title: values.title.trim(),
       author: values.author.trim(),
       status: values.status,
-      // "Tanpa kategori" dikirim sebagai null, tidak pernah string kosong.
       categoryId: values.categoryId || null,
     });
     router.push('/books');

@@ -18,7 +18,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    // Angka dihitung backend; tidak perlu mengambil seluruh GET /books.
     getStats()
       .then((stats) => {
         if (active) setState({ stats });

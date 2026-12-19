@@ -15,7 +15,6 @@ import {
 import { useCategories } from '@/lib/useCategories';
 
 interface ListState {
-  /** Kombinasi halaman + pencarian + filter yang menghasilkan data ini. */
   key: string;
   list?: BookList;
   errors?: string[];
@@ -44,8 +43,6 @@ export default function BooksPage() {
     getBooks({ page, search, status, categoryId })
       .then((list) => {
         if (!active) return;
-        // Halaman melewati halaman terakhir (mis. buku terakhirnya baru dihapus):
-        // pindah ke halaman terakhir yang masih ada.
         if (list.data.length === 0 && list.meta.totalPages > 0 && page > list.meta.totalPages) {
           setPage(list.meta.totalPages);
           return;
@@ -84,7 +81,6 @@ export default function BooksPage() {
           : current,
       );
     } catch (error) {
-      // Data baris tidak diubah, jadi pilihan kembali ke status sebelumnya.
       setStatusErrors(errorMessages(error));
     } finally {
       setSavingId(null);

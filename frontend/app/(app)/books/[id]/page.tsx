@@ -20,7 +20,6 @@ import { cardClass, dangerButtonClass } from '@/lib/ui';
 import { useCategories } from '@/lib/useCategories';
 
 interface DetailState {
-  /** ID buku yang menghasilkan data ini. */
   id: string;
   book?: Book;
   notFound?: boolean;
@@ -36,8 +35,6 @@ const backLink = (
 export default function BookDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  // Diambil sekali per halaman, agar form yang diisi ulang setelah disimpan
-  // tidak mengambil kategori lagi.
   const { categories, errors: categoryErrors } = useCategories();
 
   const [detail, setDetail] = useState<DetailState | null>(null);
@@ -53,7 +50,6 @@ export default function BookDetailPage() {
       })
       .catch((error: unknown) => {
         if (!active) return;
-        // 404 = tidak ada atau milik akun lain; 400 = ID di alamat bukan UUID.
         if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
           setDetail({ id, notFound: true });
         } else {
@@ -99,7 +95,6 @@ export default function BookDetailPage() {
     if (!book) return;
     setNotice('');
 
-    // Kirim hanya field yang berubah (PATCH).
     const changes: Partial<BookInput> = {};
     const title = values.title.trim();
     const author = values.author.trim();
@@ -110,7 +105,6 @@ export default function BookDetailPage() {
     if (categoryId !== book.categoryId) changes.categoryId = categoryId;
 
     if (Object.keys(changes).length === 0) {
-      // Backend menolak PATCH kosong ("Tidak ada data yang diubah").
       setNotice('Tidak ada perubahan.');
       return;
     }
@@ -174,7 +168,6 @@ export default function BookDetailPage() {
         <div className="mb-4">
           <ErrorAlert messages={categoryErrors} />
         </div>
-        {/* key: form diisi ulang dengan data tersimpan setelah berhasil diubah. */}
         <BookForm
           key={book.updatedAt}
           initialValues={{

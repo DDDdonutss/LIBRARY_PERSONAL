@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Aplikasi memakai tema terang saja, agar warna kartu, tabel, dan form konsisten. */
 :root {
   color-scheme: light;
 }

@@ -16,7 +16,6 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 export const NETWORK_ERROR_MESSAGE = 'Tidak dapat terhubung ke server';
 export const GENERIC_ERROR_MESSAGE = 'Terjadi kesalahan, coba lagi';
 
-/** Error dari request API. `status` 0 berarti backend tidak bisa dihubungi. */
 export class ApiError extends Error {
   readonly status: number;
   readonly messages: string[];
@@ -31,10 +30,6 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-/**
- * Satu-satunya pintu ke backend. Menambahkan token, mengirim/menerima JSON,
- * dan menangani error sesuai tabel "Penanganan respons" (issue #29).
- */
 export async function apiFetch<T>(
   path: string,
   options: { method?: Method; body?: unknown } = {},
@@ -59,14 +54,12 @@ export async function apiFetch<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    // Backend mati, alamat salah, atau request diblokir CORS.
     throw new ApiError(0, [NETWORK_ERROR_MESSAGE]);
   }
 
   const data: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    // 401 dari login berarti email/password salah, bukan sesi berakhir.
     if (response.status === 401 && path !== '/auth/login') {
       clearToken();
       window.location.replace('/login');
@@ -77,7 +70,6 @@ export async function apiFetch<T>(
   return data as T;
 }
 
-/** Pesan dari body error backend: `message` bisa string atau array string. */
 function messagesFrom(data: unknown, status: number): string[] {
   if (status >= 500) return [GENERIC_ERROR_MESSAGE];
 
@@ -90,12 +82,9 @@ function messagesFrom(data: unknown, status: number): string[] {
   return [GENERIC_ERROR_MESSAGE];
 }
 
-/** Pesan yang siap ditampilkan untuk error apa pun. */
 export function errorMessages(error: unknown): string[] {
   return error instanceof ApiError ? error.messages : [GENERIC_ERROR_MESSAGE];
 }
-
-// ---------------------------------------------------------------- Auth
 
 export interface RegisterInput {
   name: string;
@@ -120,15 +109,10 @@ export function getMe() {
   return apiFetch<User>('/auth/me');
 }
 
-// ---------------------------------------------------------- Categories
-
 export function getCategories() {
   return apiFetch<Category[]>('/categories');
 }
 
-// --------------------------------------------------------------- Books
-
-/** Body untuk tambah/ubah buku. `categoryId: null` = tanpa kategori. */
 export interface BookInput {
   title: string;
   author: string;
@@ -144,8 +128,6 @@ export interface BookQuery {
 }
 
 export function getBooks(query: BookQuery) {
-  // Parameter kosong tidak dikirim: backend menolak `status=`, `categoryId=`,
-  // dan `page=` tanpa nilai (400).
   const params = new URLSearchParams();
   if (query.page > 1) params.set('page', String(query.page));
   if (query.search) params.set('search', query.search);
@@ -164,7 +146,6 @@ export function createBook(input: BookInput) {
   return apiFetch<Book>('/books', { method: 'POST', body: input });
 }
 
-/** Kirim hanya field yang berubah (PATCH). */
 export function updateBook(id: string, changes: Partial<BookInput>) {
   return apiFetch<Book>(`/books/${encodeURIComponent(id)}`, {
     method: 'PATCH',

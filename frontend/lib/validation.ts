@@ -1,6 +1,3 @@
-// Pemeriksaan isian sebelum dikirim. Aturannya mengikuti backend
-// (docs/API-CONTRACT.md §2 dan §4.2); backend tetap pemeriksa akhir.
-
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateEmail(email: string): string[] {

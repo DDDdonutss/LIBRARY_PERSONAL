@@ -8,7 +8,6 @@ import type { BookStatus, Category } from '@/lib/types';
 import { inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { validateBook } from '@/lib/validation';
 
-/** Isi form buku. `categoryId: ''` berarti "Tanpa kategori". */
 export interface BookFormValues {
   title: string;
   author: string;
@@ -25,14 +24,11 @@ export const EMPTY_BOOK_VALUES: BookFormValues = {
 
 interface BookFormProps {
   initialValues: BookFormValues;
-  /** Pilihan kategori dari GET /categories (diambil halaman); `null` = masih dimuat. */
   categories: Category[] | null;
   submitLabel: string;
-  /** Dipanggil setelah isian valid. Error yang dilempar ditampilkan di form. */
   onSubmit: (values: BookFormValues) => Promise<void>;
 }
 
-/** Form tambah/ubah buku (dipakai di /books/new dan /books/[id]). */
 export function BookForm({ initialValues, categories, submitLabel, onSubmit }: BookFormProps) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<string[]>([]);
@@ -117,7 +113,6 @@ export function BookForm({ initialValues, categories, submitLabel, onSubmit }: B
         <label htmlFor="book-category" className={labelClass}>
           Kategori
         </label>
-        {/* ID kategori selalu diambil dari GET /categories, tidak pernah ditulis di kode. */}
         <select
           id="book-category"
           value={values.categoryId}

@@ -34,7 +34,6 @@ export default function LoginPage() {
       saveToken(result.accessToken);
       router.replace('/books');
     } catch (error) {
-      // 401 = "Email atau password salah", 429 = terlalu banyak percobaan.
       setErrors(errorMessages(error));
       setSubmitting(false);
     }
