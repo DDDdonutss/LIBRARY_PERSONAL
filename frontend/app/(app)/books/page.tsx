@@ -30,10 +30,10 @@ interface ListState {
   errors?: string[];
 }
 
-const loadingMessage = <p className="text-sm text-gray-600">Memuat…</p>;
+const loadingMessage = <p className="text-sm text-ink-muted">Memuat…</p>;
 
 const emptyBoxClass =
-  'rounded-lg border border-dashed border-gray-300 bg-white px-6 py-10 text-center text-sm text-gray-600';
+  'rounded-lg border border-dashed border-line-strong bg-surface px-6 py-10 text-center text-sm text-ink-muted';
 
 export default function BooksPage() {
   return (
@@ -117,7 +117,7 @@ function BookListView() {
       ) : (
         <div className={emptyBoxClass}>
           <p>Belum ada buku.</p>
-          <Link href="/books/new" className="mt-2 inline-block font-medium text-blue-700 hover:underline">
+          <Link href="/books/new" className="mt-2 inline-block font-medium text-accent-ink hover:underline">
             Tambah buku pertama
           </Link>
         </div>
@@ -126,7 +126,7 @@ function BookListView() {
 
     return (
       <div className="space-y-4">
-        <p className="text-sm text-gray-600">{meta.total} buku</p>
+        <p className="text-sm text-ink-muted">{meta.total} buku</p>
         <BookTable
           books={data}
           savingIds={savingIds}
@@ -144,7 +144,7 @@ function BookListView() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-gray-900">Daftar Buku</h1>
+        <h1 className="text-2xl font-semibold text-ink">Daftar Buku</h1>
         <div className="flex flex-wrap gap-2">
           <BookCsvButtons
             task={csv.task}

@@ -56,16 +56,16 @@ export default function BookDetailPage() {
   const current = detail?.id === id ? detail : null;
 
   if (!current) {
-    return <p className="text-sm text-gray-600">Memuat…</p>;
+    return <p className="text-sm text-ink-muted">Memuat…</p>;
   }
 
   if (current.notFound) {
     return (
       <div className="space-y-4">
         <BackToBookListLink />
-        <div className="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-10 text-center">
-          <p className="text-lg font-medium text-gray-900">Buku tidak ditemukan</p>
-          <p className="mt-1 text-sm text-gray-600">
+        <div className="rounded-lg border border-dashed border-line-strong bg-surface px-6 py-10 text-center">
+          <p className="text-lg font-medium text-ink">Buku tidak ditemukan</p>
+          <p className="mt-1 text-sm text-ink-muted">
             Buku ini tidak ada, sudah dihapus, atau bukan milik akun Anda.
           </p>
         </div>
@@ -127,21 +127,21 @@ export default function BookDetailPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <BackToBookListLink />
-      <h1 className="text-2xl font-semibold text-gray-900">{book.title}</h1>
+      <h1 className="text-2xl font-semibold text-ink">{book.title}</h1>
 
       <div className={cardClass}>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
           {details.map((item) => (
             <div key={item.label}>
-              <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{item.label}</dt>
-              <dd className="mt-1 text-sm text-gray-900">{item.value}</dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-ink-faint">{item.label}</dt>
+              <dd className="mt-1 text-sm text-ink">{item.value}</dd>
             </div>
           ))}
         </dl>
       </div>
 
       <section className={cardClass} aria-labelledby="edit-heading">
-        <h2 id="edit-heading" className="mb-4 text-lg font-semibold text-gray-900">
+        <h2 id="edit-heading" className="mb-4 text-lg font-semibold text-ink">
           Ubah buku
         </h2>
         <div className="space-y-4">
@@ -158,10 +158,10 @@ export default function BookDetailPage() {
       </section>
 
       <section className={cardClass} aria-labelledby="delete-heading">
-        <h2 id="delete-heading" className="mb-2 text-lg font-semibold text-gray-900">
+        <h2 id="delete-heading" className="mb-2 text-lg font-semibold text-ink">
           Hapus buku
         </h2>
-        <p className="mb-4 text-sm text-gray-600">Buku yang dihapus tidak bisa dikembalikan.</p>
+        <p className="mb-4 text-sm text-ink-muted">Buku yang dihapus tidak bisa dikembalikan.</p>
         <div className="space-y-3">
           <ErrorAlert messages={deleteErrors} />
           <button type="button" onClick={() => void handleDelete()} disabled={deleting} className={dangerButtonClass}>

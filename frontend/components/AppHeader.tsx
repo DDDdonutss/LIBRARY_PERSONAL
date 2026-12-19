@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { clearToken } from '@/lib/auth';
 import { secondaryButtonClass } from '@/lib/ui';
 
@@ -14,10 +15,10 @@ export function AppHeader({ userName }: { userName: string }) {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-gray-200 bg-white">
+    <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-4">
-          <Link href="/books" className="text-lg font-semibold text-gray-900">
+          <Link href="/books" className="text-lg font-semibold text-ink">
             Personal Library
           </Link>
           <nav aria-label="Menu utama" className="flex gap-1">
@@ -29,7 +30,7 @@ export function AppHeader({ userName }: { userName: string }) {
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                    active ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-100'
+                    active ? 'bg-accent-soft text-accent-ink' : 'text-ink-muted hover:bg-surface-muted'
                   }`}
                 >
                   {item.label}
@@ -39,9 +40,10 @@ export function AppHeader({ userName }: { userName: string }) {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-600">
-            Halo, <span className="font-medium text-gray-900">{userName}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <ThemeSwitcher />
+          <span className="text-sm text-ink-muted">
+            Halo, <span className="font-medium text-ink">{userName}</span>
           </span>
           <button type="button" onClick={clearToken} className={secondaryButtonClass}>
             Keluar

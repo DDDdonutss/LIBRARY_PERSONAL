@@ -17,7 +17,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
       >
         Sebelumnya
       </button>
-      <span className="text-sm text-gray-600">
+      <span className="text-sm text-ink-muted">
         Halaman {page} dari {totalPages}
       </span>
       <button
