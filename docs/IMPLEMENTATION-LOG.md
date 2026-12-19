@@ -36,7 +36,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`) |
 | 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard, ekspor dan impor CSV) |
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
-| 7 — API Testing | ✅ Completed (Bruno 113 request / 183 tes; e2e 77 tes; unit backend 116 tes; unit frontend 84 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
+| 7 — API Testing | ✅ Completed (Bruno 113 request / 183 tes; e2e 77 tes; unit backend 116 tes; unit frontend 112 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
 | 9 — Finalization | ⏳ In Progress (PR #1–#43 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, dan clean code 2026-12-19 di branch `claude/perbaikan-peningkatan-2d23fa`, PR #45 menunggu review; demo belum) |
 
@@ -88,6 +88,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 27 | `docs/record-pr-42` | `832f571` | #43 | `592fb59` | ✅ Merged 2026-11-21 (dokumen saja) |
 | 28 | `claude/perbaikan-peningkatan-2d23fa` | lihat PR | #45 | — | ⏳ Dibuat 2026-12-19; audit, clean code, dan fitur urutan + pencarian penulis; menunggu review dan merge Team Lead |
 | 29 | `feature/book-csv` | — | — | — | ⏳ Dibuat 2026-12-19 dari branch PR #45; ekspor dan impor CSV; push dan PR menunggu persetujuan Team Lead |
+| 30 | `feature/dark-mode` | — | — | — | ⏳ Dibuat 2026-12-19 dari `feature/book-csv`; mode gelap; push dan PR menunggu persetujuan Team Lead |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1639,6 +1640,65 @@ Uji browser menambah 3 buku ke akun `verify.1797670291@example.com` (kini 15 buk
 
 ---
 
+## 2026-12-19 — Fitur: Mode Gelap (PRD v1.9)
+
+**Pelaksana:** Panji
+**Branch:** `feature/dark-mode` (dari `feature/book-csv` `98a712c`; belum di-push)
+**Commit:**
+- `0f3aad3` `feat(frontend): add light, dark, and system themes`
+- commit dokumen ini
+
+Fitur no. 8 dari daftar usulan, disetujui bersama ekspor/impor CSV: pengguna memilih tema Terang, Gelap, atau Ikuti sistem.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| Warna memakai token semantik di `app/globals.css` (`page`, `surface`, `ink`, `line`, `accent`, `danger`, `success`, `warning`, dan variannya), yang nilainya ditimpa di bawah `[data-theme="dark"]` | Komponen tidak perlu tahu tema yang aktif; warna gelap diatur di satu tempat. Nilai terang sama persis dengan kelas lama, jadi tampilan terang tidak berubah |
+| Tema dipasang sebagai atribut `data-theme` pada `<html>`, bukan kelas | `className` pada `<html>` dikelola React (font), sehingga atribut terpisah tidak bentrok |
+| Skrip kecil di `<head>` memasang tema sebelum halaman tampil, dengan `suppressHydrationWarning` pada `<html>` | Mengikuti panduan Next.js 16 "Preventing flash before hydration": tema tersimpan terpasang sebelum paint pertama, tanpa kilatan tema terang |
+| `ThemeSync` di root layout memasang ulang tema lewat `useLayoutEffect` | Menangani perubahan pilihan, tab lain, perubahan tema perangkat saat "Ikuti sistem", dan remount Strict Mode di `next dev` yang menghapus atribut `<html>` |
+| Pilihan dibaca lewat `useSyncExternalStore`, dengan pola yang sama seperti token login | Tidak ada hydration mismatch: saat render server pilihan dianggap belum terbaca |
+| Logika tema dibagi menjadi `lib/theme.ts` (murni, diimpor root layout yang berupa Server Component) dan `lib/themePreference.ts` (klien) | Root layout tidak mengimpor hook klien |
+| Tiga tombol (Terang, Gelap, Ikuti sistem) dengan `aria-pressed`, ikon SVG inline, dan teks untuk pembaca layar; ada di header serta di bawah kartu Masuk/Daftar | Ringkas, jelas bagi pembaca layar, tanpa pustaka ikon baru |
+| Bawaan "Ikuti sistem"; memilihnya menghapus kunci `theme` dari `localStorage` | Pengguna baru langsung mendapat tema perangkatnya |
+| `color-scheme: dark` pada tema gelap | Dropdown, scrollbar, dan kontrol bawaan browser ikut gelap |
+| Celah cincin fokus tombol memakai warna permukaan (`focus:ring-offset-surface`) | Celah putih bawaan Tailwind tampak salah di tema gelap |
+| Tema gelap: teks utama gray-100, teks redup gray-400, tautan blue-400, di atas permukaan gray-900 dan halaman gray-950 | Kontras teks kecil tetap di atas 4.5:1 |
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu: dua file tes baru gagal dimuat karena modul tema belum ada.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Frontend unit | ✅ 112/112 (28 baru: membaca pilihan, menentukan tema, skrip `<head>` sama dengan `resolveTheme` untuk setiap kombinasi termasuk `localStorage` yang diblokir, urutan pilihan, serta membaca, menyimpan, dan memasang tema) |
+| Frontend lint, typecheck, build | ✅ |
+| CSS hasil build | ✅ Variabel palet yang hanya dirujuk tema gelap (mis. `--color-gray-950`, `--color-blue-950`, `--color-red-950`) ikut dikeluarkan; aturan `[data-theme=dark]` dan semua utilitas token ada |
+| Penggantian kelas | ✅ 99 kelas warna di 18 file diganti token sesuai inventaris; yang tersisa hanya `text-white` pada tombol berwarna, yang memang putih di kedua tema |
+
+Uji browser (build produksi terhadap backend dan database lokal, akun uji yang sama; tema perangkat diemulasikan):
+
+| Alur | Hasil |
+|---|---|
+| Perangkat terang, "Ikuti sistem" | Tampilan sama dengan sebelum perubahan; `data-theme="light"`; tombol "Ikuti tema sistem" aktif |
+| Pilih Gelap | Seluruh halaman langsung gelap; tautan biru muda; menu aktif, tabel, input, dan dropdown bawaan ikut gelap |
+| Muat ulang `/dashboard` | `data-theme="dark"` dari pilihan tersimpan; skrip tema adalah skrip inline pertama di `<head>`; tidak ada error hidrasi |
+| Dashboard, detail buku (form, tombol simpan dan hapus), halaman 404 | Terbaca jelas di tema gelap |
+| Pesan error dan sukses impor CSV | Merah dan hijau gelap dengan teks terang |
+| Cincin fokus tombol | Celah gelap (`lab(8.1 …)`, warna permukaan) dan cincin biru muda |
+| "Ikuti sistem", lalu tema perangkat diubah ke gelap | Berganti ke gelap tanpa muat ulang |
+| Halaman Masuk (`?reason=expired`) | Kartu, pesan kuning, dan pemilih tema di bawah kartu; pilihan Terang mengalahkan perangkat yang gelap |
+| `next dev` | Pilihan Terang tetap terpasang setelah hidrasi dan remount Strict Mode; tidak ada peringatan hidrasi |
+
+Tidak ada data yang berubah: dua impor CSV pada uji ini ditolak atau seluruhnya dilewati. Untuk membuka halaman Masuk, token sesi uji dipindah sementara ke kunci cadangan di `localStorage` lalu dikembalikan; pilihan tema dikembalikan ke "Ikuti sistem".
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.9 (§4.5 FR-18, §12, §15); `README.md`; `frontend/README.md` (bagian Tema, struktur, aturan warna, pengujian); dokumen ini. `API-CONTRACT.md` dan `JOBDESK-PANJI.md` tidak berubah karena tidak ada perubahan API.
+
+---
+
 ## Pekerjaan Tersisa
 
 Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/LIBRARY_PERSONAL/issues); tabel ini merangkumnya.
@@ -1655,7 +1715,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | Keputusan telemetri anonim Next.js | — | Panji (Team Lead) | ⏳ Masih aktif saat `dev`/`build` lokal; job CI frontend memakai `NEXT_TELEMETRY_DISABLED=1`. Cara mematikan ada di `frontend/README.md` |
 | Review dan merge PR #45 (audit, clean code, serta fitur urutan dan pencarian penulis 2026-12-19) | — | Panji (Team Lead) | ⏳ Branch di-push dan PR dibuat 2026-12-19; menunggu review dan merge. `RIWAYAT-COMMIT.md` diperbarui setelah merge |
 | Push branch `feature/book-csv` dan buat PR ekspor dan impor CSV (bertumpuk di atas PR #45) | — | Panji (Team Lead) | ⏳ Branch lokal siap 2026-12-19; push dan PR menunggu persetujuan Team Lead; di-merge setelah PR #45 |
-| Mode gelap (fitur no. 8, disetujui bersama ekspor/impor CSV) | — | Panji (Team Lead) | ⏳ Berikutnya, di branch `feature/dark-mode` dari `feature/book-csv` |
+| Push branch `feature/dark-mode` dan buat PR mode gelap (bertumpuk di atas PR ekspor dan impor CSV) | — | Panji (Team Lead) | ⏳ Branch lokal siap 2026-12-19; push dan PR menunggu persetujuan Team Lead; di-merge setelah PR CSV |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
 | Persiapan demo | #13 | Tim | ⏳ |
 | ~~Hardening hasil audit kode 2026-11-17 (JWT expiry, `page`, search, error Prisma, trim email)~~ | #22 | Panji | ✅ PR #24, merged 2026-11-17. Item INFO opsional ditunda |

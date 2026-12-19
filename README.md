@@ -1,6 +1,6 @@
 # Personal Library Management
 
-Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. Setiap pengguna dapat mendaftar, login, lalu menambah, melihat, mengubah, menghapus, mencari (berdasarkan judul atau penulis), memfilter, dan mengurutkan buku miliknya sendiri, memperbarui status membacanya, serta mengekspor dan mengimpor koleksinya sebagai file CSV.
+Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. Setiap pengguna dapat mendaftar, login, lalu menambah, melihat, mengubah, menghapus, mencari (berdasarkan judul atau penulis), memfilter, dan mengurutkan buku miliknya sendiri, memperbarui status membacanya, serta mengekspor dan mengimpor koleksinya sebagai file CSV. Tampilan bisa terang, gelap, atau mengikuti tema perangkat.
 
 ## Technology Stack
 
@@ -18,7 +18,7 @@ Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. S
 | Bagian | Status |
 |---|---|
 | Backend | ✅ Selesai untuk scope PRD v1.8 (termasuk `GET /books/stats` untuk dashboard, urutan dan pencarian penulis di `GET /books`, serta ekspor dan impor CSV) — semua endpoint diimplementasikan dan diuji |
-| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status, ekspor dan impor CSV), dan dashboard. Pencarian, filter, urutan, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (84 unit test), dan `npm run build` lolos dan dijalankan CI |
+| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status, ekspor dan impor CSV), dan dashboard, dengan tema terang, gelap, atau ikuti sistem. Pencarian, filter, urutan, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (112 unit test), dan `npm run build` lolos dan dijalankan CI |
 | Integrasi frontend–backend | ✅ Alur lengkap diuji di browser terhadap backend dan database lokal, termasuk isolasi data antar-akun dan penanganan error |
 
 Rincian progres dan bukti pengujian: [`docs/IMPLEMENTATION-LOG.md`](docs/IMPLEMENTATION-LOG.md).

@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
 # Personal Library Management
 
-**Version:** 1.8  
-**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; keduanya atas permintaan Team Lead)  
+**Version:** 1.9  
+**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; ketiganya atas permintaan Team Lead)  
 **Project Type:** Full-Stack Web Application  
 **Architecture:** Monorepo  
 **Team Size:** 2 Developers
@@ -115,6 +115,18 @@ Ketentuan:
 - Ringkasan hanya menghitung buku milik pengguna yang login.
 - Backend menyediakan `GET /books/stats` (dihitung di database, bukan dari daftar berhalaman).
 - Tampilan dashboard (kartu angka/grafik sederhana) menjadi tanggung jawab frontend.
+
+### 4.5 Tampilan (ditambahkan v1.9)
+
+| ID | Requirement | Description |
+|---|---|---|
+| FR-18 | Theme | Pengguna dapat memilih tema terang, gelap, atau mengikuti tema perangkat (bawaan) |
+
+Ketentuan:
+- Pilihan tema tersedia di header dan di halaman Masuk/Daftar, dan disimpan di browser.
+- Tema terpasang sebelum halaman tampil, tanpa kilatan tema lain.
+- Pilihan "ikuti perangkat" langsung mengikuti perubahan tema perangkat.
+- Fitur ini hanya di frontend; tidak ada perubahan API.
 
 ## 5. Book Status
 
@@ -304,6 +316,7 @@ Status per 2026-12-19 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 - [x] Pagination berjalan.
 - [x] Urutan daftar buku (terbaru, judul, penulis) berjalan. *(v1.7)*
 - [x] Ekspor dan impor CSV berjalan. *(v1.8)*
+- [x] Tema terang, gelap, dan ikuti perangkat berjalan. *(v1.9)*
 - [x] Statistik koleksi tersedia (`GET /books/stats`) dan ditampilkan di halaman `/dashboard`.
 - [x] Logout menghapus token.
 - [x] Data tersimpan di PostgreSQL.
@@ -346,3 +359,4 @@ Pembagian lebih rinci terdapat dalam `JOBDESK-PANJI.md` dan dokumen jobdesk fron
 | 1.6 | 2026-11-17 | §8.1: rate limiting login dan register per IP (issue #14; sebelumnya dicatat di luar scope). Fitur produk tidak berubah |
 | 1.7 | 2026-12-19 | Fitur baru atas permintaan Team Lead: FR-10 pencarian juga berdasarkan penulis, FR-15 urutan daftar buku (terbaru, judul A–Z, penulis A–Z); §8.2 aturan `sort`; §9 query parameter `sort`; §12 item DoD urutan |
 | 1.8 | 2026-12-19 | Fitur baru atas permintaan Team Lead: FR-16 ekspor koleksi ke CSV dan FR-17 impor buku dari CSV (duplikat dilewati); §8.1 perlindungan formula pada file ekspor; §8.2 aturan ekspor dan impor; §9 endpoint `GET /books/export` dan `POST /books/import`; §11 langkah alur; §12 item DoD |
+| 1.9 | 2026-12-19 | Fitur baru atas permintaan Team Lead: §4.5 FR-18 pilihan tema terang, gelap, atau mengikuti perangkat (frontend saja, tanpa perubahan API); §12 item DoD |
