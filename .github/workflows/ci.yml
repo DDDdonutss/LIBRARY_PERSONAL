@@ -22,7 +22,6 @@ jobs:
       run:
         working-directory: backend
 
-    # Database khusus CI, dibuat baru setiap run (versi sama dengan lokal).
     services:
       postgres:
         image: postgres:18
@@ -40,7 +39,6 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/personal_library_test?schema=public
-      # Nilai khusus CI untuk menandatangani token uji; bukan secret aplikasi.
       JWT_SECRET: ci-only-test-secret-not-used-anywhere-else-0123456789
 
     steps:
@@ -52,7 +50,6 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      # postinstall menjalankan `prisma generate`.
       - name: Install dependencies
         run: npm ci
 

@@ -3,7 +3,6 @@ import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { trimString } from '../../common/transforms/trim-string.js';
 
 export class LoginDto {
-  // Trim sebelum validasi, sama seperti RegisterDto.
   @Transform(trimString)
   @IsEmail()
   @IsNotEmpty()

@@ -2,12 +2,6 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { BooksService } from './books.service.js';
 
-/**
- * Unit test BooksService.getStats(): logika penjumlahan dan pengurutan
- * diuji dengan Prisma dan CategoriesService tiruan, termasuk kondisi yang
- * sulit dibuat lewat e2e (kategori terhapus di tengah request).
- */
-
 type Status = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 
 interface GroupRow {
@@ -34,7 +28,6 @@ function setup(
   const groupBy = vi.fn().mockResolvedValue(rows);
   const findByIds = vi.fn().mockResolvedValue(categories);
 
-  // Sengaja hanya `book.groupBy`: akses kategori harus lewat CategoriesService.
   const prisma = { book: { groupBy } };
   const categoriesService = { findByIds };
 
@@ -77,7 +70,6 @@ describe('BooksService.getStats', () => {
       byStatus: { WANT_TO_READ: 2, READING: 2, COMPLETED: 1 },
       byCategory: [
         { categoryId: SCIENCE.id, name: 'Science', count: 2 },
-        // Jumlah sama: nama A–Z (Fiction sebelum History), tanpa kategori terakhir.
         { categoryId: FICTION.id, name: 'Fiction', count: 1 },
         { categoryId: HISTORY.id, name: 'History', count: 1 },
         { categoryId: null, name: null, count: 1 },
@@ -89,8 +81,6 @@ describe('BooksService.getStats', () => {
   });
 
   it('kategori yang terhapus setelah GROUP BY digabung ke "tanpa kategori"', async () => {
-    // Buku pada kategori terhapus menjadi categoryId = null (onDelete: SetNull),
-    // jadi entri dengan categoryId terisi tetapi name null tidak boleh muncul.
     const { service } = setup(
       [
         row('WANT_TO_READ', 'cat-deleted', 2),
@@ -138,11 +128,6 @@ describe('BooksService.getStats', () => {
   });
 });
 
-/**
- * Pemetaan error di update/remove (issue #23): P2025 berarti buku tidak ada
- * ATAU milik user lain — keduanya 404 dengan pesan yang sama, sehingga
- * keberadaan buku user lain tidak bocor.
- */
 describe('BooksService.update dan remove', () => {
   const BOOK_ID = 'book-1';
   const NOT_FOUND = new NotFoundException('Buku tidak ditemukan');

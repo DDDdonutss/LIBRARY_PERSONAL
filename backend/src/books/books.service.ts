@@ -6,13 +6,15 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { BookStatus } from '../generated/prisma/enums.js';
 import { CategoriesService } from '../categories/categories.service.js';
+import {
+  hasPrismaErrorCode,
+  PrismaErrorCode,
+} from '../prisma/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
 import { QueryBooksDto } from './dto/query-books.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
 
-// Bentuk buku yang dikirim ke frontend. userId sengaja tidak disertakan:
-// pemilik selalu user yang sedang login.
 const bookSelect = {
   id: true,
   title: true,
@@ -25,21 +27,13 @@ const bookSelect = {
 } satisfies Prisma.BookSelect;
 
 const BOOK_NOT_FOUND_MESSAGE = 'Buku tidak ditemukan';
+const NOTHING_TO_UPDATE_MESSAGE = 'Tidak ada data yang diubah';
 
-// Semua status selalu ada di ringkasan (0 bila tidak ada buku),
-// agar frontend tidak perlu menangani key yang hilang.
-const BOOK_STATUSES = Object.values(BookStatus);
+const categoryNameCollator = new Intl.Collator('en');
 
-/**
- * Satu entri per kategori. `categoryId` dan `name` selalu sama-sama terisi,
- * atau sama-sama `null` (= buku tanpa kategori).
- */
 export type CategoryStat =
   | { categoryId: string; name: string; count: number }
   | { categoryId: null; name: null; count: number };
-
-// Locale eksplisit agar urutan nama tidak bergantung pada locale server.
-const categoryNameCollator = new Intl.Collator('en');
 
 export interface BookStats {
   total: number;
@@ -47,11 +41,6 @@ export interface BookStats {
   byCategory: CategoryStat[];
 }
 
-/**
- * ATURAN KEPEMILIKAN: setiap query buku menyertakan `userId` dari JWT di
- * klausa `where`. Buku milik user lain diperlakukan sama dengan buku yang
- * tidak ada (404), sehingga keberadaannya tidak bocor.
- */
 @Injectable()
 export class BooksService {
   constructor(
@@ -70,7 +59,7 @@ export class BooksService {
         author: dto.author,
         status: dto.status,
         categoryId: dto.categoryId ?? null,
-        userId, // dari JWT, bukan dari body request
+        userId,
       },
       select: bookSelect,
     });
@@ -88,13 +77,10 @@ export class BooksService {
       ...(categoryId && { categoryId }),
     };
 
-    // Data halaman ini dan total keseluruhan diambil dalam satu transaksi
-    // agar konsisten satu sama lain.
     const [data, total] = await this.prisma.$transaction([
       this.prisma.book.findMany({
         where,
         select: bookSelect,
-        // id sebagai pengurut kedua agar urutan stabil antarhalaman.
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
@@ -104,24 +90,11 @@ export class BooksService {
 
     return {
       data,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
 
-  /**
-   * Ringkasan koleksi untuk dashboard: total buku, jumlah per status, dan
-   * jumlah per kategori. Dihitung di database (GROUP BY), bukan dengan
-   * mengambil semua buku, dan selalu dibatasi `userId` dari JWT.
-   */
   async getStats(userId: string): Promise<BookStats> {
-    // SATU query GROUP BY (status, categoryId): total, byStatus, dan
-    // byCategory dihitung dari baris yang sama (satu snapshot database),
-    // sehingga ketiganya selalu konsisten meski ada perubahan bersamaan.
     const rows = await this.prisma.book.groupBy({
       by: ['status', 'categoryId'],
       where: { userId },
@@ -129,9 +102,7 @@ export class BooksService {
     });
 
     let total = 0;
-    const byStatus = Object.fromEntries(
-      BOOK_STATUSES.map((status) => [status, 0]),
-    ) as Record<BookStatus, number>;
+    const byStatus = createEmptyStatusCounts();
     const countByCategoryId = new Map<string | null, number>();
 
     for (const row of rows) {
@@ -144,34 +115,7 @@ export class BooksService {
       );
     }
 
-    // Nama kategori diambil sekali untuk semua id yang muncul.
-    const categoryIds = [...countByCategoryId.keys()].filter(
-      (id): id is string => id !== null,
-    );
-    const categories =
-      categoryIds.length === 0
-        ? []
-        : await this.categoriesService.findByIds(categoryIds);
-    const nameById = new Map(categories.map((c) => [c.id, c.name]));
-
-    // Kategori yang tidak ditemukan berarti terhapus setelah GROUP BY; buku
-    // di dalamnya kini memang tanpa kategori (onDelete: SetNull), jadi
-    // jumlahnya digabung ke entri `null`.
-    const byCategory: CategoryStat[] = [];
-    let uncategorized = 0;
-    for (const [categoryId, count] of countByCategoryId) {
-      const name = categoryId === null ? undefined : nameById.get(categoryId);
-      if (categoryId !== null && name !== undefined) {
-        byCategory.push({ categoryId, name, count });
-      } else {
-        uncategorized += count;
-      }
-    }
-    if (uncategorized > 0) {
-      byCategory.push({ categoryId: null, name: null, count: uncategorized });
-    }
-    byCategory.sort(compareCategoryStats);
-
+    const byCategory = await this.toCategoryStats(countByCategoryId);
     return { total, byStatus, byCategory };
   }
 
@@ -189,14 +133,10 @@ export class BooksService {
   }
 
   async update(userId: string, id: string, dto: UpdateBookDto) {
-    const data: Prisma.BookUncheckedUpdateInput = {};
-    if (dto.title !== undefined) data.title = dto.title;
-    if (dto.author !== undefined) data.author = dto.author;
-    if (dto.status !== undefined) data.status = dto.status;
-    if (dto.categoryId !== undefined) data.categoryId = dto.categoryId;
+    const data = toUpdateData(dto);
 
     if (Object.keys(data).length === 0) {
-      throw new BadRequestException('Tidak ada data yang diubah');
+      throw new BadRequestException(NOTHING_TO_UPDATE_MESSAGE);
     }
 
     if (dto.categoryId) {
@@ -210,7 +150,7 @@ export class BooksService {
         select: bookSelect,
       });
     } catch (error) {
-      throw toNotFoundIfMissing(error);
+      throw toBookNotFoundIfMissing(error);
     }
   }
 
@@ -221,17 +161,63 @@ export class BooksService {
         select: { id: true },
       });
     } catch (error) {
-      throw toNotFoundIfMissing(error);
+      throw toBookNotFoundIfMissing(error);
     }
 
     return { message: 'Buku berhasil dihapus', id };
   }
+
+  private async toCategoryStats(
+    countByCategoryId: Map<string | null, number>,
+  ): Promise<CategoryStat[]> {
+    const nameById = await this.findCategoryNames(countByCategoryId.keys());
+    const stats: CategoryStat[] = [];
+    let uncategorizedCount = 0;
+
+    for (const [categoryId, count] of countByCategoryId) {
+      const name = categoryId === null ? undefined : nameById.get(categoryId);
+      if (categoryId !== null && name !== undefined) {
+        stats.push({ categoryId, name, count });
+      } else {
+        uncategorizedCount += count;
+      }
+    }
+
+    if (uncategorizedCount > 0) {
+      stats.push({ categoryId: null, name: null, count: uncategorizedCount });
+    }
+
+    return stats.sort(compareCategoryStats);
+  }
+
+  private async findCategoryNames(
+    categoryIds: Iterable<string | null>,
+  ): Promise<Map<string, string>> {
+    const ids = [...categoryIds].filter((id): id is string => id !== null);
+    if (ids.length === 0) {
+      return new Map();
+    }
+
+    const categories = await this.categoriesService.findByIds(ids);
+    return new Map(categories.map((category) => [category.id, category.name]));
+  }
 }
 
-/**
- * Terbanyak lebih dulu. Bila jumlahnya sama: tanpa kategori paling akhir,
- * sisanya nama A–Z. Antisimetris (compare(a, b) = -compare(b, a)).
- */
+function createEmptyStatusCounts(): Record<BookStatus, number> {
+  return Object.fromEntries(
+    Object.values(BookStatus).map((status) => [status, 0]),
+  ) as Record<BookStatus, number>;
+}
+
+function toUpdateData(dto: UpdateBookDto): Prisma.BookUncheckedUpdateInput {
+  const data: Prisma.BookUncheckedUpdateInput = {};
+  if (dto.title !== undefined) data.title = dto.title;
+  if (dto.author !== undefined) data.author = dto.author;
+  if (dto.status !== undefined) data.status = dto.status;
+  if (dto.categoryId !== undefined) data.categoryId = dto.categoryId;
+  return data;
+}
+
 function compareCategoryStats(a: CategoryStat, b: CategoryStat): number {
   if (a.count !== b.count) return b.count - a.count;
   if (a.categoryId === null || b.categoryId === null) {
@@ -240,22 +226,12 @@ function compareCategoryStats(a: CategoryStat, b: CategoryStat): number {
   return categoryNameCollator.compare(a.name, b.name);
 }
 
-/**
- * Prisma meneruskan `contains` ke ILIKE apa adanya, sehingga `%` dan `_`
- * menjadi wildcard ("%" cocok dengan semua judul). Karakter itu, dan `\`
- * (karakter escape bawaan PostgreSQL), di-escape agar pencarian literal.
- */
 function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-/** P2025 = record yang di-update/delete tidak ditemukan (atau bukan milik user). */
-function toNotFoundIfMissing(error: unknown): unknown {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2025'
-  ) {
-    return new NotFoundException(BOOK_NOT_FOUND_MESSAGE);
-  }
-  return error;
+function toBookNotFoundIfMissing(error: unknown): unknown {
+  return hasPrismaErrorCode(error, PrismaErrorCode.RecordNotFound)
+    ? new NotFoundException(BOOK_NOT_FOUND_MESSAGE)
+    : error;
 }

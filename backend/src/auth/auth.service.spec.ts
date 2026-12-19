@@ -7,12 +7,6 @@ import { compare, hash } from 'bcrypt';
 import { Prisma } from '../generated/prisma/client.js';
 import { AuthService } from './auth.service.js';
 
-/**
- * Normalisasi email (trim + huruf kecil) adalah invariant AuthService, bukan
- * hanya tugas DTO: pemanggil yang tidak melewati ValidationPipe tetap tidak
- * boleh menyimpan atau mencari email berspasi.
- */
-
 function setup() {
   const findUnique = vi.fn().mockResolvedValue(null);
   const create = vi
@@ -64,11 +58,6 @@ describe('AuthService: normalisasi email', () => {
   });
 });
 
-/**
- * Perilaku AuthService di luar normalisasi email (issue #23): validasi batas
- * bcrypt, duplikat (termasuk race P2002), pesan login yang seragam, dan
- * passwordHash yang tidak pernah dikembalikan.
- */
 describe('AuthService', () => {
   const PASSWORD = 'password123';
   const USER = {
@@ -77,12 +66,10 @@ describe('AuthService', () => {
     email: 'user@example.com',
     createdAt: new Date('2026-11-17T00:00:00.000Z'),
   };
-  // Lebih dari 72 byte UTF-8 walau hanya 37 karakter ("é" = 2 byte).
   const TOO_LONG_PASSWORD = 'é'.repeat(37);
   let passwordHash: string;
 
   beforeAll(async () => {
-    // Cost rendah agar test cepat; compare() membaca cost dari hash.
     passwordHash = await hash(PASSWORD, 4);
   });
 

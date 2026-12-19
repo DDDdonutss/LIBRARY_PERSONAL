@@ -3,11 +3,6 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { MAX_PAGE, MAX_PAGE_LIMIT, QueryBooksDto } from './query-books.dto.js';
 
-/**
- * Batas `page` harus menjaga offset (page - 1) * limit tetap bilangan bulat
- * aman (tepat), bukan sekadar di bawah batas int64 database.
- */
-
 const invalidProperties = async (query: Record<string, string>) => {
   const errors = await validate(plainToInstance(QueryBooksDto, query));
   return errors.map((error) => error.property);

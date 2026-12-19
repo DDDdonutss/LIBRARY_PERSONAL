@@ -1,11 +1,5 @@
 import { getJwtExpiresIn, getJwtSecret } from './jwt.config.js';
 
-/**
- * JWT_EXPIRES_IN dari environment selalu berupa string. jsonwebtoken membaca
- * string angka tanpa satuan sebagai MILIDETIK ("60" = 60 ms), sehingga
- * getJwtExpiresIn() wajib mengembalikan jumlah DETIK dan menolak format yang
- * tidak dikenal saat startup.
- */
 describe('getJwtExpiresIn', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

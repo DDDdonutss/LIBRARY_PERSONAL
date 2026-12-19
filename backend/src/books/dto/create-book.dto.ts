@@ -23,12 +23,10 @@ export class CreateBookDto {
   @MaxLength(150)
   author: string;
 
-  /** Opsional; default WANT_TO_READ (diatur di schema database). */
   @IsOptional()
   @IsEnum(BookStatus)
   status?: BookStatus;
 
-  /** Opsional; `null` atau tidak dikirim berarti buku tanpa kategori. */
   @IsOptional()
   @IsUUID()
   categoryId?: string | null;

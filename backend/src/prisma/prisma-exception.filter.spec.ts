@@ -10,11 +10,6 @@ import {
   toHttpException,
 } from './prisma-exception.filter.js';
 
-/**
- * Filter global hanya jaring pengaman: error Prisma yang dikenali tetapi tidak
- * ditangani service tidak boleh menjadi 500. Kode lain dibiarkan (tetap 500).
- */
-
 const prismaError = (code: string) =>
   new Prisma.PrismaClientKnownRequestError(`Prisma error ${code}`, {
     code,
@@ -67,8 +62,6 @@ describe('PrismaExceptionFilter', () => {
   });
 
   it('error yang dipetakan tetap dicatat di log server (warning berisi kode Prisma)', () => {
-    // Error ini berarti ada kasus yang tidak ditangani service; tanpa log,
-    // penyebabnya tidak bisa dilacak karena client hanya menerima pesan umum.
     const warn = vi
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);

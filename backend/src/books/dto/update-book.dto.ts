@@ -11,31 +11,27 @@ import {
 import { trimString } from '../../common/transforms/trim-string.js';
 import { BookStatus } from '../../generated/prisma/enums.js';
 
-// Field yang boleh tidak dikirim, tetapi TIDAK boleh null.
-// (@IsOptional() meloloskan null, padahal kolom title/author/status wajib terisi.)
-const isPresent = (_object: object, value: unknown) => value !== undefined;
+const isNotUndefined = (_object: object, value: unknown) => value !== undefined;
 
-/** Semua field opsional; hanya field yang dikirim yang diubah. */
 export class UpdateBookDto {
-  @ValidateIf(isPresent)
+  @ValidateIf(isNotUndefined)
   @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
   title?: string;
 
-  @ValidateIf(isPresent)
+  @ValidateIf(isNotUndefined)
   @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
   author?: string;
 
-  @ValidateIf(isPresent)
+  @ValidateIf(isNotUndefined)
   @IsEnum(BookStatus)
   status?: BookStatus;
 
-  /** Kirim `null` untuk menghapus kategori dari buku. */
   @IsOptional()
   @IsUUID()
   categoryId?: string | null;
