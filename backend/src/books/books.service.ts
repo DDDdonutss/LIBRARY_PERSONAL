@@ -12,7 +12,7 @@ import {
 } from '../prisma/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
-import { QueryBooksDto } from './dto/query-books.dto.js';
+import { type BookSort, QueryBooksDto } from './dto/query-books.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
 
 const bookSelect = {
@@ -25,6 +25,12 @@ const bookSelect = {
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.BookSelect;
+
+const BOOK_ORDER: Record<BookSort, Prisma.BookOrderByWithRelationInput[]> = {
+  newest: [{ createdAt: 'desc' }, { id: 'asc' }],
+  title: [{ title: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }],
+  author: [{ author: 'asc' }, { title: 'asc' }, { id: 'asc' }],
+};
 
 const BOOK_NOT_FOUND_MESSAGE = 'Buku tidak ditemukan';
 const NOTHING_TO_UPDATE_MESSAGE = 'Tidak ada data yang diubah';
@@ -66,13 +72,11 @@ export class BooksService {
   }
 
   async findAll(userId: string, query: QueryBooksDto) {
-    const { page, limit, search, status, categoryId } = query;
+    const { page, limit, search, status, categoryId, sort } = query;
 
     const where: Prisma.BookWhereInput = {
       userId,
-      ...(search && {
-        title: { contains: escapeLikePattern(search), mode: 'insensitive' },
-      }),
+      ...(search && { OR: matchTitleOrAuthor(search) }),
       ...(status && { status }),
       ...(categoryId && { categoryId }),
     };
@@ -81,7 +85,7 @@ export class BooksService {
       this.prisma.book.findMany({
         where,
         select: bookSelect,
-        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        orderBy: BOOK_ORDER[sort],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -224,6 +228,14 @@ function compareCategoryStats(a: CategoryStat, b: CategoryStat): number {
     return Number(a.categoryId === null) - Number(b.categoryId === null);
   }
   return categoryNameCollator.compare(a.name, b.name);
+}
+
+function matchTitleOrAuthor(search: string): Prisma.BookWhereInput[] {
+  const containsText = {
+    contains: escapeLikePattern(search),
+    mode: Prisma.QueryMode.insensitive,
+  };
+  return [{ title: containsText }, { author: containsText }];
 }
 
 function escapeLikePattern(value: string): string {

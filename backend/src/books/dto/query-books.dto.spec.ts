@@ -29,3 +29,20 @@ describe('QueryBooksDto.page', () => {
     },
   );
 });
+
+describe('QueryBooksDto.sort', () => {
+  it('tanpa sort → urutan terbaru', () => {
+    expect(plainToInstance(QueryBooksDto, {}).sort).toBe('newest');
+  });
+
+  it.each(['newest', 'title', 'author'])('sort=%s diterima', async (sort) => {
+    await expect(invalidProperties({ sort })).resolves.toEqual([]);
+  });
+
+  it.each(['', 'judul', 'TITLE', 'createdAt'])(
+    'sort=%j ditolak',
+    async (sort) => {
+      await expect(invalidProperties({ sort })).resolves.toEqual(['sort']);
+    },
+  );
+});

@@ -570,6 +570,87 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
+  describe('Urutan dan pencarian penulis', () => {
+    let reader: TestUser;
+
+    const titlesFor = async (query: Record<string, string>) => {
+      const res = await api()
+        .get(`${API}/books`)
+        .query(query)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      return res.body.data.map((book: { title: string }) => book.title);
+    };
+
+    beforeAll(async () => {
+      reader = await registerUser('sort');
+      const books = [
+        { title: 'Cosmos', author: 'carl Sagan' },
+        { title: 'Dune', author: 'Frank Herbert', status: 'COMPLETED' },
+        { title: 'atomic Habits', author: 'James Clear' },
+        { title: 'Bumi Manusia', author: 'Pramoedya Ananta Toer' },
+        { title: 'Children of Dune', author: 'Frank Herbert' },
+      ];
+      for (const book of books) {
+        await api()
+          .post(`${API}/books`)
+          .set('Authorization', bearer(reader))
+          .send(book)
+          .expect(201);
+      }
+    });
+
+    it('sort=title → judul A–Z tanpa membedakan huruf besar/kecil', async () => {
+      expect(await titlesFor({ sort: 'title' })).toEqual([
+        'atomic Habits',
+        'Bumi Manusia',
+        'Children of Dune',
+        'Cosmos',
+        'Dune',
+      ]);
+    });
+
+    it('sort=author → penulis A–Z, lalu judul A–Z untuk penulis yang sama', async () => {
+      expect(await titlesFor({ sort: 'author' })).toEqual([
+        'Cosmos',
+        'Children of Dune',
+        'Dune',
+        'atomic Habits',
+        'Bumi Manusia',
+      ]);
+    });
+
+    it('sort=newest sama dengan urutan tanpa sort', async () => {
+      expect(await titlesFor({ sort: 'newest' })).toEqual(await titlesFor({}));
+    });
+
+    it('search juga mencocokkan penulis, tanpa membedakan huruf besar/kecil', async () => {
+      expect(await titlesFor({ search: 'SAGAN' })).toEqual(['Cosmos']);
+      expect(await titlesFor({ search: 'herbert', sort: 'title' })).toEqual([
+        'Children of Dune',
+        'Dune',
+      ]);
+    });
+
+    it('search penulis tetap digabung dengan filter status', async () => {
+      expect(
+        await titlesFor({ search: 'herbert', status: 'COMPLETED' }),
+      ).toEqual(['Dune']);
+    });
+
+    it.each(['', 'judul', 'TITLE'])('sort=%j → 400', async (sort) => {
+      const res = await api()
+        .get(`${API}/books`)
+        .query({ sort })
+        .set('Authorization', bearer(reader))
+        .expect(400);
+
+      expect(res.body.message).toContain(
+        'sort must be one of the following values: newest, title, author',
+      );
+    });
+  });
+
   describe('Token milik user yang sudah dihapus → 401 di semua endpoint (issue #15)', () => {
     type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
     let deleted: TestUser;

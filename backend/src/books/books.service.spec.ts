@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { BooksService } from './books.service.js';
+import { QueryBooksDto } from './dto/query-books.dto.js';
 
 type Status = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 
@@ -36,6 +37,48 @@ function setup(
 }
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+describe('BooksService.findAll', () => {
+  function setupList() {
+    const findMany = vi.fn().mockReturnValue('find-many-query');
+    const count = vi.fn().mockReturnValue('count-query');
+    const $transaction = vi.fn().mockResolvedValue([[], 0]);
+    const prisma = { book: { findMany, count }, $transaction };
+    const service = new BooksService(prisma as never, {} as never);
+    return { service, findMany, count };
+  }
+
+  const listQuery = (overrides: Partial<QueryBooksDto>): QueryBooksDto =>
+    Object.assign(new QueryBooksDto(), overrides);
+
+  it('search mencocokkan judul ATAU penulis, sebagai teks literal', async () => {
+    const { service, findMany, count } = setupList();
+
+    await service.findAll(USER_ID, listQuery({ search: '50%_off' }));
+
+    const where = {
+      userId: USER_ID,
+      OR: [
+        { title: { contains: '50\\%\\_off', mode: 'insensitive' } },
+        { author: { contains: '50\\%\\_off', mode: 'insensitive' } },
+      ],
+    };
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    expect(count).toHaveBeenCalledWith({ where });
+  });
+
+  it.each([
+    ['newest', [{ createdAt: 'desc' }, { id: 'asc' }]],
+    ['title', [{ title: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }]],
+    ['author', [{ author: 'asc' }, { title: 'asc' }, { id: 'asc' }]],
+  ] as const)('sort=%s → orderBy %j', async (sort, orderBy) => {
+    const { service, findMany } = setupList();
+
+    await service.findAll(USER_ID, listQuery({ sort }));
+
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy }));
+  });
+});
 
 describe('BooksService.getStats', () => {
   it('memakai SATU groupBy (status, categoryId) yang dibatasi userId', async () => {
