@@ -82,6 +82,12 @@ describe('Personal Library API (e2e)', () => {
   describe('App', () => {
     it('tidak menyediakan endpoint root (Hello World sudah dihapus)', () =>
       api().get(API).expect(404));
+
+    it('tidak membocorkan framework lewat header X-Powered-By', async () => {
+      const res = await api().get(`${API}/categories`).expect(401);
+
+      expect(res.headers).not.toHaveProperty('x-powered-by');
+    });
   });
 
   describe('Auth', () => {
@@ -618,6 +624,20 @@ describe('Personal Library API (e2e)', () => {
       }
     });
 
+    it('token dengan algoritma selain HS256 → 401 walau secret-nya sama', async () => {
+      const token = await app
+        .get(JwtService)
+        .signAsync(
+          { sub: userA.id, email: userA.email },
+          { algorithm: 'HS512' },
+        );
+
+      await api()
+        .get(`${API}/auth/me`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(401);
+    });
+
     it('register paralel dengan email yang sama → tepat satu 201, sisanya 409, tanpa 500', async () => {
       const email = uniqueEmail('parallel');
       const responses = await Promise.all(
@@ -660,7 +680,12 @@ describe('Personal Library API (e2e)', () => {
       await limitedApp?.close();
     });
 
-    it('POST /auth/login: percobaan melebihi batas per menit → 429 dengan Retry-After', async () => {
+    it('POST /auth/login: percobaan melebihi batas per menit → 429 dengan Retry-After yang terbaca browser', async () => {
+      const frontendOrigin = (
+        process.env.CORS_ORIGIN ?? 'http://localhost:3000'
+      )
+        .split(',')[0]
+        .trim();
       const body = {
         email: uniqueEmail('throttle'),
         password: 'password-salah',
@@ -671,6 +696,7 @@ describe('Personal Library API (e2e)', () => {
 
       const res = await limitedApi()
         .post(`${API}/auth/login`)
+        .set('Origin', frontendOrigin)
         .send(body)
         .expect(429);
 
@@ -678,6 +704,10 @@ describe('Personal Library API (e2e)', () => {
         'Terlalu banyak percobaan. Coba lagi nanti.',
       );
       expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      expect(res.headers['access-control-allow-origin']).toBe(frontendOrigin);
+      expect(res.headers['access-control-expose-headers']).toContain(
+        'Retry-After',
+      );
     });
 
     it('POST /auth/register dihitung terpisah dari login; melebihi batas → 429', async () => {

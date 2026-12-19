@@ -6,7 +6,7 @@ import type {
   AuthenticatedUser,
   JwtPayload,
 } from '../interfaces/authenticated-user.interface.js';
-import { getJwtSecret } from '../jwt.config.js';
+import { getJwtSecret, JWT_ALGORITHM } from '../jwt.config.js';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
@@ -15,6 +15,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: getJwtSecret(),
+      algorithms: [JWT_ALGORITHM],
     });
   }
 

@@ -1,3 +1,5 @@
+export const JWT_ALGORITHM = 'HS256';
+
 const MIN_JWT_SECRET_LENGTH = 32;
 const DEFAULT_JWT_EXPIRES_IN = '1d';
 
