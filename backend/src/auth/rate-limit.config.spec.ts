@@ -1,10 +1,5 @@
 import { getAuthRateLimitPerMinute } from './rate-limit.config.js';
 
-/**
- * Batas percobaan login/register per menit per IP (issue #14). Nilai yang
- * tidak valid harus membuat aplikasi gagal start, bukan diam-diam mematikan
- * atau melonggarkan pembatasan.
- */
 describe('getAuthRateLimitPerMinute', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

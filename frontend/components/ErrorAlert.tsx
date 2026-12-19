@@ -1,4 +1,3 @@
-/** Menampilkan satu atau beberapa pesan error (mis. daftar pesan validasi 400). */
 export function ErrorAlert({ messages }: { messages: string[] }) {
   if (messages.length === 0) return null;
 

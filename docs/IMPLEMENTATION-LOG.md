@@ -4,7 +4,7 @@
 Dokumen ini mencatat riwayat implementasi backend dan frontend: apa yang sudah dibuat, apa yang sudah diverifikasi, dan apa yang belum. Entri disusun kronologis; status terkini dirangkum di bagian pertama.
 
 **Repository:** https://github.com/DDDdonutss/LIBRARY_PERSONAL
-**Terakhir diperbarui:** 2026-11-21
+**Terakhir diperbarui:** 2026-12-19
 
 > Semua hash commit di dokumen ini merujuk ke riwayat repository `LIBRARY_PERSONAL`, yang ditulis ulang tanpa `docs/MASTER-PROMPT.md` (lihat entri "Remote GitHub dan Push", langkah 7).
 
@@ -36,9 +36,9 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`) |
 | 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard) |
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
-| 7 — API Testing | ✅ Completed (Bruno 88 request / 141 tes; e2e 53 tes; unit 74 tes; unit dan e2e otomatis di CI GitHub Actions) |
+| 7 — API Testing | ✅ Completed (Bruno 100 request / 159 tes; e2e 64 tes; unit backend 86 tes; unit frontend 69 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#43 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#43 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, dan clean code 2026-12-19 di branch `claude/perbaikan-peningkatan-2d23fa`, PR #45 menunggu review; demo belum) |
 
 ### Endpoint
 
@@ -86,6 +86,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 25 | `test/bruno-frontend-contract` | `a1709f4` | #41 | `2559e7b` | ✅ Merged 2026-11-21; tes Bruno dan API Contract |
 | 26 | `docs/record-frontend-prs` | `45f6da7` | #42 | `d28c4ce` | ✅ Merged 2026-11-21; menutup issue #12 (dokumen saja) |
 | 27 | `docs/record-pr-42` | `832f571` | #43 | `592fb59` | ✅ Merged 2026-11-21 (dokumen saja) |
+| 28 | `claude/perbaikan-peningkatan-2d23fa` | lihat PR | #45 | — | ⏳ Dibuat 2026-12-19; audit, clean code, dan fitur urutan + pencarian penulis; menunggu review dan merge Team Lead |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1394,6 +1395,179 @@ Setelah Team Lead mengambil alih pekerjaan frontend, kode dikirim per tahap: sat
 
 ---
 
+## 2026-12-19 — Audit Menyeluruh, Perbaikan, dan Clean Code
+
+**Pelaksana:** Panji
+**Branch:** `claude/perbaikan-peningkatan-2d23fa` (dari `main` `b9ef62d`)
+**PR:** #45 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/45) — menunggu review dan merge Team Lead
+**Commit:**
+- `aa96605` `refactor(backend): replace comments with self-explanatory code`
+- `ffd31a0` `refactor(frontend): replace comments with self-explanatory code`
+- `732094b` `fix(books): reject null status when creating a book`
+- `7179030` `fix(security): expose Retry-After, hide X-Powered-By, and pin JWT to HS256`
+- `5fc6e4b` `chore(backend): format and lint every TypeScript file CI checks`
+- `7487168` `build(frontend): add Vitest for unit tests`
+- `f8fba23` `fix(frontend): reject emails the backend rejects`
+- `e9fd2dd` `fix(frontend): harden the API client`
+- `6fc4af7` `fix(frontend): keep book list state in the URL and recover from session errors`
+- `a2145fb` `feat(frontend): add page titles, a 404 page, and security headers`
+- `08dceb6` `ci: run frontend lint, unit tests, and build`
+- commit dokumen ini
+
+Team Lead meminta seluruh kekurangan dicari dan diperbaiki, lalu kode dibuat clean code tanpa komentar. Fitur baru belum ditambahkan; daftar usulan fitur diserahkan ke Team Lead.
+
+### Clean code
+
+Semua komentar dihapus dari kode backend (`src/`, `test/`, `prisma/`, file konfigurasi, workflow CI, `.env.example`) dan frontend (`app/`, `components/`, `lib/`, konfigurasi, `.env.example`). Makna yang sebelumnya dibawa komentar dipindahkan ke nama dan struktur:
+
+| Area | Sebelum | Sesudah |
+|---|---|---|
+| Kode error Prisma | String `'P2002'`, `'P2003'`, `'P2025'` + komentar | `PrismaErrorCode` dan `hasPrismaErrorCode()` (`src/prisma/prisma-errors.ts`), dipakai `AuthService`, `BooksService`, dan filter global |
+| `AuthService.register` | Langkah bernomor dalam komentar | `ensureEmailIsAvailable()`, `createUser()`, konstanta `BCRYPT_COST` dan pesan error |
+| `BooksService.getStats` | Satu fungsi panjang dengan komentar | `toCategoryStats()`, `findCategoryNames()`, `createEmptyStatusCounts()`, `toUpdateData()` |
+| Konfigurasi JWT dan rate limit | Komentar penjelasan format | `parseDurationInSeconds()`, `parseWholeNumber()` |
+| DTO update buku | `isPresent` + komentar "boleh tidak dikirim, tidak boleh null" | Decorator `@IsOptionalButNotNull()` (`src/common/validators/`) |
+| Frontend | Komentar arti `undefined`/`null` dan format tanggal | Tipe `NotReadYet`, `SignedOut`, `IsoDateTime`; konstanta `SAME_TAB_TOKEN_CHANGE_EVENT`, `NO_CATEGORY` |
+
+Commit `aa96605` dan `ffd31a0` tidak mengubah perilaku: lint, typecheck, unit 74/74, e2e 53/53, dan build backend, serta lint dan build frontend lolos sebelum commit. Yang sengaja tidak diubah: file hasil generate, `package-lock.json`, migration yang sudah diterapkan (checksum Prisma), `.gitignore`, dan dokumen Markdown. Konvensi ini dicatat di `README.md`, `backend/README.md` §8, dan `frontend/README.md` §6.
+
+### Temuan dan perbaikan
+
+Bug direproduksi lebih dulu (tes gagal atau skenario browser gagal), baru diperbaiki.
+
+| # | Temuan | Perbaikan | Bukti |
+|---|---|---|---|
+| 1 | `POST /books` dengan `"status": null` → **500**: `@IsOptional()` juga meloloskan `null`, lalu Prisma menolaknya | `@IsOptionalButNotNull()` pada `status` → 400 | E2E merah (500) → hijau (400) |
+| 2 | Header `Retry-After` pada 429 tidak terbaca JavaScript di browser (pekerjaan tersisa sejak 2026-11-17) | `exposedHeaders: ['Retry-After']`; frontend menampilkan "Coba lagi dalam N detik" | E2E memeriksa `Access-Control-Expose-Headers`; browser menampilkan "Coba lagi dalam 60 detik" lalu "9 detik" |
+| 3 | Backend mengirim `X-Powered-By: Express` | Dinonaktifkan | E2E merah → hijau; `curl` tanpa header |
+| 4 | Token HS512 dengan secret yang sama diterima (algoritma tidak dipatok) | Tanda tangan dan verifikasi hanya HS256 | E2E merah (200) → hijau (401) |
+| 5 | `npm run format` tidak menyentuh `prisma/`, padahal CI memeriksanya; `passWithNoTests` tidak relevan lagi | `format`, `format:check` (dipakai CI), dan `lint` mencakup `prisma/` dan konfigurasi root | Script dijalankan, semua lolos |
+| 6 | Frontend: saat filter status aktif, buku yang statusnya diganti tetap tampil dan jumlahnya basi; dua baris yang disimpan bersamaan bisa saling membuka kunci | Daftar dimuat ulang bila buku tidak lagi cocok; kunci simpan per buku | Browser: sebelum perbaikan tetap "5 buku", sesudahnya buku hilang dan "3 buku" |
+| 7 | Frontend: pencarian, filter, dan halaman hilang setelah membuka detail lalu kembali, setelah Back, dan setelah muat ulang | Disimpan di alamat (`/books?status=READING&page=2`); tautan kembali dan hapus buku kembali ke daftar terakhir | Browser: sebelum perbaikan filter kembali "Semua status" (12 buku), sesudahnya tetap |
+| 8 | Frontend: bila server mati saat `GET /auth/me`, halaman buntu tanpa tombol | Tombol "Coba lagi" dan "Keluar" | Browser: backend dimatikan lalu dinyalakan, "Coba lagi" memulihkan halaman tanpa muat ulang |
+| 9 | Frontend: `/login` dan `/register` tetap tampil bagi pengguna yang sudah masuk | Diarahkan ke `/books` (atau halaman asal) | Browser |
+| 10 | Frontend: sesi berakhir → dibawa ke `/login` tanpa penjelasan dan tidak kembali ke halaman asal | `/login?next=…&reason=expired` dengan pesan "Sesi Anda telah berakhir"; `next` divalidasi agar tidak bisa mengalihkan ke situs lain | Unit test + browser (token dirusak → pesan → masuk → kembali ke `/books?status=READING`) |
+| 11 | Frontend: request tanpa batas waktu ("Memuat…" selamanya bila server menggantung) | Dibatalkan setelah 15 detik dengan pesan "Server tidak merespons. Coba lagi." | Unit test (fake timers) |
+| 12 | Frontend: `NEXT_PUBLIC_API_URL` berakhiran `/` menghasilkan `//books` | Garis miring di akhir dibuang | Unit test |
+| 13 | Frontend: email seperti `a@b.c` lolos validasi frontend tetapi ditolak backend dengan pesan berbahasa Inggris | Domain tingkat atas minimal 2 karakter | Unit test |
+| 14 | Frontend belum punya tes otomatis dan job CI (pekerjaan tersisa #12) | Vitest, 64 unit test di `lib/`; job CI frontend (lint, unit test, build) | `npm test`, YAML divalidasi |
+| 15 | Frontend: semua tab berjudul "Personal Library", halaman 404 bawaan berbahasa Inggris, tanpa header keamanan | Judul per halaman ("Daftar Buku · Personal Library"), halaman 404 berbahasa Indonesia, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, tanpa `X-Powered-By` | Browser + `curl -I` |
+| 16 | Dashboard kosong menautkan ke daftar buku, bukan ke form tambah | Tautan "Tambah buku pertama" ke `/books/new` | Kode |
+
+Kesalahan sendiri yang tertangkap saat uji browser: layout `books` dengan judul string memutus template judul untuk halaman anaknya (detail buku hanya berjudul "Detail Buku"). Layout `books` kini ikut mendefinisikan template, dan semua judul diperiksa ulang.
+
+### Dependensi baru
+
+Frontend (dev saja): `vitest` 4.1.12 dan `vite` 8.3.8, versi yang sama dengan backend. Percobaan pertama menarik `vite` 8.4.4 (rilis 2026-12-15) dan beberapa paket transitif yang lebih baru dari dua minggu (mis. `postcss` 8.5.35), sehingga instalasi diulang dengan `npm install --before=2026-12-04`. Hasilnya: semua paket baru dirilis sebelum 2026-12-05 dan tidak ada versi paket lama yang berubah.
+
+### Verifikasi
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend: `npm run lint`, `tsc --noEmit`, `npm run format:check` | ✅ |
+| Backend: unit test | ✅ 74/74 |
+| Backend: e2e terhadap database lokal | ✅ 56/56 (3 tes baru, 1 tes rate limit diperluas) |
+| Backend: `npm run build` | ✅ |
+| Frontend: `npm run lint` | ✅ 0 error, 0 warning |
+| Frontend: `npm test` | ✅ 64/64 |
+| Frontend: `npm run build` | ✅ 8 route + halaman 404 |
+| Workflow CI | ✅ YAML divalidasi dengan `js-yaml`; berjalan pertama kali di GitHub pada PR #45 |
+| Koleksi Bruno | Tidak dijalankan ulang: tidak ada perubahan endpoint, dan perilaku baru diuji e2e |
+
+Uji browser memakai build produksi frontend (`next start`, port 3100) terhadap backend hasil build (port 3101, `CORS_ORIGIN` diarahkan ke port 3100) dan database lokal, agar tidak bentrok dengan port 3000/3001:
+
+| Alur | Hasil |
+|---|---|
+| Daftar akun | Langsung masuk ke `/books` |
+| Filter "Sedang dibaca" + ganti status "Clean Code" ke "Selesai dibaca" | Buku hilang dari daftar, "4 buku" → "3 buku", URL `/books?status=READING` |
+| Filter status + kategori → detail buku → "← Kembali ke daftar buku" | Kembali ke `/books?status=READING&categoryId=…` dengan kedua filter dan 3 buku |
+| Halaman 2 → detail → tombol Back browser | Kembali ke `/books?page=2`; tautan kembali di Tambah Buku juga ke `/books?page=2` |
+| `/login` saat sudah masuk, `/register` saat sudah masuk | Diarahkan ke `/books` |
+| Backend dimatikan → `/books?status=READING` | "Tidak dapat terhubung ke server" dengan tombol "Coba lagi" dan "Keluar"; setelah backend hidup, "Coba lagi" memulihkan halaman dan filter |
+| Token dirusak → `/books?status=READING` | Token dihapus, ke `/login?next=%2Fbooks%3Fstatus%3DREADING&reason=expired` dengan pesan sesi berakhir; setelah masuk kembali ke `/books?status=READING` |
+| Keluar | Ke `/login` tanpa `next` dan tanpa pesan sesi berakhir |
+| `/dashboard` tanpa sesi | Ke `/login?next=%2Fdashboard` |
+| Enam kali password salah | "Terlalu banyak percobaan. Coba lagi dalam 60 detik." |
+| Tambah buku `  Filosofi Teras  ` kategori Other | Tersimpan tanpa spasi berlebih, di urutan teratas, "13 buku" |
+| Cari "  TERAS " → "Hapus filter" | `/books?search=TERAS` berisi 1 buku; "Hapus filter" mengosongkan kotak cari dan kembali ke 13 buku |
+| Hapus buku dari detail saat daftar difilter "Ingin dibaca" | Kembali ke `/books?status=WANT_TO_READ`, "5 buku" → "4 buku" |
+| `/halaman-yang-tidak-ada` | Status 404, halaman berbahasa Indonesia, judul "Halaman tidak ditemukan · Personal Library" |
+| Judul tab | Masuk, Daftar Akun, Daftar Buku, Tambah Buku, Detail Buku, Dashboard — semuanya diakhiri "· Personal Library" |
+| Header | Frontend: empat header keamanan tanpa `X-Powered-By`; backend: tanpa `X-Powered-By`, `Access-Control-Expose-Headers: Retry-After` |
+| Console browser | Tidak ada error aplikasi; hanya log jaringan dari skenario yang sengaja diuji (backend mati, 401, 429, 404) |
+
+### Catatan data
+
+Uji browser membuat akun `verify.1797670291@example.com` beserta 12 buku uji di database lokal (satu buku tambahan dibuat lalu dihapus lewat aplikasi). Data dibiarkan sesuai kebijakan data uji sebelumnya dan dapat dihapus bila diinginkan. E2E membuat dan menghapus user ujinya sendiri.
+
+### Belum dikerjakan
+
+- Review dan merge PR #45 oleh Team Lead; `docs/RIWAYAT-COMMIT.md` diperbarui setelah merge.
+- Opsional untuk Bruno: request untuk `status: null` pada `POST /books` dan token HS512.
+- Telemetri anonim Next.js saat `dev`/`build` lokal masih menunggu keputusan Team Lead.
+- Persiapan demo (#13).
+
+---
+
+## 2026-12-19 — Fitur: Urutan Daftar Buku dan Pencarian Penulis (PRD v1.7)
+
+**Pelaksana:** Panji
+**Branch:** `claude/perbaikan-peningkatan-2d23fa` (lanjutan entri sebelumnya)
+**PR:** #45 (sama dengan entri sebelumnya)
+**Commit:**
+- `57509a5` `feat(books): sort the book list and search by author`
+- `b5d976c` `feat(frontend): sort the book list and search by author`
+- `33ee42c` `test(api): remove comments from the Bruno collection`
+- `2eac3e5` `test(api): cover sorting and author search in Bruno`
+- commit dokumen ini
+
+Team Lead memilih fitur no. 1 dari daftar usulan: urutkan daftar buku (terbaru, judul, penulis) dan cari berdasarkan penulis.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| Satu kotak cari untuk judul **atau** penulis, bukan kotak terpisah | Paling sederhana bagi pengguna; parameter `search` yang sudah ada cukup diperluas, tanpa parameter baru |
+| `sort` berupa satu enum: `newest` (bawaan), `title`, `author` | Cocok dengan pilihan di layar; lebih sederhana dan mudah divalidasi daripada pasangan `sortBy` + `order` |
+| Urutan cadangan: `title` → terbaru → `id`; `author` → judul → `id`; `newest` → `id` | Urutan stabil antarhalaman walau ada judul atau penulis yang sama |
+| `sort` kosong atau tidak dikenal → 400 | Sama dengan parameter lain (`status=`, `page=`, dst.) |
+| Urutan A–Z memakai `ORDER BY` biasa | Collation database lokal (`English_United States.1252`) dan image Docker CI (`en_US.utf8`) sama-sama tidak membedakan huruf besar/kecil; diperiksa langsung: `apple, ápple, Banana, cherry, Zebra` |
+| Di frontend, urutan tersimpan di alamat (`?sort=title`) dan hanya dikirim bila bukan "Terbaru" | Konsisten dengan pencarian dan filter; "Hapus filter" mengosongkan pencarian dan filter tetapi urutan tetap, karena urutan adalah pilihan tampilan, bukan filter |
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu: unit backend 8 gagal (nilai `sort` belum divalidasi, `orderBy` dan `where` belum berubah), e2e 8 gagal (`sort` masih ditolak sebagai field asing, urutan salah, penulis tidak dicari), unit frontend 9 gagal.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit | ✅ 86/86 (12 baru: nilai `sort`, `where` judul ATAU penulis dengan escape, `orderBy` per urutan) |
+| Backend e2e | ✅ 64/64 (8 baru: urutan judul dan penulis tanpa membedakan huruf besar/kecil, `newest` = tanpa `sort`, cari penulis, cari penulis + filter status, `sort` kosong/tidak dikenal → 400) |
+| Backend lint, typecheck, format, build | ✅ |
+| Frontend unit | ✅ 69/69 (5 baru) |
+| Frontend lint, build | ✅ |
+| Bruno lengkap | ✅ 100 request, 159/159 tes (folder baru `07 Sort and Search`: 12 request, 18 tes, juga lolos dijalankan sendiri) |
+
+Komentar di koleksi Bruno (15 baris dan satu blok `docs`) juga dihapus, sesuai konvensi tanpa komentar; koleksi lengkap tetap lolos.
+
+Uji browser (build produksi frontend terhadap backend dan database lokal, akun uji yang sama dengan entri sebelumnya):
+
+| Alur | Hasil |
+|---|---|
+| Tampilan | Label "Cari judul atau penulis"; pilihan "Urutkan": Terbaru, Judul (A–Z), Penulis (A–Z) |
+| Urutkan Judul (A–Z) | `/books?sort=title`: A Brief History of Time, Atomic Habits, Bumi Manusia, Clean Code, … |
+| Urutkan Penulis (A–Z) → halaman 2 | `/books?sort=author&page=2`: Stephen Hawking, Yuval Noah Harari; halaman 1 diawali Andrea Hirata |
+| Cari "MARTIN" saat urut penulis | `/books?search=MARTIN&sort=author`: Martin Fowler — Refactoring, Robert C. Martin — Clean Code (2 buku, cocok dari nama penulis) |
+| "Hapus filter" | `/books?sort=author`: pencarian kosong, urutan penulis tetap, 12 buku |
+| Tombol Back browser | Kembali ke `search=MARTIN&sort=author` dengan isi kotak cari dan pilihan urutan yang sama |
+
+Dua run Bruno (koleksi lengkap, lalu folder `07 Sort and Search` saja) membuat user dan buku uji baru di database lokal, seperti dijelaskan di `backend/README.md` (folder `07` membuat satu user `sort.*@example.com` dan lima buku per run). Data dibiarkan sesuai kebijakan data uji.
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.7 (FR-10, FR-15, §8.2, §9, §12); `API-CONTRACT.md` (§4.4 `sort` dan `search` penulis, jumlah tes, riwayat); `README.md`; `backend/README.md` (endpoint, jumlah tes, Bruno); `frontend/README.md` (halaman `/books`, jumlah tes); `JOBDESK-PANJI.md` v1.12; dokumen ini.
+
+---
+
 ## Pekerjaan Tersisa
 
 Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/LIBRARY_PERSONAL/issues); tabel ini merangkumnya.
@@ -1406,8 +1580,9 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Konfirmasi daftar kategori final; apakah `GET /categories` perlu publik~~ | #11 | Tim | ✅ 6 kategori final, tetap wajib login — PR #19, issue ditutup 2026-11-15 |
 | ~~Hapus baris `OBSERVE_*` dari `backend/.env` lokal (tidak lagi dipakai aplikasi)~~ | — | Panji (Team Lead) | ✅ Dicek 2026-11-17: tidak ada baris `OBSERVE_*` tersisa. Dashboard Observe sudah tanpa API key |
 | ~~Frontend Next.js dan integrasi (termasuk logout = hapus token dan halaman dashboard dari `GET /books/stats`)~~ | #12, #29–#34 | Panji (Team Lead) | ✅ PR #35–#40, merged 2026-11-21 |
-| Tes otomatis dan job CI frontend | #12 (opsional) | Panji (Team Lead) | ⏳ Opsional |
-| Keputusan telemetri anonim Next.js | — | Panji (Team Lead) | ⏳ Masih aktif; cara mematikan ada di `frontend/README.md` |
+| ~~Tes otomatis dan job CI frontend~~ | #12 (opsional) | Panji (Team Lead) | ✅ 2026-12-19: Vitest (69 unit test) dan job CI frontend (lint, unit test, build); PR #45 |
+| Keputusan telemetri anonim Next.js | — | Panji (Team Lead) | ⏳ Masih aktif saat `dev`/`build` lokal; job CI frontend memakai `NEXT_TELEMETRY_DISABLED=1`. Cara mematikan ada di `frontend/README.md` |
+| Review dan merge PR #45 (audit, clean code, serta fitur urutan dan pencarian penulis 2026-12-19) | — | Panji (Team Lead) | ⏳ Branch di-push dan PR dibuat 2026-12-19; menunggu review dan merge. `RIWAYAT-COMMIT.md` diperbarui setelah merge |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
 | Persiapan demo | #13 | Tim | ⏳ |
 | ~~Hardening hasil audit kode 2026-11-17 (JWT expiry, `page`, search, error Prisma, trim email)~~ | #22 | Panji | ✅ PR #24, merged 2026-11-17. Item INFO opsional ditunda |
@@ -1416,7 +1591,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Tolak token milik user yang sudah dihapus~~ | #15 | Panji | ✅ Opsi (a), PR #25, merged 2026-11-17 |
 | ~~Rapikan format Prettier di `backend/src/prisma` (sudah ada sejak awal)~~ | #16 | Panji | ✅ PR #24, merged 2026-11-17 |
 | ~~Unit test modul lain dan CI GitHub Actions~~ | #23 | Panji | ✅ PR #27, merged 2026-11-17 |
-| Opsional: izinkan browser membaca header `Retry-After` (CORS `exposedHeaders`) | — | Panji | ⏳ Opsional; saat ini frontend cukup menampilkan pesan 429 |
+| ~~Opsional: izinkan browser membaca header `Retry-After` (CORS `exposedHeaders`)~~ | — | Panji | ✅ 2026-12-19: header terbaca browser; frontend menampilkan sisa detik |
 | ~~Konfirmasi apakah issue #10 sengaja dibuka kembali~~ | #10 | Panji (Team Lead) | ✅ Disesuaikan dengan kondisi kode: checklist dicentang dan issue ditutup kembali 2026-11-17 |
 | ~~Buat issue GitHub untuk pekerjaan terbuka~~ | #9–#16, #22–#23 | Panji | ✅ 2026-11-15; #22–#23 dari audit kode 2026-11-17 |
 | ~~Konfirmasi mentor terkait pengecualian dashboard (PRD §10)~~ | — | Panji | ✅ Mentor meminta dashboard sederhana (2026-11-14); backend `GET /books/stats` selesai (`ed34f55`), tampilan dashboard masuk #12 |

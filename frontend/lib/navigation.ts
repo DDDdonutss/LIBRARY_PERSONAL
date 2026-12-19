@@ -1,0 +1,64 @@
+import { useSyncExternalStore } from 'react';
+import { BOOK_LIST_PATH } from './bookListQuery';
+import { withQuery } from './url';
+
+const LOGIN_PATH = '/login';
+const BOOK_LIST_HREF_KEY = 'bookListHref';
+
+export type LoginReason = 'expired';
+
+export function safeNextPath(value: string | null | undefined): string | null {
+  const isPathInThisApp =
+    !!value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\');
+  return isPathInThisApp ? value : null;
+}
+
+export function loginHref({ next, reason }: { next?: string; reason?: LoginReason } = {}): string {
+  const params = new URLSearchParams();
+  const safeNext = safeNextPath(next);
+  if (safeNext) params.set('next', safeNext);
+  if (reason) params.set('reason', reason);
+  return withQuery(LOGIN_PATH, params);
+}
+
+export function currentPathWithQuery(): string {
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+export function rememberBookListHref(
+  href: string,
+  storage: Pick<Storage, 'setItem'> = window.sessionStorage,
+): void {
+  try {
+    storage.setItem(BOOK_LIST_HREF_KEY, href);
+  } catch {
+    return;
+  }
+}
+
+export function rememberedBookListHref(storage: Pick<Storage, 'getItem'>): string {
+  const stored = safeNextPath(storage.getItem(BOOK_LIST_HREF_KEY));
+  const isBookListHref =
+    stored === BOOK_LIST_PATH || !!stored?.startsWith(`${BOOK_LIST_PATH}?`);
+  return isBookListHref && stored ? stored : BOOK_LIST_PATH;
+}
+
+export function useRememberedBookListHref(): string {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    readRememberedBookListHref,
+    () => BOOK_LIST_PATH,
+  );
+}
+
+function readRememberedBookListHref(): string {
+  try {
+    return rememberedBookListHref(window.sessionStorage);
+  } catch {
+    return BOOK_LIST_PATH;
+  }
+}
+
+function subscribeToNothing(): () => void {
+  return () => undefined;
+}

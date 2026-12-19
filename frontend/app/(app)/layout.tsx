@@ -1,31 +1,34 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { ErrorAlert } from '@/components/ErrorAlert';
-import { ApiError, errorMessages, getMe } from '@/lib/api';
-import { useToken } from '@/lib/auth';
+import { errorMessages, getMe, isUnauthorized } from '@/lib/api';
+import { clearToken, useToken } from '@/lib/auth';
+import { currentPathWithQuery, loginHref } from '@/lib/navigation';
 import type { User } from '@/lib/types';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/ui';
 
 interface Session {
-  /** Token yang dipakai saat GET /auth/me. */
-  token: string;
+  attemptKey: string;
   user?: User;
   errors?: string[];
 }
 
-/**
- * Semua halaman di dalam folder (app) butuh login. Tanpa token langsung ke
- * /login; dengan token, GET /auth/me memastikan token masih berlaku.
- */
 export default function AppLayout({ children }: { children: ReactNode }) {
   const token = useToken();
   const router = useRouter();
+  const signedInDuringVisit = useRef(false);
+  const [attempt, setAttempt] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
+  const attemptKey = `${token}#${attempt}`;
 
   useEffect(() => {
-    if (token === null) router.replace('/login');
+    if (token) signedInDuringVisit.current = true;
+    if (token !== null) return;
+    const next = signedInDuringVisit.current ? undefined : currentPathWithQuery();
+    router.replace(loginHref({ next }));
   }, [token, router]);
 
   useEffect(() => {
@@ -33,19 +36,19 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     let active = true;
     getMe()
       .then((user) => {
-        if (active) setSession({ token, user });
+        if (active) setSession({ attemptKey, user });
       })
       .catch((error: unknown) => {
-        // 401: fungsi pemanggil API sudah menghapus token dan membuka /login.
-        if (!active || (error instanceof ApiError && error.status === 401)) return;
-        setSession({ token, errors: errorMessages(error) });
+        if (active && !isUnauthorized(error)) {
+          setSession({ attemptKey, errors: errorMessages(error) });
+        }
       });
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, attemptKey]);
 
-  const current = token && session?.token === token ? session : null;
+  const current = token && session?.attemptKey === attemptKey ? session : null;
 
   if (!current) {
     return <p className="p-6 text-sm text-gray-600">Memuat…</p>;
@@ -53,8 +56,20 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   if (!current.user) {
     return (
-      <div className="mx-auto w-full max-w-5xl p-6">
+      <div className="mx-auto w-full max-w-5xl space-y-4 p-6">
         <ErrorAlert messages={current.errors ?? []} />
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => setAttempt((count) => count + 1)}
+            className={primaryButtonClass}
+          >
+            Coba lagi
+          </button>
+          <button type="button" onClick={clearToken} className={secondaryButtonClass}>
+            Keluar
+          </button>
+        </div>
       </div>
     );
   }

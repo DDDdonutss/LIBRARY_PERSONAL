@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { clearToken } from '@/lib/auth';
 import { secondaryButtonClass } from '@/lib/ui';
 
@@ -10,15 +10,8 @@ const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard' },
 ] as const;
 
-/** Header untuk semua halaman yang butuh login. */
 export function AppHeader({ userName }: { userName: string }) {
   const pathname = usePathname();
-  const router = useRouter();
-
-  function handleLogout() {
-    clearToken();
-    router.replace('/login');
-  }
 
   return (
     <header className="border-b border-gray-200 bg-white">
@@ -50,7 +43,7 @@ export function AppHeader({ userName }: { userName: string }) {
           <span className="text-sm text-gray-600">
             Halo, <span className="font-medium text-gray-900">{userName}</span>
           </span>
-          <button type="button" onClick={handleLogout} className={secondaryButtonClass}>
+          <button type="button" onClick={clearToken} className={secondaryButtonClass}>
             Keluar
           </button>
         </div>

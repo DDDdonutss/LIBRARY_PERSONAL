@@ -1,22 +1,18 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import type { Express } from 'express';
 import { PrismaExceptionFilter } from './prisma/prisma-exception.filter.js';
 
-/**
- * Konfigurasi global aplikasi. Dipakai oleh main.ts dan e2e test,
- * sehingga test menguji aplikasi dengan konfigurasi yang sama persis.
- */
+const API_PREFIX = 'api/v1';
+const DEFAULT_CORS_ORIGIN = 'http://localhost:3000';
+const HEADERS_READABLE_BY_FRONTEND = ['Retry-After'];
+
 export function configureApp(app: INestApplication): void {
-  // Semua endpoint berada di bawah /api/v1 (PRD §9), mis. /api/v1/auth/register
-  app.setGlobalPrefix('api/v1');
-
-  // Izinkan frontend (origin lain) memanggil API dari browser.
-  // CORS_ORIGIN bisa berisi beberapa origin dipisah koma.
+  hidePoweredByHeader(app);
+  app.setGlobalPrefix(API_PREFIX);
   app.enableCors({
-    origin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
-      .split(',')
-      .map((origin) => origin.trim()),
+    origin: parseCorsOrigins(process.env.CORS_ORIGIN),
+    exposedHeaders: HEADERS_READABLE_BY_FRONTEND,
   });
-
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -24,7 +20,14 @@ export function configureApp(app: INestApplication): void {
       transform: true,
     }),
   );
-
-  // Error Prisma yang dikenali tetapi tidak ditangani service → 4xx, bukan 500.
   app.useGlobalFilters(new PrismaExceptionFilter(app.getHttpAdapter()));
+}
+
+function hidePoweredByHeader(app: INestApplication): void {
+  const expressApp: Express = app.getHttpAdapter().getInstance();
+  expressApp.disable('x-powered-by');
+}
+
+function parseCorsOrigins(value = DEFAULT_CORS_ORIGIN): string[] {
+  return value.split(',').map((origin) => origin.trim());
 }

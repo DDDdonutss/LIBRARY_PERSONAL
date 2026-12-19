@@ -1,11 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtStrategy } from './jwt.strategy.js';
 
-/**
- * Issue #15 (opsi a): token yang tanda tangannya valid tetap ditolak bila
- * user pemiliknya sudah tidak ada, di semua endpoint yang dilindungi JWT.
- */
-
 const USER = { id: 'user-1', email: 'user@example.com' };
 
 function setup(found: typeof USER | null) {

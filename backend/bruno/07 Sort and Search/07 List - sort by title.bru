@@ -1,0 +1,25 @@
+meta {
+  name: List - sort by title
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/books?sort=title
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{sortToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("judul A-Z tanpa membedakan huruf besar/kecil", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["atomic Habits", "Bumi Manusia", "Children of Dune", "Cosmos", "Dune"]);
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Create - Cosmos
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{sortToken}}
+}
+
+body:json {
+  {
+    "title": "Cosmos",
+    "author": "carl Sagan"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

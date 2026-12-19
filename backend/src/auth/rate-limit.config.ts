@@ -1,17 +1,11 @@
 const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 5;
+const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
-/**
- * Jumlah maksimal request ke `POST /auth/login` dan `POST /auth/register`
- * per menit per IP, dari AUTH_RATE_LIMIT_PER_MINUTE (default 5). Login dan
- * register dihitung terpisah. Nilai harus bilangan bulat positif; nilai lain
- * membuat aplikasi gagal start agar pembatasan tidak diam-diam mati.
- */
 export function getAuthRateLimitPerMinute(): number {
   const value =
     process.env.AUTH_RATE_LIMIT_PER_MINUTE ??
     String(DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE);
-  const trimmed = value.trim();
-  const limit = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+  const limit = parseWholeNumber(value);
 
   if (!Number.isSafeInteger(limit) || limit < 1) {
     throw new Error(
@@ -20,4 +14,9 @@ export function getAuthRateLimitPerMinute(): number {
   }
 
   return limit;
+}
+
+function parseWholeNumber(value: string): number {
+  const trimmed = value.trim();
+  return WHOLE_NUMBER_PATTERN.test(trimmed) ? Number(trimmed) : Number.NaN;
 }

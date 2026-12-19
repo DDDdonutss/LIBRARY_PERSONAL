@@ -23,7 +23,6 @@ body:json {
 }
 
 tests {
-  // "Tanpa kategori" harus dikirim sebagai null, bukan "" (issue #31).
   test("status 400", function () {
     expect(res.status).to.equal(400);
   });

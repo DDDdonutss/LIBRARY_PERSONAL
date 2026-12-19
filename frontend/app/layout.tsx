@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { APP_NAME, PAGE_TITLE_TEMPLATE } from "@/lib/metadata";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,7 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Personal Library",
+  title: {
+    default: APP_NAME,
+    template: PAGE_TITLE_TEMPLATE,
+  },
   description: "Kelola koleksi buku pribadi: catat, cari, dan pantau status membaca.",
 };
 

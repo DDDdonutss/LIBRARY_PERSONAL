@@ -1,0 +1,28 @@
+meta {
+  name: Create - Bumi Manusia
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{sortToken}}
+}
+
+body:json {
+  {
+    "title": "Bumi Manusia",
+    "author": "Pramoedya Ananta Toer"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

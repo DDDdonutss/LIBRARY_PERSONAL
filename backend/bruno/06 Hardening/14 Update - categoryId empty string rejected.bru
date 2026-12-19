@@ -21,7 +21,6 @@ body:json {
 }
 
 tests {
-  // Menghapus kategori dari buku memakai null, bukan "" (issue #32).
   test("status 400", function () {
     expect(res.status).to.equal(400);
   });

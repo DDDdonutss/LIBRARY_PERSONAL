@@ -15,8 +15,6 @@ auth:bearer {
 }
 
 script:post-response {
-  // ID kategori diambil di folder ini sendiri, agar folder dapat dijalankan
-  // terpisah (tidak bergantung pada variabel dari "02 Categories").
   const idOf = (name) => {
     const category = res.body.find((c) => c.name === name);
     return category && category.id;

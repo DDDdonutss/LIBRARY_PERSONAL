@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { cardClass } from '@/lib/ui';
 
-/** Kerangka halaman Masuk dan Daftar Akun. */
 export function AuthCard({
   title,
   children,

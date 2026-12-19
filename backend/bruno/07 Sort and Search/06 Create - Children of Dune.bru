@@ -1,0 +1,28 @@
+meta {
+  name: Create - Children of Dune
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{sortToken}}
+}
+
+body:json {
+  {
+    "title": "Children of Dune",
+    "author": "Frank Herbert"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

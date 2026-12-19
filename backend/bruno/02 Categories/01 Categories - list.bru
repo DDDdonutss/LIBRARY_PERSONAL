@@ -15,7 +15,6 @@ auth:bearer {
 }
 
 script:post-response {
-  // Disimpan untuk uji Books.
   bru.setVar("categoriesA", JSON.stringify(res.body));
   const fiction = res.body.find((c) => c.name === "Fiction");
   const science = res.body.find((c) => c.name === "Science");

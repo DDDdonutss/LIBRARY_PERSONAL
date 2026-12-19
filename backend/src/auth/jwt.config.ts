@@ -1,8 +1,8 @@
-const MIN_JWT_SECRET_LENGTH = 32;
+export const JWT_ALGORITHM = 'HS256';
 
+const MIN_JWT_SECRET_LENGTH = 32;
 const DEFAULT_JWT_EXPIRES_IN = '1d';
 
-/** Jumlah detik per satuan yang diterima JWT_EXPIRES_IN. */
 const SECONDS_PER_UNIT = {
   s: 1,
   m: 60,
@@ -12,15 +12,8 @@ const SECONDS_PER_UNIT = {
 
 type TimeUnit = keyof typeof SECONDS_PER_UNIT;
 
-// Bilangan bulat, opsional diikuti satu satuan: "3600", "60s", "15m", "12h", "7d".
-const JWT_EXPIRES_IN_PATTERN = /^(\d+)([smhd])?$/i;
+const DURATION_PATTERN = /^(\d+)([smhd])?$/i;
 
-/**
- * Membaca JWT_SECRET dari environment. Dipakai oleh JwtModule (membuat token)
- * dan JwtStrategy (memverifikasi token), sehingga keduanya selalu memakai
- * secret yang sama. Melempar error bila secret tidak aman, agar aplikasi
- * gagal start (fail-fast) alih-alih gagal saat request pertama.
- */
 export function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
 
@@ -33,23 +26,9 @@ export function getJwtSecret(): string {
   return secret;
 }
 
-/**
- * Masa berlaku token dalam DETIK, dari JWT_EXPIRES_IN (default "1d").
- *
- * Nilai environment selalu string, dan jsonwebtoken membaca string angka
- * tanpa satuan sebagai milidetik ("60" = 60 ms, token langsung kedaluwarsa).
- * Mengirim angka detik menghilangkan ambiguitas itu. Format yang tidak
- * dikenal membuat aplikasi gagal start, bukan gagal saat register/login.
- */
 export function getJwtExpiresIn(): number {
   const value = process.env.JWT_EXPIRES_IN ?? DEFAULT_JWT_EXPIRES_IN;
-  const match = JWT_EXPIRES_IN_PATTERN.exec(value.trim());
-
-  let seconds = Number.NaN;
-  if (match) {
-    const [, amount, unit = 's'] = match;
-    seconds = Number(amount) * SECONDS_PER_UNIT[unit.toLowerCase() as TimeUnit];
-  }
+  const seconds = parseDurationInSeconds(value);
 
   if (!Number.isSafeInteger(seconds) || seconds <= 0) {
     throw new Error(
@@ -59,4 +38,14 @@ export function getJwtExpiresIn(): number {
   }
 
   return seconds;
+}
+
+function parseDurationInSeconds(value: string): number {
+  const match = DURATION_PATTERN.exec(value.trim());
+  if (!match) {
+    return Number.NaN;
+  }
+
+  const [, amount, unit = 's'] = match;
+  return Number(amount) * SECONDS_PER_UNIT[unit.toLowerCase() as TimeUnit];
 }

@@ -12,15 +12,6 @@ import { MAX_PAGE } from '../src/books/dto/query-books.dto.js';
 import { CategoriesService } from '../src/categories/categories.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
-/**
- * E2E test terhadap aplikasi lengkap dan database dari .env.
- * Prasyarat: migration sudah diterapkan dan kategori sudah di-seed
- * (npm run db:migrate && npm run db:seed).
- *
- * Test membuat user sendiri dengan email unik, lalu menghapus HANYA user
- * tersebut di akhir (buku ikut terhapus karena onDelete: Cascade).
- */
-
 const API = '/api/v1';
 const PASSWORD = 'password123';
 const NIL_UUID = '00000000-0000-4000-8000-000000000000';
@@ -36,7 +27,6 @@ function uniqueEmail(label: string): string {
   return `e2e.${label}.${Date.now()}.${suffix}@example.com`;
 }
 
-/** Isi (payload) JWT tanpa verifikasi tanda tangan — hanya untuk memeriksa klaim. */
 function decodeJwtPayload(token: string): { iat: number; exp: number } {
   const [, payload] = token.split('.');
   return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
@@ -66,9 +56,6 @@ describe('Personal Library API (e2e)', () => {
   }
 
   beforeAll(async () => {
-    // Rate limiting login/register dimatikan untuk aplikasi utama, karena
-    // test ini melakukan banyak register/login dari IP yang sama. Pembatasan
-    // diuji dengan aplikasi terpisah di bagian "Rate limiting" (issue #14).
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -95,6 +82,12 @@ describe('Personal Library API (e2e)', () => {
   describe('App', () => {
     it('tidak menyediakan endpoint root (Hello World sudah dihapus)', () =>
       api().get(API).expect(404));
+
+    it('tidak membocorkan framework lewat header X-Powered-By', async () => {
+      const res = await api().get(`${API}/categories`).expect(401);
+
+      expect(res.headers).not.toHaveProperty('x-powered-by');
+    });
   });
 
   describe('Auth', () => {
@@ -131,7 +124,6 @@ describe('Personal Library API (e2e)', () => {
         .post(`${API}/auth/register`)
         .send({ name: '   ', email: uniqueEmail('ws'), password: PASSWORD });
 
-      // Bila regresi membuat request ini lolos, user tetap dibersihkan.
       if (res.body?.user?.id) createdUserIds.push(res.body.user.id);
 
       expect(res.status).toBe(400);
@@ -192,8 +184,6 @@ describe('Personal Library API (e2e)', () => {
         .expect(401));
 
     it('masa berlaku token = JWT_EXPIRES_IN dalam detik (issue #22)', () => {
-      // Regresi: string angka seperti "60" dulu dibaca jsonwebtoken sebagai
-      // milidetik, sehingga exp = iat dan token langsung kedaluwarsa.
       const { iat, exp } = decodeJwtPayload(userA.token);
 
       expect(exp - iat).toBe(getJwtExpiresIn());
@@ -304,6 +294,16 @@ describe('Personal Library API (e2e)', () => {
         .set('Authorization', bearer(userA))
         .send({ title: 'Buku', author: 'X', categoryId: NIL_UUID })
         .expect(400));
+
+    it('POST /books dengan status null → 400, bukan 500', async () => {
+      const res = await api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(userA))
+        .send({ title: 'Buku', author: 'X', status: null })
+        .expect(400);
+
+      expect(res.body.message.join(' ')).toContain('status');
+    });
 
     it('GET /books mendukung search, filter, dan pagination', async () => {
       await api()
@@ -446,7 +446,6 @@ describe('Personal Library API (e2e)', () => {
 
   describe('Stats', () => {
     it('GET /books/stats → 200 ringkasan konsisten per status dan kategori', async () => {
-      // User dan buku sendiri, agar angka tidak bergantung pada test lain.
       const user = await registerUser('stats');
 
       const categories = await api()
@@ -459,8 +458,6 @@ describe('Personal Library API (e2e)', () => {
       const history = idOf('History');
       const fiction = idOf('Fiction');
 
-      // History dibuat sebelum Fiction: urutan hasil harus mengikuti nama,
-      // bukan urutan pembuatan.
       const books = [
         { title: 'S1', author: 'A', categoryId: science },
         { title: 'S2', author: 'A', categoryId: science, status: 'COMPLETED' },
@@ -521,7 +518,6 @@ describe('Personal Library API (e2e)', () => {
     });
 
     it('search memperlakukan %, _, dan \\ sebagai karakter biasa', async () => {
-      // User sendiri, agar jumlah hasil tidak bergantung pada test lain.
       const user = await registerUser('search');
       const titles = ['100% Organic', 'snake_case Guide', 'AC\\DC', 'Plain'];
       for (const title of titles) {
@@ -541,8 +537,6 @@ describe('Personal Library API (e2e)', () => {
         return res.body.data.map((book: { title: string }) => book.title);
       };
 
-      // Tanpa escape, '%' dan '_' adalah wildcard ILIKE dan cocok dengan
-      // semua judul; '\' adalah karakter escape bawaan PostgreSQL.
       expect(await titlesFor('%')).toEqual(['100% Organic']);
       expect(await titlesFor('_')).toEqual(['snake_case Guide']);
       expect(await titlesFor('\\')).toEqual(['AC\\DC']);
@@ -550,8 +544,6 @@ describe('Personal Library API (e2e)', () => {
     });
 
     it('error foreign key (P2003) → 400 lewat filter global: kategori terhapus di antara pengecekan dan penyimpanan', async () => {
-      // Race nyata: categoryId lolos ensureExists(), lalu kategorinya hilang
-      // sebelum buku disimpan. Database menolak dengan pelanggaran foreign key.
       const category = await prisma.category.create({
         data: { name: `E2E Race ${Date.now()}` },
         select: { id: true },
@@ -578,12 +570,92 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
+  describe('Urutan dan pencarian penulis', () => {
+    let reader: TestUser;
+
+    const titlesFor = async (query: Record<string, string>) => {
+      const res = await api()
+        .get(`${API}/books`)
+        .query(query)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      return res.body.data.map((book: { title: string }) => book.title);
+    };
+
+    beforeAll(async () => {
+      reader = await registerUser('sort');
+      const books = [
+        { title: 'Cosmos', author: 'carl Sagan' },
+        { title: 'Dune', author: 'Frank Herbert', status: 'COMPLETED' },
+        { title: 'atomic Habits', author: 'James Clear' },
+        { title: 'Bumi Manusia', author: 'Pramoedya Ananta Toer' },
+        { title: 'Children of Dune', author: 'Frank Herbert' },
+      ];
+      for (const book of books) {
+        await api()
+          .post(`${API}/books`)
+          .set('Authorization', bearer(reader))
+          .send(book)
+          .expect(201);
+      }
+    });
+
+    it('sort=title → judul A–Z tanpa membedakan huruf besar/kecil', async () => {
+      expect(await titlesFor({ sort: 'title' })).toEqual([
+        'atomic Habits',
+        'Bumi Manusia',
+        'Children of Dune',
+        'Cosmos',
+        'Dune',
+      ]);
+    });
+
+    it('sort=author → penulis A–Z, lalu judul A–Z untuk penulis yang sama', async () => {
+      expect(await titlesFor({ sort: 'author' })).toEqual([
+        'Cosmos',
+        'Children of Dune',
+        'Dune',
+        'atomic Habits',
+        'Bumi Manusia',
+      ]);
+    });
+
+    it('sort=newest sama dengan urutan tanpa sort', async () => {
+      expect(await titlesFor({ sort: 'newest' })).toEqual(await titlesFor({}));
+    });
+
+    it('search juga mencocokkan penulis, tanpa membedakan huruf besar/kecil', async () => {
+      expect(await titlesFor({ search: 'SAGAN' })).toEqual(['Cosmos']);
+      expect(await titlesFor({ search: 'herbert', sort: 'title' })).toEqual([
+        'Children of Dune',
+        'Dune',
+      ]);
+    });
+
+    it('search penulis tetap digabung dengan filter status', async () => {
+      expect(
+        await titlesFor({ search: 'herbert', status: 'COMPLETED' }),
+      ).toEqual(['Dune']);
+    });
+
+    it.each(['', 'judul', 'TITLE'])('sort=%j → 400', async (sort) => {
+      const res = await api()
+        .get(`${API}/books`)
+        .query({ sort })
+        .set('Authorization', bearer(reader))
+        .expect(400);
+
+      expect(res.body.message).toContain(
+        'sort must be one of the following values: newest, title, author',
+      );
+    });
+  });
+
   describe('Token milik user yang sudah dihapus → 401 di semua endpoint (issue #15)', () => {
     type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
     let deleted: TestUser;
 
     beforeAll(async () => {
-      // Token bertanda tangan valid, tetapi user-nya dihapus langsung di database.
       deleted = await registerUser('deleted');
       await prisma.user.delete({ where: { id: deleted.id } });
     });
@@ -621,7 +693,6 @@ describe('Personal Library API (e2e)', () => {
 
   describe('Skenario tambahan (issue #23)', () => {
     it('token kedaluwarsa (tanda tangan valid) → 401', async () => {
-      // Ditandatangani dengan secret aplikasi, tetapi exp sudah lewat 60 detik.
       const expired = await app
         .get(JwtService)
         .signAsync({ sub: userA.id, email: userA.email }, { expiresIn: -60 });
@@ -632,6 +703,20 @@ describe('Personal Library API (e2e)', () => {
           .set('Authorization', `Bearer ${expired}`)
           .expect(401);
       }
+    });
+
+    it('token dengan algoritma selain HS256 → 401 walau secret-nya sama', async () => {
+      const token = await app
+        .get(JwtService)
+        .signAsync(
+          { sub: userA.id, email: userA.email },
+          { algorithm: 'HS512' },
+        );
+
+      await api()
+        .get(`${API}/auth/me`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(401);
     });
 
     it('register paralel dengan email yang sama → tepat satu 201, sisanya 409, tanpa 500', async () => {
@@ -649,8 +734,6 @@ describe('Personal Library API (e2e)', () => {
       }
       const statuses = responses.map((res) => res.status).sort((a, b) => a - b);
       expect(statuses).toEqual([201, 409, 409, 409, 409]);
-      // Pesan domain dari AuthService (bukan pesan umum filter global), baik
-      // dari pengecekan awal maupun dari jalur race P2002.
       for (const res of responses.filter((res) => res.status === 409)) {
         expect(res.body.message).toBe('Email sudah terdaftar');
       }
@@ -659,8 +742,6 @@ describe('Personal Library API (e2e)', () => {
   });
 
   describe('Rate limiting login dan register (issue #14)', () => {
-    // Aplikasi terpisah TANPA override ThrottlerGuard dan dengan penyimpanan
-    // hitungan sendiri (in-memory), memakai batas dari environment.
     let limitedApp: INestApplication<App>;
     let limit: number;
     const limitedApi = () => request(limitedApp.getHttpServer());
@@ -680,7 +761,12 @@ describe('Personal Library API (e2e)', () => {
       await limitedApp?.close();
     });
 
-    it('POST /auth/login: percobaan melebihi batas per menit → 429 dengan Retry-After', async () => {
+    it('POST /auth/login: percobaan melebihi batas per menit → 429 dengan Retry-After yang terbaca browser', async () => {
+      const frontendOrigin = (
+        process.env.CORS_ORIGIN ?? 'http://localhost:3000'
+      )
+        .split(',')[0]
+        .trim();
       const body = {
         email: uniqueEmail('throttle'),
         password: 'password-salah',
@@ -691,6 +777,7 @@ describe('Personal Library API (e2e)', () => {
 
       const res = await limitedApi()
         .post(`${API}/auth/login`)
+        .set('Origin', frontendOrigin)
         .send(body)
         .expect(429);
 
@@ -698,11 +785,13 @@ describe('Personal Library API (e2e)', () => {
         'Terlalu banyak percobaan. Coba lagi nanti.',
       );
       expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      expect(res.headers['access-control-allow-origin']).toBe(frontendOrigin);
+      expect(res.headers['access-control-expose-headers']).toContain(
+        'Retry-After',
+      );
     });
 
     it('POST /auth/register dihitung terpisah dari login; melebihi batas → 429', async () => {
-      // Request yang ditolak validasi tetap dihitung (guard berjalan sebelum
-      // ValidationPipe), dan tidak ada user yang dibuat.
       const body = { name: 'X', email: 'bukan-email', password: '123' };
       for (let attempt = 0; attempt < limit; attempt++) {
         await limitedApi().post(`${API}/auth/register`).send(body).expect(400);

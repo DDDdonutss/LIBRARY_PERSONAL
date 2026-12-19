@@ -3,36 +3,19 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorAlert } from './ErrorAlert';
 import { errorMessages } from '@/lib/api';
+import { NO_CATEGORY, type BookFormValues } from '@/lib/bookInput';
 import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
 import type { BookStatus, Category } from '@/lib/types';
 import { inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { validateBook } from '@/lib/validation';
 
-/** Isi form buku. `categoryId: ''` berarti "Tanpa kategori". */
-export interface BookFormValues {
-  title: string;
-  author: string;
-  status: BookStatus;
-  categoryId: string;
-}
-
-export const EMPTY_BOOK_VALUES: BookFormValues = {
-  title: '',
-  author: '',
-  status: 'WANT_TO_READ',
-  categoryId: '',
-};
-
 interface BookFormProps {
   initialValues: BookFormValues;
-  /** Pilihan kategori dari GET /categories (diambil halaman); `null` = masih dimuat. */
   categories: Category[] | null;
   submitLabel: string;
-  /** Dipanggil setelah isian valid. Error yang dilempar ditampilkan di form. */
   onSubmit: (values: BookFormValues) => Promise<void>;
 }
 
-/** Form tambah/ubah buku (dipakai di /books/new dan /books/[id]). */
 export function BookForm({ initialValues, categories, submitLabel, onSubmit }: BookFormProps) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<string[]>([]);
@@ -117,7 +100,6 @@ export function BookForm({ initialValues, categories, submitLabel, onSubmit }: B
         <label htmlFor="book-category" className={labelClass}>
           Kategori
         </label>
-        {/* ID kategori selalu diambil dari GET /categories, tidak pernah ditulis di kode. */}
         <select
           id="book-category"
           value={values.categoryId}
@@ -125,7 +107,9 @@ export function BookForm({ initialValues, categories, submitLabel, onSubmit }: B
           disabled={categories === null}
           className={inputClass}
         >
-          <option value="">{categories === null ? 'Memuat kategori…' : 'Tanpa kategori'}</option>
+          <option value={NO_CATEGORY}>
+            {categories === null ? 'Memuat kategori…' : 'Tanpa kategori'}
+          </option>
           {categories?.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}

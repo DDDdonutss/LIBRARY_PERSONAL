@@ -19,7 +19,6 @@ body:json {
 }
 
 script:pre-request {
-  // Email unik per run, supaya koleksi bisa dijalankan berulang kali.
   bru.setVar("userAEmail", `usera.${Date.now()}@example.com`);
 }
 

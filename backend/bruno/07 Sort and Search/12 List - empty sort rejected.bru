@@ -1,0 +1,25 @@
+meta {
+  name: List - empty sort rejected
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/books?sort=
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{sortToken}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("pesan menyebut nilai sort yang diterima", function () {
+    expect(res.body.message).to.include("sort must be one of the following values: newest, title, author");
+  });
+}

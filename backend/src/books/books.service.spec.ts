@@ -1,12 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { BooksService } from './books.service.js';
-
-/**
- * Unit test BooksService.getStats(): logika penjumlahan dan pengurutan
- * diuji dengan Prisma dan CategoriesService tiruan, termasuk kondisi yang
- * sulit dibuat lewat e2e (kategori terhapus di tengah request).
- */
+import { QueryBooksDto } from './dto/query-books.dto.js';
 
 type Status = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 
@@ -34,7 +29,6 @@ function setup(
   const groupBy = vi.fn().mockResolvedValue(rows);
   const findByIds = vi.fn().mockResolvedValue(categories);
 
-  // Sengaja hanya `book.groupBy`: akses kategori harus lewat CategoriesService.
   const prisma = { book: { groupBy } };
   const categoriesService = { findByIds };
 
@@ -43,6 +37,48 @@ function setup(
 }
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+describe('BooksService.findAll', () => {
+  function setupList() {
+    const findMany = vi.fn().mockReturnValue('find-many-query');
+    const count = vi.fn().mockReturnValue('count-query');
+    const $transaction = vi.fn().mockResolvedValue([[], 0]);
+    const prisma = { book: { findMany, count }, $transaction };
+    const service = new BooksService(prisma as never, {} as never);
+    return { service, findMany, count };
+  }
+
+  const listQuery = (overrides: Partial<QueryBooksDto>): QueryBooksDto =>
+    Object.assign(new QueryBooksDto(), overrides);
+
+  it('search mencocokkan judul ATAU penulis, sebagai teks literal', async () => {
+    const { service, findMany, count } = setupList();
+
+    await service.findAll(USER_ID, listQuery({ search: '50%_off' }));
+
+    const where = {
+      userId: USER_ID,
+      OR: [
+        { title: { contains: '50\\%\\_off', mode: 'insensitive' } },
+        { author: { contains: '50\\%\\_off', mode: 'insensitive' } },
+      ],
+    };
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    expect(count).toHaveBeenCalledWith({ where });
+  });
+
+  it.each([
+    ['newest', [{ createdAt: 'desc' }, { id: 'asc' }]],
+    ['title', [{ title: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }]],
+    ['author', [{ author: 'asc' }, { title: 'asc' }, { id: 'asc' }]],
+  ] as const)('sort=%s → orderBy %j', async (sort, orderBy) => {
+    const { service, findMany } = setupList();
+
+    await service.findAll(USER_ID, listQuery({ sort }));
+
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy }));
+  });
+});
 
 describe('BooksService.getStats', () => {
   it('memakai SATU groupBy (status, categoryId) yang dibatasi userId', async () => {
@@ -77,7 +113,6 @@ describe('BooksService.getStats', () => {
       byStatus: { WANT_TO_READ: 2, READING: 2, COMPLETED: 1 },
       byCategory: [
         { categoryId: SCIENCE.id, name: 'Science', count: 2 },
-        // Jumlah sama: nama A–Z (Fiction sebelum History), tanpa kategori terakhir.
         { categoryId: FICTION.id, name: 'Fiction', count: 1 },
         { categoryId: HISTORY.id, name: 'History', count: 1 },
         { categoryId: null, name: null, count: 1 },
@@ -89,8 +124,6 @@ describe('BooksService.getStats', () => {
   });
 
   it('kategori yang terhapus setelah GROUP BY digabung ke "tanpa kategori"', async () => {
-    // Buku pada kategori terhapus menjadi categoryId = null (onDelete: SetNull),
-    // jadi entri dengan categoryId terisi tetapi name null tidak boleh muncul.
     const { service } = setup(
       [
         row('WANT_TO_READ', 'cat-deleted', 2),
@@ -138,11 +171,6 @@ describe('BooksService.getStats', () => {
   });
 });
 
-/**
- * Pemetaan error di update/remove (issue #23): P2025 berarti buku tidak ada
- * ATAU milik user lain — keduanya 404 dengan pesan yang sama, sehingga
- * keberadaan buku user lain tidak bocor.
- */
 describe('BooksService.update dan remove', () => {
   const BOOK_ID = 'book-1';
   const NOT_FOUND = new NotFoundException('Buku tidak ditemukan');

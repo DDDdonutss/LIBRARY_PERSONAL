@@ -1,0 +1,25 @@
+meta {
+  name: List - sort by author
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/books?sort=author
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{sortToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("penulis A-Z, lalu judul untuk penulis yang sama", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["Cosmos", "Children of Dune", "Dune", "atomic Habits", "Bumi Manusia"]);
+  });
+}

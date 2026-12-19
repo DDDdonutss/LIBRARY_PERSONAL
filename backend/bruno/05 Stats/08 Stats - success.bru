@@ -32,7 +32,6 @@ tests {
   });
 
   test("byCategory: jumlah terbesar dulu; jika sama, nama A–Z dan tanpa kategori terakhir", function () {
-    // History dibuat sebelum Fiction, tetapi Fiction harus muncul lebih dulu.
     expect(res.body.byCategory).to.deep.equal([
       { categoryId: bru.getVar("statsScienceId"), name: "Science", count: 2 },
       { categoryId: bru.getVar("statsFictionId"), name: "Fiction", count: 1 },

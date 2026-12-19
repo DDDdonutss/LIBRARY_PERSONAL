@@ -18,7 +18,6 @@ import { CreateBookDto } from './dto/create-book.dto.js';
 import { QueryBooksDto } from './dto/query-books.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
 
-// Semua endpoint buku membutuhkan login (PRD §7 aturan 3).
 @Controller('books')
 @UseGuards(JwtAuthGuard)
 export class BooksController {
@@ -37,15 +36,11 @@ export class BooksController {
     return this.booksService.findAll(user.id, query);
   }
 
-  // Dideklarasikan SEBELUM ':id' agar path "stats" tidak dianggap ID buku
-  // (Express mencocokkan route sesuai urutan pendaftaran).
   @Get('stats')
   getStats(@CurrentUser() user: AuthenticatedUser) {
     return this.booksService.getStats(user.id);
   }
 
-  // ParseUUIDPipe: ID yang bukan UUID langsung ditolak 400,
-  // sebelum sampai ke database (kolom id bertipe UUID).
   @Get(':id')
   findOne(
     @CurrentUser() user: AuthenticatedUser,

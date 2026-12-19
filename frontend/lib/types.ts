@@ -1,28 +1,27 @@
-// Bentuk data dari backend, sesuai docs/API-CONTRACT.md.
-
 export type BookStatus = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
+
+export type BookSort = 'newest' | 'title' | 'author';
+
+export type IsoDateTime = string;
 
 export interface User {
   id: string;
   name: string;
   email: string;
-  createdAt: string; // ISO 8601 UTC
+  createdAt: IsoDateTime;
 }
 
-// POST /auth/register dan POST /auth/login
 export interface AuthResponse {
   message: string;
   user: User;
   accessToken: string;
 }
 
-// GET /categories mengembalikan Category[]
 export interface Category {
   id: string;
   name: string;
 }
 
-// GET /books/:id, POST /books, PATCH /books/:id
 export interface Book {
   id: string;
   title: string;
@@ -30,11 +29,10 @@ export interface Book {
   status: BookStatus;
   categoryId: string | null;
   category: Category | null;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
 }
 
-// GET /books
 export interface BookList {
   data: Book[];
   meta: {
@@ -45,13 +43,11 @@ export interface BookList {
   };
 }
 
-// DELETE /books/:id
 export interface DeleteBookResponse {
   message: string;
   id: string;
 }
 
-// GET /books/stats
 export interface BookStats {
   total: number;
   byStatus: Record<BookStatus, number>;
@@ -62,7 +58,6 @@ export interface BookStats {
   }[];
 }
 
-// Isi respons bila request gagal
 export interface ApiErrorBody {
   statusCode: number;
   message: string | string[];

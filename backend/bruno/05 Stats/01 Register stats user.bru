@@ -19,7 +19,6 @@ body:json {
 }
 
 script:pre-request {
-  // User khusus agar angka statistik di folder ini pasti (tidak tergantung folder lain).
   bru.setVar("statsEmail", `stats.${Date.now()}@example.com`);
 }
 

@@ -2,8 +2,8 @@
 # Backend, Database & Integration Developer
 
 **Project:** Personal Library Management  
-**Version:** 1.10  
-**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.10 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
+**Version:** 1.12  
+**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.12 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
 **Role:** Team Lead, Backend Developer, Database Developer, Integration Developer
 
 ---
@@ -61,10 +61,11 @@ Mengimplementasikan:
 - Get Book Detail.
 - Update Book.
 - Delete Book.
-- Search berdasarkan judul.
+- Search berdasarkan judul atau penulis.
 - Filter status.
 - Filter kategori.
 - Pagination.
+- Urutan daftar: terbaru, judul A–Z, penulis A–Z.
 - Statistik koleksi (total, per status, per kategori) untuk dashboard.
 
 ### E. Category API
@@ -181,7 +182,9 @@ Semua endpoint buku memerlukan autentikasi. `GET /categories` juga memerlukan au
 - Jangan mengembalikan password atau passwordHash.
 - Endpoint privat harus menggunakan JWT Guard.
 - Token milik user yang sudah dihapus ditolak (401) di semua endpoint privat (issue #15).
-- Login dan register dibatasi per IP dengan `@nestjs/throttler` (`AUTH_RATE_LIMIT_PER_MINUTE`, default 5 per menit; issue #14).
+- Token hanya ditandatangani dan diverifikasi dengan HS256; algoritma lain ditolak (401).
+- Login dan register dibatasi per IP dengan `@nestjs/throttler` (`AUTH_RATE_LIMIT_PER_MINUTE`, default 5 per menit; issue #14). Header `Retry-After` boleh dibaca frontend lewat CORS.
+- Header `X-Powered-By` tidak dikirim.
 
 ### Authorization
 Setiap query terhadap buku harus mempertimbangkan pemiliknya.
@@ -223,9 +226,10 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 ### Query Parameters
 - page
 - limit
-- search
+- search (judul atau penulis)
 - status
 - categoryId
+- sort (`newest`, `title`, `author`)
 
 ### Error Handling
 Gunakan HTTP status yang sesuai:
@@ -243,7 +247,7 @@ Rancangan awal di versi 1.0 diikuti; struktur di bawah adalah hasil implementasi
 
 ```text
 backend/
-├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening
+├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/              # 20261113060551_init
@@ -276,10 +280,12 @@ backend/
 │   │   ├── categories.service.ts
 │   │   └── categories.module.ts
 │   ├── common/
-│   │   └── transforms/          # trim-string.ts (dipakai DTO auth dan books)
+│   │   ├── transforms/          # trim-string.ts (dipakai DTO auth dan books)
+│   │   └── validators/          # is-optional-but-not-null.ts (boleh tidak dikirim, tidak boleh null)
 │   ├── prisma/
 │   │   ├── prisma.service.ts
 │   │   ├── prisma.module.ts
+│   │   ├── prisma-errors.ts     # Kode error Prisma yang dikenali (P2002, P2003, P2025)
 │   │   ├── prisma-exception.filter.ts       # Filter global: error Prisma → 409/400/404
 │   │   └── prisma-exception.filter.spec.ts  # Unit test pemetaan error (npm test)
 │   ├── generated/prisma/        # Prisma Client hasil generate (tidak di-commit)
@@ -388,7 +394,7 @@ Urutan pengerjaan aktual: Category API dikerjakan **sebelum** Book Management, k
 
 ## 11. Testing Checklist
 
-Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 88 request / 141 tes), e2e test (`npm run test:e2e`, 53 tes), dan unit test (`npm test`, 74 tes: `AuthService`, `BooksService`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
+Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 100 request / 159 tes), e2e test (`npm run test:e2e`, 64 tes), dan unit test (`npm test`, 86 tes: `AuthService`, `BooksService` termasuk pencarian dan urutan, nilai `sort`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
 
 ### Authentication
 - [x] Register berhasil.
@@ -396,19 +402,20 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 88 request / 141
 - [x] Password di-hash. *(bcrypt cost 12, dicek di database)*
 - [x] Login berhasil.
 - [x] Password salah ditolak.
-- [x] Token invalid ditolak. *(tanpa token, rusak, tanda tangan palsu, kedaluwarsa, milik user yang sudah dihapus)*
+- [x] Token invalid ditolak. *(tanpa token, rusak, tanda tangan palsu, algoritma selain HS256, kedaluwarsa, milik user yang sudah dihapus)*
 - [x] Percobaan login/register berlebihan dibatasi. *(429 setelah batas per menit per IP; login dan register dihitung terpisah)*
 - [x] Konfigurasi JWT tidak valid ditolak saat startup. *(`JWT_SECRET` < 32 karakter, format `JWT_EXPIRES_IN` tidak dikenal)*
 - [x] Email berspasi di awal/akhir di-trim sebelum validasi.
 - [x] Current user berjalan.
 
 ### Books
-- [x] Create berhasil.
+- [x] Create berhasil. *(`status: null` ditolak 400, bukan 500)*
 - [x] Get list berhasil.
 - [x] Get detail berhasil.
 - [x] Update berhasil.
 - [x] Delete berhasil.
-- [x] Search berhasil. *(`%`, `_`, `\` dicari apa adanya)*
+- [x] Search berhasil. *(judul atau penulis; `%`, `_`, `\` dicari apa adanya)*
+- [x] Sort berhasil. *(`newest`, `title`, `author`; nilai lain → 400)*
 - [x] Filter berhasil.
 - [x] Pagination berhasil. *(termasuk batas atas `page`: di luar rentang → 400, bukan 500)*
 - [x] Statistik koleksi benar (per status, per kategori) dan hanya menghitung buku user sendiri.
@@ -488,3 +495,5 @@ Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9�
 | 1.8 | 2026-11-17 | Issue #14: §6 rate limiting login/register; §8 `rate-limit.config.ts`; §9 `AUTH_RATE_LIMIT_PER_MINUTE`; §11 jumlah tes dan checklist; §13 branch `feature/auth-rate-limit` |
 | 1.9 | 2026-11-17 | Issue #23: §11 jumlah tes dan CI GitHub Actions; §13 branch `chore/tests-ci` dan pemeriksaan CI pada setiap PR |
 | 1.10 | 2026-11-21 | Frontend selesai (issue #29–#34): §9 `frontend/.env.example`; §10 status Integration dan Testing & Documentation; §11 checklist "Frontend dapat menggunakan API" dan jumlah request/tes Bruno (88/141) |
+| 1.11 | 2026-12-19 | Perbaikan dan clean code: §6 token HS256, `Retry-After` terbaca frontend, tanpa `X-Powered-By`; §8 file baru (`common/validators/`, `prisma/prisma-errors.ts`); §11 jumlah tes e2e (56), CI frontend, checklist token HS256 dan `status: null` |
+| 1.12 | 2026-12-19 | Fitur urutan dan pencarian penulis (PRD v1.7): §2D cakupan Book Management API; §7 query parameter `sort` dan `search` judul atau penulis; §8 folder Bruno `07 Sort and Search`; §11 jumlah tes dan checklist sort |

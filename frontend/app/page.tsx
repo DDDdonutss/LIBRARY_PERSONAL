@@ -4,13 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useToken } from '@/lib/auth';
 
-/** Halaman awal: langsung ke daftar buku bila sudah login, atau ke halaman Masuk. */
 export default function HomePage() {
   const token = useToken();
   const router = useRouter();
 
   useEffect(() => {
-    if (token === undefined) return; // belum diketahui (saat hydration)
+    if (token === undefined) return;
     router.replace(token ? '/books' : '/login');
   }, [token, router]);
 

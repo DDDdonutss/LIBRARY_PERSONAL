@@ -1,12 +1,7 @@
-// Seed kategori global (PRD §4.3). Jalankan dengan: npm run db:seed
-// Aman dijalankan berulang kali: kategori yang sudah ada tidak diduplikasi.
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
-// Daftar kategori FINAL (disepakati tim 2026-11-15, GitHub issue #11; PRD §4.3).
-// Perubahan daftar adalah perubahan kontrak: perbarui juga docs/API-CONTRACT.md §3
-// dan test yang memeriksa daftar ini (e2e "Categories", Bruno "02 Categories").
 const CATEGORY_NAMES = [
   'Fiction',
   'Science',
@@ -28,7 +23,6 @@ async function main() {
 
   try {
     for (const name of CATEGORY_NAMES) {
-      // upsert: buat bila belum ada, biarkan bila sudah ada (idempotent).
       await prisma.category.upsert({
         where: { name },
         update: {},

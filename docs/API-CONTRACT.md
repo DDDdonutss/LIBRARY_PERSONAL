@@ -1,10 +1,10 @@
 # API Contract
 # Personal Library Management — Backend REST API
 
-**Status:** Lengkap untuk scope PRD v1.6 — diperbarui setiap kali endpoint berubah.
+**Status:** Lengkap untuk scope PRD v1.7 — diperbarui setiap kali endpoint berubah.
 **Pemilik:** Panji (Backend). Perubahan kontrak wajib diinformasikan ke Frontend Developer.
 
-Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 88 request / 141 tes) dan e2e test (`npm run test:e2e`, 53 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 74 tes) mencakup logika `GET /books/stats`, konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
+Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 100 request / 159 tes) dan e2e test (`npm run test:e2e`, 64 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 86 tes) mencakup logika `GET /books/stats`, pencarian dan urutan `GET /books` (§4.4), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
 
 ---
 
@@ -36,6 +36,7 @@ Authorization: Bearer <accessToken>
 
 - `accessToken` didapat dari response register atau login.
 - Masa berlaku token default **1 hari** (`JWT_EXPIRES_IN`; angka tanpa satuan berarti detik). Tidak ada refresh token.
+- Token ditandatangani dengan algoritma **HS256**. Token yang ditandatangani dengan algoritma lain ditolak `401`, walaupun secret-nya sama.
 - **Logout** dilakukan di frontend dengan menghapus token yang disimpan. Tidak ada endpoint logout (PRD §7, Logout Rule).
 - Token hilang, rusak, palsu, kedaluwarsa, atau milik user yang sudah dihapus → `401` di **semua** endpoint 🔒 (setiap request memeriksa keberadaan user; GitHub issue #15). Belum ada fitur hapus user, sehingga kasus terakhir hanya terjadi bila user dihapus langsung di database.
 
@@ -209,7 +210,7 @@ Request yang melebihi batas dijawab:
 
 dengan header `Retry-After` (detik sampai boleh mencoba lagi). Frontend sebaiknya menampilkan pesan ini dan tidak mencoba ulang otomatis. Endpoint lain (termasuk `GET /auth/me`) tidak dibatasi.
 
-> Catatan: header `Retry-After` belum diizinkan lewat CORS (`Access-Control-Expose-Headers`), sehingga JavaScript di browser belum bisa membacanya (`null`). Frontend cukup menampilkan pesan dan menyarankan mencoba lagi sekitar 1 menit.
+Header `Retry-After` diizinkan lewat CORS (`Access-Control-Expose-Headers: Retry-After`), sehingga JavaScript di browser bisa membacanya. Frontend memakainya untuk menampilkan berapa detik lagi pengguna boleh mencoba.
 
 ---
 
@@ -279,9 +280,10 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
 |---|---|---|---|
 | `title` | Wajib | Opsional | String, tidak kosong setelah spasi awal/akhir dihapus, maks. 200 karakter. Spasi awal/akhir otomatis dihapus |
 | `author` | Wajib | Opsional | String, tidak kosong, maks. 150 karakter. Spasi awal/akhir otomatis dihapus |
-| `status` | Opsional (default `WANT_TO_READ`) | Opsional | Salah satu nilai enum |
+| `status` | Opsional (default `WANT_TO_READ`) | Opsional | Salah satu nilai enum; bila dikirim tidak boleh `null` |
 | `categoryId` | Opsional | Opsional | UUID kategori yang ada (dari `GET /categories`), atau `null` untuk tanpa kategori. String kosong `""` ditolak 400 (`categoryId must be a UUID`) |
 
+- Pada **create**, `status` boleh tidak dikirim (default `WANT_TO_READ`), tetapi `"status": null` ditolak 400 (`status must be one of the following values: WANT_TO_READ, READING, COMPLETED`).
 - Pada **update**, field yang tidak dikirim tidak berubah. `title`, `author`, dan `status` **tidak boleh `null`**. Kirim `"categoryId": null` untuk menghapus kategori dari buku.
 - Field lain (termasuk `userId`) ditolak dengan 400.
 
@@ -306,15 +308,18 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
 |---|---|---|---|
 | `page` | integer | `1` | 1 – 90071992547409; di luar rentang → 400 |
 | `limit` | integer | `10` | 1–100 |
-| `search` | string | — | Cari di **judul**, tidak peka huruf besar/kecil, cocok sebagian (`clean` cocok dengan "Clean Code"). Karakter `%`, `_`, dan `\` dicari apa adanya (bukan wildcard). Maks. 200 karakter |
+| `search` | string | — | Cari di **judul atau penulis**, tidak peka huruf besar/kecil, cocok sebagian (`clean` cocok dengan "Clean Code", `martin` cocok dengan "Robert C. Martin"). Karakter `%`, `_`, dan `\` dicari apa adanya (bukan wildcard). Maks. 200 karakter |
 | `status` | enum | — | `WANT_TO_READ`, `READING`, atau `COMPLETED` |
 | `categoryId` | UUID | — | ID kategori |
+| `sort` | enum | `newest` | `newest` (terbaru dibuat lebih dulu), `title` (judul A–Z, lalu terbaru), atau `author` (penulis A–Z, lalu judul A–Z). Nilai lain ditolak 400 (`sort must be one of the following values: newest, title, author`) |
 
-Contoh: `GET /books?page=1&limit=10&search=clean&status=READING`
+Contoh: `GET /books?page=1&limit=10&search=clean&status=READING&sort=title`
 
-Parameter yang tidak dipakai **jangan dikirim**. Parameter yang dikirim tanpa nilai (`status=`, `categoryId=`, `page=`, `limit=`) ditolak 400 dengan pesan validasi per parameter; hanya `search=` kosong yang diabaikan (semua buku ditampilkan).
+Parameter yang tidak dipakai **jangan dikirim**. Parameter yang dikirim tanpa nilai (`status=`, `categoryId=`, `page=`, `limit=`, `sort=`) ditolak 400 dengan pesan validasi per parameter; hanya `search=` kosong yang diabaikan (semua buku ditampilkan).
 
-**Response `200 OK`** — diurutkan dari yang **terbaru** dibuat:
+Urutan A–Z mengikuti collation database. Pada collation bawaan PostgreSQL (mis. `English_United States.1252` di Windows atau `en_US.utf8` di Docker), huruf besar/kecil tidak membedakan urutan: "atomic Habits" muncul sebelum "Bumi Manusia".
+
+**Response `200 OK`** — diurutkan sesuai `sort` (bawaan: **terbaru** dibuat lebih dulu):
 
 ```json
 {
@@ -435,3 +440,5 @@ Ringkasan koleksi user yang sedang login, untuk halaman dashboard. Dihitung lang
 | 2026-11-17 | Tidak ada perubahan endpoint. Jumlah tes diperbarui dan CI GitHub Actions ditambahkan (issue #23) |
 | 2026-11-17 | §2.4: catatan bahwa `Retry-After` belum terbaca oleh JavaScript di browser (CORS). Tidak ada perubahan endpoint |
 | 2026-11-21 | Tidak ada perubahan endpoint. §4.2 dan §4.4 menuliskan perilaku yang sudah ada dan dipakai frontend: `categoryId` string kosong ditolak 400; parameter query tanpa nilai (`status=`, `categoryId=`, `page=`, `limit=`) ditolak 400, `search=` kosong diabaikan. Koleksi Bruno ditambah 6 request untuk kasus ini dan untuk field asing pada `PATCH` (88 request / 141 tes) |
+| 2026-12-19 | Tidak ada endpoint baru; bentuk response sukses tidak berubah. `POST /books` dengan `"status": null` kini ditolak 400 (sebelumnya 500, §4.2). Token hanya diterima bila ditandatangani HS256 (§1.3). `Retry-After` kini terbaca oleh JavaScript di browser lewat CORS (§2.4). Header `X-Powered-By` tidak lagi dikirim. Jumlah tes e2e diperbarui |
+| 2026-12-19 | `GET /books` (§4.4): parameter baru `sort` (`newest` bawaan, `title`, `author`), dan `search` kini mencocokkan judul **atau penulis** (PRD v1.7, FR-10 dan FR-15). Tanpa `sort`, urutan dan bentuk response tidak berubah. Koleksi Bruno ditambah folder `07 Sort and Search` (100 request / 159 tes); jumlah tes diperbarui |

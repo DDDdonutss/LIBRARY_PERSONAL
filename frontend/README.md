@@ -1,6 +1,6 @@
 # Personal Library Management — Frontend
 
-Website Next.js untuk Personal Library Management: daftar akun, masuk, kelola koleksi buku (cari, filter, pindah halaman, ubah status), dan dashboard ringkasan. Semua data diambil dari backend REST API di folder `backend/`.
+Website Next.js untuk Personal Library Management: daftar akun, masuk, kelola koleksi buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status), dan dashboard ringkasan. Semua data diambil dari backend REST API di folder `backend/`.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · ESLint
 
@@ -45,60 +45,84 @@ Buka **`http://localhost:3000`** (bukan `127.0.0.1:3000`).
 | `npm run build` | Build produksi, termasuk pemeriksaan TypeScript |
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | ESLint (aturan Next.js, React Hooks, dan TypeScript) |
+| `npm test` | Unit test Vitest untuk fungsi di `lib/` (69 tes) |
 
 ## 4. Halaman
 
 | Alamat | Halaman | Butuh login |
 |---|---|---|
 | `/` | Mengarahkan ke `/books` atau `/login` | — |
-| `/register` | Daftar akun; setelah berhasil langsung masuk | Tidak |
-| `/login` | Masuk | Tidak |
-| `/books` | Daftar buku: cari judul, filter status dan kategori, pindah halaman, ganti status | Ya |
+| `/register` | Daftar akun; setelah berhasil langsung masuk. Pengguna yang sudah masuk diarahkan ke `/books` | Tidak |
+| `/login` | Masuk; setelah berhasil kembali ke halaman asal (`?next=`). Pengguna yang sudah masuk langsung diarahkan | Tidak |
+| `/books` | Daftar buku: cari judul atau penulis, filter status dan kategori, urutkan (Terbaru, Judul A–Z, Penulis A–Z), pindah halaman, ganti status. Pencarian, filter, urutan, dan halaman tersimpan di alamat, mis. `/books?status=READING&sort=title&page=2`. "Hapus filter" mengosongkan pencarian dan filter, tetapi urutan tetap | Ya |
 | `/books/new` | Tambah buku | Ya |
 | `/books/[id]` | Detail, ubah, dan hapus buku | Ya |
 | `/dashboard` | Total buku, jumlah per status, dan jumlah per kategori | Ya |
+| Alamat lain | Halaman 404 berbahasa Indonesia | — |
+
+Setiap halaman punya judul tab sendiri, mis. "Daftar Buku · Personal Library".
 
 ## 5. Struktur
 
 ```text
 frontend/
 ├── app/
-│   ├── layout.tsx         # Root layout: judul, bahasa, font
+│   ├── layout.tsx         # Root layout: judul tab, bahasa, font
 │   ├── page.tsx           # / → /books atau /login
-│   ├── login/             # Halaman Masuk
+│   ├── not-found.tsx      # Halaman 404
+│   ├── login/             # Halaman Masuk (layout.tsx hanya memberi judul tab)
 │   ├── register/          # Halaman Daftar Akun
 │   └── (app)/             # Halaman yang butuh login; folder berkurung tidak ikut menjadi alamat
-│       ├── layout.tsx     # Cek token + GET /auth/me + header
+│       ├── layout.tsx     # Cek token + GET /auth/me + header; "Coba lagi"/"Keluar" bila gagal
 │       ├── books/         # Daftar (page.tsx), tambah (new/), detail-ubah-hapus ([id]/)
 │       └── dashboard/     # Ringkasan dari GET /books/stats
-├── components/            # AppHeader, AuthCard, BookForm, ErrorAlert
-└── lib/
-    ├── api.ts             # Satu-satunya pemanggil API + fungsi per endpoint
-    ├── auth.ts            # Token di localStorage (useToken)
-    ├── types.ts           # Bentuk data sesuai API Contract
-    ├── labels.ts          # Label status: Ingin dibaca, Sedang dibaca, Selesai dibaca
-    ├── validation.ts      # Validasi form (aturan sama dengan backend)
-    ├── useCategories.ts   # GET /categories
-    ├── format.ts          # Tanggal UTC → waktu lokal
-    └── ui.ts              # Kelas Tailwind yang dipakai berulang
+├── components/            # AppHeader, AuthCard, BookForm, BookFilters, BookTable, Pagination,
+│                          # BackToBookListLink, ErrorAlert
+├── lib/
+│   ├── api.ts             # Satu-satunya pemanggil API + fungsi per endpoint
+│   ├── auth.ts            # Token di localStorage (useToken)
+│   ├── bookListQuery.ts   # Pencarian, filter, dan halaman daftar buku ↔ alamat (URL)
+│   ├── bookInput.ts       # Isian form buku ↔ body request (trim, "Tanpa kategori" = null)
+│   ├── navigation.ts      # Alamat Masuk dengan halaman asal, daftar buku terakhir
+│   ├── types.ts           # Bentuk data sesuai API Contract
+│   ├── labels.ts          # Label status: Ingin dibaca, Sedang dibaca, Selesai dibaca
+│   ├── validation.ts      # Validasi form (aturan sama dengan backend)
+│   ├── useCategories.ts   # GET /categories
+│   ├── format.ts          # Tanggal UTC → waktu lokal
+│   ├── metadata.ts        # Nama aplikasi dan format judul tab
+│   ├── url.ts             # Menyusun alamat dengan query string
+│   ├── ui.ts              # Kelas Tailwind yang dipakai berulang
+│   └── *.test.ts          # Unit test (npm test)
+├── next.config.ts         # Header keamanan
+└── vitest.config.ts
 ```
 
 ## 6. Aturan Penting
 
 - Token disimpan di `localStorage`, tidak pernah di URL; password tidak pernah disimpan. Keluar = hapus token (backend tidak punya endpoint logout).
-- Respons 401 dari endpoint selain login → token dihapus dan pengguna dibawa ke `/login`. 401 dari login berarti email atau password salah.
+- Respons 401 dari endpoint selain login → token dihapus dan pengguna dibawa ke `/login?next=<halaman asal>&reason=expired` dengan pesan "Sesi Anda telah berakhir". Setelah masuk, pengguna kembali ke halaman asal. 401 dari login berarti email atau password salah.
+- `next` hanya diterima bila berupa alamat di aplikasi ini (diawali `/`, bukan `//` atau situs lain), agar halaman Masuk tidak bisa dipakai untuk mengalihkan ke situs lain.
+- Request yang tidak dijawab dalam 15 detik dibatalkan dengan pesan "Server tidak merespons. Coba lagi."
+- Respons 429 menampilkan sisa waktu dari header `Retry-After`, mis. "Coba lagi dalam 42 detik".
+- Bila `GET /auth/me` gagal karena server tidak bisa dihubungi, halaman menampilkan tombol "Coba lagi" dan "Keluar".
 - Body request hanya berisi field yang ada di kontrak. Ubah buku (`PATCH`) hanya mengirim field yang berubah, dan "Tanpa kategori" dikirim sebagai `null`.
-- Parameter pencarian dan filter yang kosong tidak dikirim. Backend menolak `status=`, `categoryId=`, dan `page=` tanpa nilai (400).
+- Parameter pencarian dan filter yang kosong tidak dikirim. Backend menolak `status=`, `categoryId=`, dan `page=` tanpa nilai (400). Nilai tidak valid di alamat (mis. `?status=X` atau `?page=0`) diabaikan sebelum dikirim.
+- Mengganti status buku saat filter status aktif memuat ulang daftar, sehingga buku yang tidak lagi cocok hilang dari daftar.
 - ID kategori selalu diambil dari `GET /categories`, tidak pernah ditulis di kode.
 - Teks dari pengguna ditampilkan sebagai teks biasa React, tanpa `dangerouslySetInnerHTML`.
+- Setiap respons membawa header `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, dan `Permissions-Policy`, tanpa `X-Powered-By`.
+- Kode ditulis tanpa komentar (clean code): maksud kode disampaikan lewat nama, fungsi kecil, dan tes.
 
 ## 7. Pengujian
 
-Frontend belum punya tes otomatis. Sebelum membuat PR, jalankan `npm run lint` dan `npm run build`, lalu uji manual:
+`npm test` menjalankan 69 unit test (Vitest) untuk validasi form, klien API (token, timeout, 401, 429, alamat API), parameter daftar buku di alamat (termasuk urutan), alamat Masuk dan daftar buku terakhir, serta konversi form buku. CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
+
+Sebelum membuat PR, jalankan ketiga perintah itu, lalu uji manual:
 
 1. Daftar akun → masuk → tambah buku → cari dan filter → ubah status → dashboard → hapus → keluar.
-2. Dua akun berbeda masing-masing hanya melihat bukunya sendiri.
+2. Filter dan halaman tetap sama setelah membuka detail buku lalu kembali, setelah tombol Back browser, dan setelah halaman dimuat ulang.
+3. Dua akun berbeda masing-masing hanya melihat bukunya sendiri.
 
 Hasil uji terakhir dicatat di [`docs/IMPLEMENTATION-LOG.md`](../docs/IMPLEMENTATION-LOG.md).
 
-> Next.js mengirim telemetri anonim saat `dev` dan `build`. Untuk mematikannya: `npx next telemetry --disable` (berlaku untuk semua project Next.js di komputer itu), atau set environment variable `NEXT_TELEMETRY_DISABLED=1`.
+> Next.js mengirim telemetri anonim saat `dev` dan `build`. Untuk mematikannya: `npx next telemetry --disable` (berlaku untuk semua project Next.js di komputer itu), atau set environment variable `NEXT_TELEMETRY_DISABLED=1`. Job CI frontend sudah memakai `NEXT_TELEMETRY_DISABLED=1`.

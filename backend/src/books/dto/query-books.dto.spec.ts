@@ -3,11 +3,6 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { MAX_PAGE, MAX_PAGE_LIMIT, QueryBooksDto } from './query-books.dto.js';
 
-/**
- * Batas `page` harus menjaga offset (page - 1) * limit tetap bilangan bulat
- * aman (tepat), bukan sekadar di bawah batas int64 database.
- */
-
 const invalidProperties = async (query: Record<string, string>) => {
   const errors = await validate(plainToInstance(QueryBooksDto, query));
   return errors.map((error) => error.property);
@@ -31,6 +26,23 @@ describe('QueryBooksDto.page', () => {
     'page=%s ditolak',
     async (page) => {
       await expect(invalidProperties({ page })).resolves.toEqual(['page']);
+    },
+  );
+});
+
+describe('QueryBooksDto.sort', () => {
+  it('tanpa sort → urutan terbaru', () => {
+    expect(plainToInstance(QueryBooksDto, {}).sort).toBe('newest');
+  });
+
+  it.each(['newest', 'title', 'author'])('sort=%s diterima', async (sort) => {
+    await expect(invalidProperties({ sort })).resolves.toEqual([]);
+  });
+
+  it.each(['', 'judul', 'TITLE', 'createdAt'])(
+    'sort=%j ditolak',
+    async (sort) => {
+      await expect(invalidProperties({ sort })).resolves.toEqual(['sort']);
     },
   );
 });
