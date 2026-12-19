@@ -1,10 +1,10 @@
 # API Contract
 # Personal Library Management — Backend REST API
 
-**Status:** Lengkap untuk scope PRD v1.7 — diperbarui setiap kali endpoint berubah.
+**Status:** Lengkap untuk scope PRD v1.8 — diperbarui setiap kali endpoint berubah.
 **Pemilik:** Panji (Backend). Perubahan kontrak wajib diinformasikan ke Frontend Developer.
 
-Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 100 request / 159 tes) dan e2e test (`npm run test:e2e`, 64 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 86 tes) mencakup logika `GET /books/stats`, pencarian dan urutan `GET /books` (§4.4), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
+Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 113 request / 183 tes) dan e2e test (`npm run test:e2e`, 77 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 116 tes) mencakup logika `GET /books/stats`, pencarian dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
 
 ---
 
@@ -22,7 +22,8 @@ Path di luar `/api/v1` tidak dilayani dan mengembalikan 404 berupa HTML bawaan E
 
 ### 1.2 Format
 
-- Request dan response memakai JSON: header `Content-Type: application/json`.
+- Request dan response memakai JSON: header `Content-Type: application/json`. Satu-satunya pengecualian: `GET /books/export` mengirim file CSV (§4.9).
+- Body JSON maksimal **2 MB**; body yang lebih besar ditolak `413` dengan `message` `"request entity too large"`.
 - Tanggal dalam format ISO 8601 UTC, mis. `"2026-11-13T08:15:30.123Z"`.
 - ID memakai UUID.
 
@@ -66,12 +67,13 @@ Frontend sebaiknya menangani `message` sebagai string **atau** array.
 
 | Status | Kapan |
 |---|---|
-| `200 OK` | Berhasil (GET, login, PATCH, DELETE) |
+| `200 OK` | Berhasil (GET, login, PATCH, DELETE, impor CSV) |
 | `201 Created` | Resource baru dibuat (register, tambah buku) |
 | `400 Bad Request` | Input tidak valid, field tidak dikenal, ID bukan UUID, data terkait tidak ada |
 | `401 Unauthorized` | Belum login / token tidak valid / kredensial salah |
 | `404 Not Found` | Resource tidak ada atau bukan milik user |
 | `409 Conflict` | Data bentrok (email sudah terdaftar) |
+| `413 Payload Too Large` | Body JSON lebih dari 2 MB (§1.2) |
 | `429 Too Many Requests` | Terlalu banyak percobaan login/register dalam satu menit (§2.4) |
 | `500 Internal Server Error` | Kesalahan server yang tidak terduga |
 
@@ -408,7 +410,105 @@ Ringkasan koleksi user yang sedang login, untuk halaman dashboard. Dihitung lang
 |---|---|
 | 401 | Token tidak ada atau tidak valid |
 
-### 4.9 Error Endpoint Books
+### 4.9 `GET /books/export` 🔒
+
+Mengunduh **seluruh** buku milik user (tanpa pagination dan filter) sebagai file CSV, untuk cadangan atau dibuka di spreadsheet.
+
+**Response `200 OK`**
+
+| Header | Nilai |
+|---|---|
+| `Content-Type` | `text/csv; charset=utf-8` |
+| `Content-Disposition` | `attachment; filename="koleksi-buku.csv"` |
+
+```csv
+Judul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah
+Clean Code,Robert C. Martin,Sedang dibaca,Technology,2026-11-13T08:20:00.000Z,2026-11-13T08:25:00.000Z
+'=1+1,"Penulis, Anonim",Ingin dibaca,,2026-11-14T09:00:00.000Z,2026-11-14T09:00:00.000Z
+```
+
+- UTF-8 **dengan BOM** (agar huruf beraksen terbaca benar di Excel), pemisah koma, setiap baris diakhiri `\r\n` (termasuk baris terakhir).
+- Baris pertama selalu judul kolom; user tanpa buku menerima judul kolom saja.
+- Urutan: buku yang **paling lama** ditambahkan lebih dulu, sehingga impor ulang (§4.10) mempertahankan urutan koleksi.
+- `Status` memakai label Indonesia (`Ingin dibaca`, `Sedang dibaca`, `Selesai dibaca`). `Kategori` berisi nama kategori, kosong bila buku tanpa kategori. Tanggal dalam ISO 8601 UTC.
+- Field yang memuat koma, tanda kutip, atau baris baru diapit tanda kutip; tanda kutip di dalamnya ditulis ganda (RFC 4180).
+- Judul atau penulis yang diawali `=`, `+`, `-`, atau `@` diberi awalan `'` agar spreadsheet tidak menjalankannya sebagai formula. Impor (§4.10) membuang awalan ini kembali.
+- Excel dengan format regional yang memakai titik koma sebagai pemisah daftar (mis. Indonesia) menampilkan file ini dalam satu kolom bila dibuka dengan klik dua kali; buka lewat **Data → From Text/CSV**. Google Sheets dan LibreOffice mengenali pemisahnya.
+
+**Error**
+
+| Status | Kondisi |
+|---|---|
+| 401 | Token tidak ada atau tidak valid |
+
+### 4.10 `POST /books/import` 🔒
+
+Menambahkan banyak buku sekaligus dari isi file CSV. Frontend membaca file lalu mengirim **isinya** sebagai string dalam JSON (bukan upload multipart):
+
+```json
+{ "csv": "Judul;Penulis;Status;Kategori\r\nCosmos;Carl Sagan;Sedang dibaca;Science\r\nDune;Frank Herbert;;" }
+```
+
+| Field | Aturan |
+|---|---|
+| `csv` | Wajib, string tidak kosong, maks. 1.000.000 karakter |
+
+**Format file**
+
+- Baris 1 adalah judul kolom. Kolom `Judul` dan `Penulis` wajib ada (`Title` dan `Author` juga diterima); `Status` dan `Kategori` (atau `Category`) opsional. Nama kolom tidak peka huruf besar/kecil dan urutannya bebas; kolom lain (mis. `Ditambahkan` dari file ekspor, atau `Catatan`) diabaikan.
+- Pemisah `,` atau `;` dideteksi dari baris judul kolom (Excel dengan format regional Indonesia menyimpan CSV dengan `;`). BOM di awal diabaikan; akhir baris boleh `\r\n` atau `\n`.
+- Field boleh diapit tanda kutip (RFC 4180), mis. untuk memuat pemisah atau baris baru; `""` di dalamnya berarti satu tanda kutip.
+- `Status`: label Indonesia (`Ingin dibaca`, `Sedang dibaca`, `Selesai dibaca`) atau kode API (`WANT_TO_READ`, `READING`, `COMPLETED`), tidak peka huruf besar/kecil; kosong = `WANT_TO_READ`.
+- `Kategori`: nama kategori dari `GET /categories` (§3), tidak peka huruf besar/kecil; kosong = tanpa kategori.
+- Setiap baris divalidasi dengan aturan yang sama seperti `POST /books` (§4.2): spasi awal/akhir dihapus, judul wajib dan maks. 200 karakter, penulis wajib dan maks. 150 karakter. Awalan `'` di depan `=`, `+`, `-`, atau `@` (dari ekspor §4.9) dibuang.
+- Baris kosong dilewati tanpa menggeser nomor baris. Maksimal **500 buku** per file.
+
+**Aturan simpan**
+
+- **Semua atau tidak sama sekali**: bila satu baris saja tidak valid, tidak ada buku yang disimpan.
+- Buku yang **judul dan penulisnya** sama (tidak peka huruf besar/kecil) dengan buku di koleksi user, atau dengan baris sebelumnya di file yang sama, **dilewati** dan dihitung di `skipped` (bukan error). Mengimpor ulang file ekspor sendiri tidak menggandakan koleksi.
+- Buku baru disimpan sesuai urutan baris: baris terakhir menjadi buku terbaru. `createdAt` adalah waktu impor; kolom tanggal di file tidak dipakai.
+
+**Response `200 OK`** (juga bila tidak ada buku baru)
+
+```json
+{ "message": "Impor selesai", "imported": 2, "skipped": 1 }
+```
+
+| Field | Keterangan |
+|---|---|
+| `imported` | Jumlah buku yang ditambahkan |
+| `skipped` | Jumlah baris yang dilewati karena buku itu sudah ada |
+
+**Error**
+
+| Status | Kondisi | `message` |
+|---|---|---|
+| 400 | `csv` tidak ada, kosong, bukan string, atau lebih dari 1.000.000 karakter | array pesan validasi, mis. `["csv should not be empty"]` |
+| 400 | Kolom wajib tidak ada | `["Kolom \"Judul\" dan \"Penulis\" wajib ada di baris pertama"]` |
+| 400 | Tidak ada baris buku | `["File CSV tidak berisi buku"]` |
+| 400 | Lebih dari 500 buku | `["File CSV berisi lebih dari 500 buku"]` |
+| 400 | Tanda kutip tidak ditutup | `["File CSV tidak valid: tanda kutip tidak ditutup"]` |
+| 400 | Ada baris yang tidak valid | Satu pesan per masalah dengan nomor barisnya; paling banyak 10 pesan, lalu `"…dan N kesalahan lain"` |
+| 401 | Token tidak ada atau tidak valid | `"Unauthorized"` |
+| 413 | Body lebih dari 2 MB (§1.2) | `"request entity too large"` |
+
+Contoh error baris:
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": [
+    "Baris 3: Judul wajib diisi",
+    "Baris 3: Kategori \"Novel\" tidak dikenal (pilih Education, Fiction, History, Other, Science, atau Technology)"
+  ]
+}
+```
+
+Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 karakter`, `Penulis wajib diisi`, `Penulis maksimal 150 karakter`, `Status "<nilai>" tidak dikenal (pilih Ingin dibaca, Sedang dibaca, atau Selesai dibaca)`, dan `Kategori "<nilai>" tidak dikenal (pilih <daftar kategori>)`.
+
+### 4.11 Error Endpoint Books
 
 | Status | Kondisi | `message` |
 |---|---|---|
@@ -417,8 +517,10 @@ Ringkasan koleksi user yang sedang login, untuk halaman dashboard. Dihitung lang
 | 400 | `categoryId` berformat UUID tetapi kategorinya tidak ada | `"Kategori tidak ditemukan"` |
 | 400 | `PATCH` dengan body kosong `{}` | `"Tidak ada data yang diubah"` |
 | 400 | Data terkait hilang saat buku disimpan (mis. kategori terhapus tepat saat itu) | `"Data terkait tidak ditemukan"` |
+| 400 | Isi CSV impor tidak bisa dipakai (§4.10) | array pesan, mis. `"Baris 3: Judul wajib diisi"` |
 | 401 | Token tidak ada atau tidak valid | `"Unauthorized"` |
 | 404 | Buku tidak ada **atau milik user lain** | `"Buku tidak ditemukan"` |
+| 413 | Body lebih dari 2 MB | `"request entity too large"` |
 
 ---
 
@@ -442,3 +544,4 @@ Ringkasan koleksi user yang sedang login, untuk halaman dashboard. Dihitung lang
 | 2026-11-21 | Tidak ada perubahan endpoint. §4.2 dan §4.4 menuliskan perilaku yang sudah ada dan dipakai frontend: `categoryId` string kosong ditolak 400; parameter query tanpa nilai (`status=`, `categoryId=`, `page=`, `limit=`) ditolak 400, `search=` kosong diabaikan. Koleksi Bruno ditambah 6 request untuk kasus ini dan untuk field asing pada `PATCH` (88 request / 141 tes) |
 | 2026-12-19 | Tidak ada endpoint baru; bentuk response sukses tidak berubah. `POST /books` dengan `"status": null` kini ditolak 400 (sebelumnya 500, §4.2). Token hanya diterima bila ditandatangani HS256 (§1.3). `Retry-After` kini terbaca oleh JavaScript di browser lewat CORS (§2.4). Header `X-Powered-By` tidak lagi dikirim. Jumlah tes e2e diperbarui |
 | 2026-12-19 | `GET /books` (§4.4): parameter baru `sort` (`newest` bawaan, `title`, `author`), dan `search` kini mencocokkan judul **atau penulis** (PRD v1.7, FR-10 dan FR-15). Tanpa `sort`, urutan dan bentuk response tidak berubah. Koleksi Bruno ditambah folder `07 Sort and Search` (100 request / 159 tes); jumlah tes diperbarui |
+| 2026-12-19 | Endpoint baru `GET /books/export` (§4.9) dan `POST /books/import` (§4.10) untuk ekspor dan impor CSV (PRD v1.8, FR-16 dan FR-17); bagian error Books menjadi §4.11. Batas body JSON dinaikkan dari 100 KB (bawaan) menjadi 2 MB, dan body yang lebih besar ditolak 413 (§1.2, §1.5). Endpoint lain dan bentuk response-nya tidak berubah. Koleksi Bruno ditambah folder `08 CSV` (113 request / 183 tes); jumlah tes diperbarui |
