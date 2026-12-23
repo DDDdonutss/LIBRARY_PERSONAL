@@ -79,6 +79,17 @@ describe('AccountService.changePassword', () => {
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
+  it('password baru tepat 72 byte diterima', async () => {
+    const { service } = await setup();
+
+    await expect(
+      service.changePassword(USER_ID, {
+        currentPassword: PASSWORD,
+        newPassword: PASSWORD_OF_72_BYTES,
+      }),
+    ).resolves.toEqual({ message: 'Password berhasil diganti' });
+  });
+
   it('password baru > 72 byte → 400 tanpa mengubah apa pun', async () => {
     const { service, prisma } = await setup();
 
