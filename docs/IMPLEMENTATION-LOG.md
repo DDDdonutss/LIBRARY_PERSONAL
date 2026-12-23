@@ -34,11 +34,11 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 2 — Backend Setup | ✅ Completed |
 | 3 — Database Design | ✅ Completed (schema, migration, seed kategori) |
 | 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`) |
-| 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard, ekspor dan impor CSV) |
+| 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard, ekspor dan impor CSV, tanggal baca) |
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
-| 7 — API Testing | ✅ Completed (Bruno 113 request / 183 tes; e2e 77 tes; unit backend 116 tes; unit frontend 122 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
+| 7 — API Testing | ✅ Completed (Bruno 130 request / 216 tes; e2e 100 tes; unit backend 183 tes; unit frontend 177 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#50 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#50 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) selesai 2026-12-24 di `feature/reading-dates-and-print`, belum di-merge; demo belum) |
 
 ### Endpoint
 
@@ -49,11 +49,15 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | `GET /api/v1/auth/me` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/categories` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/books` 🔒 | ✅ | ✅ | ✅ | ✅ |
-| `GET /api/v1/books` 🔒 (search, filter, pagination) | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/books` 🔒 (search, filter, urutan, pagination) | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/books/stats` 🔒 (statistik dashboard) | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/books/export` 🔒 (CSV) | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/books/import` 🔒 (CSV) | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `PATCH /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `DELETE /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
+
+Kolom S berlaku sampai PR #50. Tambahan PRD v1.10 (tanggal baca, filter tahun, jumlah per tahun, kolom tanggal CSV) sudah [W], [C], dan [T], tetapi baru ditinjau sendiri.
 
 ### Branch dan Pull Request
 
@@ -93,6 +97,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 32 | `feature/csv-and-themes` | `4ac809d` | #48 | `7b7cc68` | ✅ Merged 2026-12-23; membawa ekspor dan impor CSV (PR #46) serta mode gelap (PR #47) ke `main` |
 | 33 | `docs/record-pr-48` | `223e3b0` | #49 | `6d01f7b` | ✅ Merged 2026-12-23 (dokumen saja) |
 | 34 | `fix/login-open-redirect` | `e617741` | #50 | `236412e` | ✅ Merged 2026-12-23; menutup open redirect di halaman Masuk |
+| 35 | `feature/reading-dates-and-print` | lihat branch | — | — | ⏳ PR belum dibuat; tanggal baca dan cetak laporan (PRD v1.10) |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1835,6 +1840,108 @@ Satu akun uji tanpa buku (`redirect.1798038422@example.com`) dibuat di database 
 
 ---
 
+## 2026-12-24 — Fitur: Tanggal Baca dan Cetak Laporan Buku (PRD v1.10)
+
+**Pelaksana:** Panji
+**Branch:** `feature/reading-dates-and-print` (dari `main` `236412e`)
+**PR:** belum dibuat; base `main`
+**Commit:**
+- `e9a380b` `feat(backend): record when a book was started and finished`
+- `02e4b01` `feat(backend): filter, sort, and count books by finish date`
+- `4bbea3f` `feat(backend): include reading dates in CSV export and import`
+- `2c314c4` `feat(frontend): show, fill in, and edit reading dates`
+- `21b9e9f` `feat(frontend): filter by finish year and show books finished this year`
+- `6ea4a78` `feat(frontend): print the book list as an invoice-style report`
+- `81aa32c` `test(api): cover reading dates in Bruno`
+- `caa4ba2` `docs: record the merge of PR #50`
+- commit dokumen ini
+
+Team Lead memilih fitur no. 1 (tanggal baca) dari daftar usulan dan meminta daftar buku bisa dicetak "layaknya invoice". Setelah melihat contohnya, Team Lead memilih versi **tanpa harga**: aplikasi tidak menyimpan harga, dan total di laporan adalah jumlah buku.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| Tanggal disimpan sebagai `DATE` dan dikirim sebagai `YYYY-MM-DD`, tanpa jam | "Selesai 20 Desember" harus tetap 20 Desember di zona waktu mana pun. Dengan waktu UTC, buku yang selesai dibaca pukul 06.00 WIB tercatat sehari lebih awal |
+| Frontend yang mengirim tanggal hari ini, menurut jam pengguna. Server hanya menolak tanggal yang belum terjadi di mana pun (UTC+14) | Server tidak tahu zona waktu pengguna |
+| Aturan status dan tanggal ada di satu berkas (`reading-progress.ts`), dipakai `POST`, `PATCH`, dan impor CSV | Satu sumber aturan, dengan pesan yang sama di semua jalur |
+| `PATCH` memeriksa hasil akhirnya, lalu menulis status dan kedua tanggal bersamaan | Dua perubahan yang datang bersamaan tidak bisa meninggalkan kombinasi yang melanggar aturan |
+| Mengembalikan status menghapus tanggal yang tidak lagi berlaku, setelah konfirmasi yang menyebut tanggalnya | Buku yang sedang dibaca tidak mungkin punya tanggal selesai, tetapi data tidak boleh hilang tanpa sepengetahuan pengguna |
+| Buku baru dan buku impor tidak diisi tanggal otomatis | Buku itu bisa saja sudah lama selesai dibaca, dan "Selesai tahun ini" akan salah |
+| Jumlah per tahun dihitung dari satu query `groupBy` yang sama dengan jumlah per status dan kategori | Tidak ada query tambahan, dan semua angka berasal dari saat yang sama |
+| Tanggal bergaris miring di CSV hanya diterima bila artinya pasti; urutan hari-bulan dipelajari dari tanggal lain di file yang sama | Excel mengubah format tanggal saat menyimpan ulang CSV. `03/04/2026` bisa berarti 3 April atau 4 Maret, dan tebakan yang salah tidak akan terlihat |
+| Laporan adalah halaman biasa (`/books/print`) yang dicetak lewat dialog browser, bukan PDF buatan server | Tanpa dependensi baru; printer dan "Simpan sebagai PDF" memakai jalan yang sama |
+| Yang dicetak adalah daftar yang sedang ditampilkan, termasuk semua halamannya | Alamat laporan memakai parameter yang sama dengan Daftar Buku |
+| Laporan memakai token warna `paper-*`, dan tema gelap hanya berlaku di `@media screen` | Kertas selalu putih |
+| Nomor halaman memakai kotak margin CSS `@page` | Menggantikan alamat web dan jam yang biasanya ditambahkan browser. Browser yang belum mendukungnya tetap mencetak, tanpa nomor halaman |
+
+Tidak ada dependensi baru.
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu di setiap tahap:
+
+| Tahap | Gagal sebelum kode ditulis |
+|---|---|
+| Aturan tanggal dan penyimpanan (backend) | 2 file unit test gagal dimuat (modul belum ada), 1 unit test service, dan semua 15 tes e2e baru |
+| Filter tahun, urutan, jumlah per tahun (backend) | 11 unit test dan semua 8 tes e2e baru |
+| Tanggal di CSV (backend) | 1 file unit test gagal dimuat, 6 unit test, dan 4 tes e2e CSV yang disesuaikan |
+| Tanggal di form, daftar, dan detail (frontend) | 20 unit test dan 2 file yang gagal dimuat |
+| Filter tahun dan urutan (frontend) | 20 unit test |
+| Isi laporan dan pengambilan semua halaman (frontend) | 4 unit test dan 1 file yang gagal dimuat |
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit | ✅ 183/183 (67 baru) |
+| Backend e2e | ✅ 100/100 (23 baru) |
+| 15 tes e2e tanggal baca dengan server di zona waktu Los Angeles (UTC−8), UTC, dan Kiritimati (UTC+14) | ✅ 15/15 di ketiganya |
+| Backend lint, typecheck, format, build | ✅ |
+| Frontend unit | ✅ 177/177 (55 baru) |
+| Frontend lint, typecheck, build | ✅ |
+| Bruno lengkap | ✅ 130 request, 216/216 tes (folder baru `09 Reading Dates`: 17 request, 33 tes). Sebelum koleksi diperbarui, tepat enam tes lama gagal, semuanya karena bentuk data yang memang berubah |
+| Migration di database yang sudah berisi buku | ✅ Sebelum `npm run db:migrate`, `GET /books` menjawab 500; sesudahnya 200, dan buku lama utuh dengan kedua tanggal `null` |
+
+Hasil cetak diperiksa sebagai PDF dari Microsoft Edge, di tema terang dan gelap:
+
+| Isi | Hasil |
+|---|---|
+| 5 buku dan 11 buku | 1 halaman A4 |
+| 230 buku | 13 halaman (12 berisi buku, yang terakhir hanya jumlahnya); nomor 1–230 masing-masing sekali dan berurutan; judul kolom berulang di setiap halaman yang berisi buku; tidak ada baris yang terpotong; judul panjang turun ke baris berikutnya; "Halaman x dari y" di kanan bawah |
+| Tema gelap | Kertas tetap putih, hasilnya sama |
+
+Uji browser (build produksi frontend, layar lebar dan ponsel, tema terang dan gelap):
+
+| Alur | Hasil |
+|---|---|
+| Menandai "Selesai dibaca" dari Daftar Buku | Tanggal hari ini muncul di bawah status |
+| Mengembalikan ke "Ingin dibaca" | Konfirmasi menyebut kedua tanggal; "Batal" tidak mengubah apa pun, "OK" menghapusnya |
+| Form detail | Tanggal yang diketik tidak ditimpa saat status diganti bolak-balik; tanggal terbalik atau belum lengkap ditolak dengan pesan |
+| Tambah buku berstatus "Selesai dibaca" | Tanggal tetap kosong sampai diisi sendiri |
+| Dashboard → "Selesai tahun ini" | Membuka daftar buku tahun ini; jumlahnya sama |
+| Cetak daftar yang difilter dan dicari | Laporan memuat keterangan filternya; dialog cetak terbuka sekali per klik; daftar kosong menonaktifkan tombol |
+| Pencarian sepanjang 199 karakter | ❌ Nama pemilik terjepit → ✅ diperbaiki dengan dua kolom sama lebar (sudah termasuk di `6ea4a78`) |
+| Sesi berakhir di halaman laporan | Setelah masuk lagi, pengguna kembali ke laporan yang sama |
+| Ekspor 230 buku, lalu impor ke akun kosong | Semua data identik; impor ulang melewati semuanya; tanggal ala Excel (`1/17/2026`) terbaca benar; tanggal bermakna ganda ditolak beserta nomor barisnya |
+
+Semua uji memakai database PostgreSQL sementara yang terpisah; database lokal tidak disentuh.
+
+### Batasan
+
+- Hasil cetak baru diperiksa di Microsoft Edge. Firefox dan Safari belum diuji.
+- Pada laporan yang panjang, jumlah buku bisa tercetak sendirian di halaman terakhir. Memaksanya menempel ke tabel membuat Edge memotong blok jumlah itu di antara dua halaman.
+- Laporan mengambil daftar 100 buku per permintaan. Bila koleksi berubah di tab lain tepat saat laporan dimuat, satu buku bisa tercetak dua kali atau terlewat; muat ulang halaman memperbaikinya.
+- Kode ditinjau sendiri oleh pelaksana, termasuk bahwa setiap query buku dibatasi `userId` dari token. Belum ada peninjau kedua atau `/security-review` khusus untuk branch ini.
+
+### Memperbarui versi yang sudah terpasang
+
+Di `backend`: hentikan server, `npm install` (sekaligus membuat ulang Prisma Client), `npm run db:migrate`, lalu jalankan lagi. Data yang ada tidak hilang.
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.10 (FR-11, FR-14, FR-15, §4.6 FR-19 dan FR-20, §6.2, §7, §8.2, §9–§12); `API-CONTRACT.md` (§1.2 format tanggal, §4.1–§4.4, §4.6, §4.8–§4.11, jumlah tes, riwayat); `README.md` (juga jumlah unit test frontend, yang masih tertulis 112); `backend/README.md` (cara memperbarui versi terpasang, endpoint, jumlah tes, struktur); `frontend/README.md` (bagian Tanggal baca dan Cetak laporan, halaman, struktur, aturan, pengujian); `JOBDESK-PANJI.md` v1.14; dokumen ini.
+
+---
+
 ## Pekerjaan Tersisa
 
 Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/LIBRARY_PERSONAL/issues); tabel ini merangkumnya.
@@ -1854,6 +1961,8 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #47 (mode gelap, bertumpuk di atas PR #46)~~ | — | Panji (Team Lead) | ⚠️ Merged 2026-12-20 ke `feature/book-csv`, bukan ke `main`; dibawa ke `main` lewat PR #48 |
 | ~~Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`7b7cc68`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` lewat PR #49 |
 | ~~Review dan merge PR #50 (perbaikan open redirect di halaman Masuk)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`236412e`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
+| Buat PR, review, dan merge `feature/reading-dates-and-print` (tanggal baca dan cetak laporan, PRD v1.10) | — | Panji (Team Lead) | ⏳ PR belum dibuat |
+| Opsional: uji hasil cetak laporan di Firefox dan Safari | — | Panji (Team Lead) | ⏳ Baru diuji di Microsoft Edge |
 | Opsional: pelindung formula CSV untuk judul atau penulis yang memuat `;`, mis. `x;=1+1;y` (security review 2026-12-23) | — | Panji (Team Lead) | ⏳ Dampak kecil, hanya di Excel yang memakai `;` sebagai pemisah |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
 | Persiapan demo | #13 | Tim | ⏳ |
