@@ -2,6 +2,8 @@ export type BookStatus = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 
 export type BookSort = 'newest' | 'title' | 'author';
 
+export type IsoDate = string;
+
 export type IsoDateTime = string;
 
 export interface User {
@@ -27,6 +29,8 @@ export interface Book {
   title: string;
   author: string;
   status: BookStatus;
+  startedOn: IsoDate | null;
+  finishedOn: IsoDate | null;
   categoryId: string | null;
   category: Category | null;
   createdAt: IsoDateTime;

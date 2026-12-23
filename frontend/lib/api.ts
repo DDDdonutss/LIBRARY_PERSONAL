@@ -11,6 +11,7 @@ import type {
   Category,
   DeleteBookResponse,
   ImportResult,
+  IsoDate,
   User,
 } from './types';
 import { withQuery } from './url';
@@ -192,6 +193,8 @@ export interface BookInput {
   title: string;
   author: string;
   status: BookStatus;
+  startedOn: IsoDate | null;
+  finishedOn: IsoDate | null;
   categoryId: string | null;
 }
 

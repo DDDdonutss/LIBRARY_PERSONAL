@@ -10,6 +10,7 @@ import { ErrorAlert } from '@/components/ErrorAlert';
 import { Pagination } from '@/components/Pagination';
 import { SuccessAlert } from '@/components/SuccessAlert';
 import { errorMessages, getBooks, updateBook } from '@/lib/api';
+import { statusChange } from '@/lib/bookInput';
 import {
   bookListHref,
   FIRST_PAGE,
@@ -18,7 +19,9 @@ import {
   withoutFilters,
   type BookListQuery,
 } from '@/lib/bookListQuery';
+import { localToday } from '@/lib/date';
 import { rememberBookListHref } from '@/lib/navigation';
+import { dateLossWarning } from '@/lib/readingDates';
 import type { Book, BookList, BookStatus } from '@/lib/types';
 import { primaryButtonClass } from '@/lib/ui';
 import { useBookCsv } from '@/lib/useBookCsv';
@@ -86,10 +89,13 @@ function BookListView() {
 
   async function changeStatus(book: Book, status: BookStatus) {
     if (status === book.status) return;
+    const warning = dateLossWarning(book, status);
+    if (warning && !window.confirm(warning)) return;
+
     setSavingIds((ids) => new Set(ids).add(book.id));
     setStatusErrors([]);
     try {
-      const updated = await updateBook(book.id, { status });
+      const updated = await updateBook(book.id, statusChange(book, status, localToday()));
       setListState((current) =>
         current?.list ? { ...current, list: replaceBook(current.list, updated) } : current,
       );

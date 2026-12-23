@@ -13,9 +13,10 @@ import {
   toBookInput,
   type BookFormValues,
 } from '@/lib/bookInput';
-import { formatDateTime } from '@/lib/format';
-import { STATUS_LABELS } from '@/lib/labels';
+import { formatDate, formatDateTime } from '@/lib/format';
+import { DATE_LABELS, STATUS_LABELS } from '@/lib/labels';
 import { useRememberedBookListHref } from '@/lib/navigation';
+import { DATE_FIELDS_BY_STATUS, dateLossWarning } from '@/lib/readingDates';
 import type { Book } from '@/lib/types';
 import { cardClass, dangerButtonClass } from '@/lib/ui';
 import { useCategories } from '@/lib/useCategories';
@@ -93,6 +94,9 @@ export default function BookDetailPage() {
       return;
     }
 
+    const warning = dateLossWarning(book, values.status);
+    if (warning && !window.confirm(warning)) return;
+
     const updated = await updateBook(book.id, changes);
     setDetail({ id, book: updated });
     setNotice('Perubahan disimpan');
@@ -119,6 +123,10 @@ export default function BookDetailPage() {
     { label: 'Judul', value: book.title },
     { label: 'Penulis', value: book.author },
     { label: 'Status', value: STATUS_LABELS[book.status] },
+    ...DATE_FIELDS_BY_STATUS[book.status].map((field) => {
+      const date = book[field];
+      return { label: DATE_LABELS[field], value: date ? formatDate(date) : 'Belum diisi' };
+    }),
     { label: 'Kategori', value: book.category?.name ?? 'Tanpa kategori' },
     { label: 'Ditambahkan', value: formatDateTime(book.createdAt) },
     { label: 'Terakhir diubah', value: formatDateTime(book.updatedAt) },
@@ -152,6 +160,7 @@ export default function BookDetailPage() {
             initialValues={toBookFormValues(book)}
             categories={categories}
             submitLabel="Simpan perubahan"
+            fillsDatesOnStatusChange
             onSubmit={handleSave}
           />
         </div>

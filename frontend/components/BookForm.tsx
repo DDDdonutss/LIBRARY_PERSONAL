@@ -3,8 +3,15 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorAlert } from './ErrorAlert';
 import { errorMessages } from '@/lib/api';
-import { NO_CATEGORY, type BookFormValues } from '@/lib/bookInput';
-import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
+import { NO_CATEGORY, toBookInput, withEdits, type BookFormValues } from '@/lib/bookInput';
+import { localToday } from '@/lib/date';
+import { BOOK_STATUSES, DATE_LABELS, STATUS_LABELS } from '@/lib/labels';
+import {
+  DATE_FIELDS_BY_STATUS,
+  EARLIEST_READING_DATE,
+  READING_DATE_FIELDS,
+  type ReadingDateField,
+} from '@/lib/readingDates';
 import type { BookStatus, Category } from '@/lib/types';
 import { inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { validateBook } from '@/lib/validation';
@@ -13,23 +20,43 @@ interface BookFormProps {
   initialValues: BookFormValues;
   categories: Category[] | null;
   submitLabel: string;
+  fillsDatesOnStatusChange?: boolean;
   onSubmit: (values: BookFormValues) => Promise<void>;
 }
 
-export function BookForm({ initialValues, categories, submitLabel, onSubmit }: BookFormProps) {
-  const [values, setValues] = useState(initialValues);
+export function BookForm({
+  initialValues,
+  categories,
+  submitLabel,
+  fillsDatesOnStatusChange = false,
+  onSubmit,
+}: BookFormProps) {
+  const [edits, setEdits] = useState<Partial<BookFormValues>>({});
+  const [today, setToday] = useState(localToday);
   const [errors, setErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
+  const values = fillsDatesOnStatusChange
+    ? withEdits(initialValues, edits, today)
+    : { ...initialValues, ...edits };
+
   function update<K extends keyof BookFormValues>(field: K, value: BookFormValues[K]) {
-    setValues((current) => ({ ...current, [field]: value }));
+    setEdits((current) => ({ ...current, [field]: value }));
+  }
+
+  function changeStatus(status: BookStatus) {
+    setToday(localToday());
+    update('status', status);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
 
-    const problems = validateBook(values);
+    const problems = [
+      ...incompleteDateErrors(event.currentTarget),
+      ...validateBook(toBookInput(values), localToday()),
+    ];
     if (problems.length > 0) {
       setErrors(problems);
       return;
@@ -85,7 +112,7 @@ export function BookForm({ initialValues, categories, submitLabel, onSubmit }: B
         <select
           id="book-status"
           value={values.status}
-          onChange={(event) => update('status', event.target.value as BookStatus)}
+          onChange={(event) => changeStatus(event.target.value as BookStatus)}
           className={inputClass}
         >
           {BOOK_STATUSES.map((status) => (
@@ -95,6 +122,24 @@ export function BookForm({ initialValues, categories, submitLabel, onSubmit }: B
           ))}
         </select>
       </div>
+
+      {DATE_FIELDS_BY_STATUS[values.status].map((field) => (
+        <div key={field}>
+          <label htmlFor={`book-${field}`} className={labelClass}>
+            {DATE_LABELS[field]} (opsional)
+          </label>
+          <input
+            id={`book-${field}`}
+            name={field}
+            type="date"
+            value={values[field]}
+            min={EARLIEST_READING_DATE}
+            max={today}
+            onChange={(event) => update(field, event.target.value)}
+            className={inputClass}
+          />
+        </div>
+      ))}
 
       <div>
         <label htmlFor="book-category" className={labelClass}>
@@ -122,5 +167,15 @@ export function BookForm({ initialValues, categories, submitLabel, onSubmit }: B
         {submitting ? 'Menyimpan…' : submitLabel}
       </button>
     </form>
+  );
+}
+
+function incompleteDateErrors(form: HTMLFormElement): string[] {
+  const isIncomplete = (field: ReadingDateField) => {
+    const input = form.elements.namedItem(field);
+    return input instanceof HTMLInputElement && input.validity.badInput;
+  };
+  return READING_DATE_FIELDS.filter(isIncomplete).map(
+    (field) => `${DATE_LABELS[field]} belum lengkap.`,
   );
 }
