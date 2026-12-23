@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
 # Personal Library Management
 
-**Version:** 1.10  
-**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; v1.10 menambahkan tanggal baca dan laporan cetak; keempatnya atas permintaan Team Lead)  
+**Version:** 1.11  
+**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; v1.10 menambahkan tanggal baca dan laporan cetak; v1.11 menambahkan pengelolaan akun; kelimanya atas permintaan Team Lead)  
 **Project Type:** Full-Stack Web Application  
 **Architecture:** Monorepo  
 **Team Size:** 2 Developers
@@ -148,6 +148,22 @@ Ketentuan laporan cetak:
 - Kertas A4 dengan latar putih, juga saat aplikasi memakai tema gelap. Pencetakan memakai dialog cetak browser; tidak ada PDF yang dibuat di server.
 - Fitur cetak hanya di frontend; tidak ada endpoint khusus.
 
+### 4.7 Kelola Akun (ditambahkan v1.11)
+
+| ID | Requirement | Description |
+|---|---|---|
+| FR-21 | Edit Profile | Pengguna dapat mengganti namanya |
+| FR-22 | Change Password | Pengguna dapat mengganti password dengan memasukkan password saat ini |
+| FR-23 | Delete Account | Pengguna dapat menghapus akunnya beserta seluruh bukunya |
+
+Ketentuan:
+- Ketiganya ada di satu halaman, "Akun", yang dibuka dari menu.
+- Password baru mengikuti aturan yang sama dengan registrasi, diketik dua kali, dan harus berbeda dari password saat ini.
+- Setelah password diganti, semua sesi berakhir di semua perangkat, termasuk yang sedang dipakai. Pengguna masuk lagi dengan password baru.
+- Menghapus akun membutuhkan password dan satu konfirmasi, lalu langsung permanen: tidak ada masa tunggu dan tidak bisa dibatalkan. Tombol "Ekspor CSV" ada di bagian yang sama agar koleksi bisa disimpan lebih dulu.
+- Setelah akun dihapus, email yang sama boleh didaftarkan lagi sebagai akun baru tanpa buku.
+- Email tidak bisa diganti dan "lupa password" belum tersedia, karena keduanya membutuhkan layanan email (§10).
+
 ## 5. Book Status
 
 | Enum | Description |
@@ -168,6 +184,7 @@ Buku baru yang dibuat tanpa status otomatis berstatus `WANT_TO_READ`.
 | name | String | Nama pengguna |
 | email | String | Email unik |
 | passwordHash | String | Password yang sudah di-hash |
+| tokenVersion | Integer | Naik satu setiap password diganti, sehingga token lama tidak berlaku lagi (v1.11) |
 | createdAt | DateTime | Waktu pembuatan |
 | updatedAt | DateTime | Waktu perubahan |
 
@@ -199,7 +216,7 @@ Buku baru yang dibuat tanpa status otomatis berstatus `WANT_TO_READ`.
 
 - Bila user dihapus, seluruh bukunya ikut terhapus (`onDelete: Cascade`).
 - Bila kategori dihapus, buku yang memakainya tetap ada dengan `categoryId = null` (`onDelete: SetNull`).
-- Aplikasi saat ini tidak menyediakan fitur hapus user maupun hapus kategori; aturan ini menjaga integritas data di level database.
+- Aturan pertama dipakai fitur hapus akun (§4.7). Fitur hapus kategori tidak ada; aturan kedua menjaga integritas data di level database.
 
 ## 7. Business Rules
 
@@ -214,20 +231,22 @@ Buku baru yang dibuat tanpa status otomatis berstatus `WANT_TO_READ`.
 9. Status buku hanya boleh menggunakan enum yang ditentukan.
 10. Setiap perubahan data harus tersimpan di PostgreSQL.
 11. Tanggal mulai hanya untuk buku yang sedang atau selesai dibaca; tanggal selesai hanya untuk buku yang selesai dibaca dan tidak boleh sebelum tanggal mulai (v1.10).
+12. Mengganti password dan menghapus akun wajib menyertakan password saat ini. Mengganti password mengakhiri semua sesi yang ada (v1.11).
 
 ### Logout Rule
 Logout menggunakan pendekatan stateless:
 - Frontend menghapus token.
 - Backend tidak menggunakan token blacklist.
 - Backend tidak menggunakan refresh token.
-- Token yang sudah diterbitkan tetap berlaku sampai kedaluwarsa atau ditolak berdasarkan kebijakan autentikasi backend.
+- Token yang sudah diterbitkan tetap berlaku sampai kedaluwarsa, password diganti, atau akunnya dihapus.
 
 ## 8. Non-Functional Requirements
 
 ### 8.1 Security
 - Password menggunakan hashing.
 - Endpoint privat dilindungi JWT Guard.
-- Login dan register dibatasi jumlah percobaannya per IP (rate limiting; default 5 per menit) untuk menghambat tebak password.
+- Login, register, ganti password, dan hapus akun dibatasi jumlah percobaannya per IP (rate limiting; default 5 per menit, dihitung terpisah) untuk menghambat tebak password.
+- Mengganti password membuat semua token lama tidak berlaku, sehingga orang lain yang masih masuk di perangkat lain ikut keluar (v1.11).
 - Data buku diisolasi berdasarkan pengguna.
 - File ekspor CSV memberi awalan `'` pada judul atau penulis yang diawali `=`, `+`, `-`, atau `@`, agar spreadsheet tidak menjalankannya sebagai formula (v1.8).
 - Environment variables digunakan untuk konfigurasi rahasia.
@@ -247,6 +266,8 @@ Rincian yang ditetapkan saat implementasi:
 | Aturan | Nilai |
 |---|---|
 | Password maksimal | 72 karakter **dan** 72 byte UTF-8 (batas bcrypt) |
+| Ganti password | Password saat ini wajib dan harus benar; password baru mengikuti batas yang sama dengan registrasi dan harus berbeda dari password saat ini |
+| Hapus akun | Password saat ini wajib dan harus benar |
 | Email maksimal | 255 karakter; spasi di awal/akhir dihapus sebelum validasi; disimpan dan dicocokkan dalam huruf kecil |
 | Nama, judul, penulis | Spasi di awal/akhir dihapus sebelum validasi; tidak boleh kosong setelahnya (nama berisi spasi saja ditolak 400) |
 | Pagination | `page` 1 – 90071992547409 (default 1); `limit` 1–100 (default 10) |
@@ -272,6 +293,9 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 - `POST /auth/register`
 - `POST /auth/login`
 - `GET /auth/me`
+- `PATCH /auth/me`
+- `POST /auth/change-password`
+- `POST /auth/delete-account`
 
 ### Books
 - `POST /books`
@@ -307,6 +331,7 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 - Realtime dan WebSocket.
 - Rekomendasi buku.
 - Refresh token.
+- Lupa password dan ganti email, karena keduanya membutuhkan layanan email.
 - CRUD kategori oleh pengguna.
 - Multi-domain management.
 
@@ -325,7 +350,8 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 9. Pengguna dapat memperbarui status membaca; tanggal mulai dan selesai terisi otomatis dan bisa dikoreksi.
 10. Pengguna dapat mengekspor koleksi ke file CSV dan mengimpor buku dari file CSV.
 11. Pengguna dapat mencetak daftar buku sebagai laporan atau menyimpannya sebagai PDF.
-12. Pengguna logout dan frontend menghapus token.
+12. Pengguna dapat mengganti nama dan password, atau menghapus akunnya, di halaman Akun.
+13. Pengguna logout dan frontend menghapus token.
 
 ## 12. Definition of Done
 
@@ -346,6 +372,7 @@ Status per 2026-12-24 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 - [x] Tema terang, gelap, dan ikuti perangkat berjalan. *(v1.9)*
 - [x] Tanggal mulai dan selesai baca tersimpan, bisa dikoreksi, dan dihitung per tahun. *(v1.10)*
 - [x] Daftar buku bisa dicetak sebagai laporan A4 atau disimpan sebagai PDF. *(v1.10)*
+- [x] Nama dan password bisa diganti, dan akun bisa dihapus beserta bukunya. *(v1.11)*
 - [x] Statistik koleksi tersedia (`GET /books/stats`) dan ditampilkan di halaman `/dashboard`.
 - [x] Logout menghapus token.
 - [x] Data tersimpan di PostgreSQL.
@@ -390,3 +417,4 @@ Pembagian lebih rinci terdapat dalam `JOBDESK-PANJI.md` dan dokumen jobdesk fron
 | 1.8 | 2026-12-19 | Fitur baru atas permintaan Team Lead: FR-16 ekspor koleksi ke CSV dan FR-17 impor buku dari CSV (duplikat dilewati); §8.1 perlindungan formula pada file ekspor; §8.2 aturan ekspor dan impor; §9 endpoint `GET /books/export` dan `POST /books/import`; §11 langkah alur; §12 item DoD |
 | 1.9 | 2026-12-19 | Fitur baru atas permintaan Team Lead: §4.5 FR-18 pilihan tema terang, gelap, atau mengikuti perangkat (frontend saja, tanpa perubahan API); §12 item DoD |
 | 1.10 | 2026-12-24 | Fitur baru atas permintaan Team Lead: §4.6 FR-19 tanggal mulai dan selesai baca, dan FR-20 laporan cetak bergaya invoice tanpa harga; FR-11 filter tahun selesai, FR-14 jumlah selesai tahun ini, FR-15 urutan terakhir selesai; §6.2 dua kolom baru; §7 butir 11; §8.2 aturan tanggal, filter tahun, dan CSV; §9 query parameter `finishedYear`; §10 batas riwayat membaca; §11 langkah alur; §12 dua item DoD |
+| 1.11 | 2026-12-24 | Fitur baru atas permintaan Team Lead: §4.7 FR-21 ganti nama, FR-22 ganti password, dan FR-23 hapus akun beserta bukunya; §6.1 `tokenVersion`; §6.4 hapus user; §7 butir 12 dan Logout Rule; §8.1 rate limiting untuk ganti password dan hapus akun, dan token lama tidak berlaku setelah password diganti; §8.2 aturan ganti password dan hapus akun; §9 tiga endpoint; §10 lupa password dan ganti email; §11 langkah alur; §12 item DoD |

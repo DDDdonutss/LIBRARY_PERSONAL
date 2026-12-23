@@ -33,12 +33,12 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 1 — Repository Preparation | ✅ Completed (`API-CONTRACT.md`, `.env.example`, remote GitHub). `frontend/` tanggung jawab Frontend Developer |
 | 2 — Backend Setup | ✅ Completed |
 | 3 — Database Design | ✅ Completed (schema, migration, seed kategori) |
-| 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`) |
+| 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`, ganti nama, ganti password, hapus akun) |
 | 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard, ekspor dan impor CSV, tanggal baca) |
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
-| 7 — API Testing | ✅ Completed (Bruno 130 request / 216 tes; e2e 100 tes; unit backend 185 tes; unit frontend 179 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
+| 7 — API Testing | ✅ Completed (Bruno 150 request / 245 tes; e2e 121 tes; unit backend 199 tes; unit frontend 205 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#50 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) selesai 2026-12-24 di `feature/reading-dates-and-print`, belum di-merge; demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#50 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) selesai 2026-12-24 dan digabung di `feature/reading-dates-and-account`, belum di-merge; demo belum) |
 
 ### Endpoint
 
@@ -47,6 +47,9 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | `POST /api/v1/auth/register` | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/auth/login` | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/auth/me` 🔒 | ✅ | ✅ | ✅ | ✅ |
+| `PATCH /api/v1/auth/me` 🔒 | ✅ | ✅ | ✅ | ⚠️ |
+| `POST /api/v1/auth/change-password` 🔒 | ✅ | ✅ | ✅ | ⚠️ |
+| `POST /api/v1/auth/delete-account` 🔒 | ✅ | ✅ | ✅ | ⚠️ |
 | `GET /api/v1/categories` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/books` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/books` 🔒 (search, filter, urutan, pagination) | ✅ | ✅ | ✅ | ✅ |
@@ -57,7 +60,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | `PATCH /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `DELETE /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 
-Kolom S berlaku sampai PR #50. Tambahan PRD v1.10 (tanggal baca, filter tahun, jumlah per tahun, kolom tanggal CSV) sudah [W], [C], dan [T], tetapi baru ditinjau sendiri.
+Kolom S berlaku sampai PR #50; ⚠️ berarti baru ditinjau sendiri oleh pelaksana. Hal yang sama berlaku untuk tambahan PRD v1.10 (tanggal baca, filter tahun, jumlah per tahun, kolom tanggal CSV) dan v1.11 (penolakan token lama setelah password diganti) di endpoint lain: sudah [W], [C], dan [T], belum ditinjau orang kedua.
 
 ### Branch dan Pull Request
 
@@ -97,7 +100,9 @@ Kolom S berlaku sampai PR #50. Tambahan PRD v1.10 (tanggal baca, filter tahun, j
 | 32 | `feature/csv-and-themes` | `4ac809d` | #48 | `7b7cc68` | ✅ Merged 2026-12-23; membawa ekspor dan impor CSV (PR #46) serta mode gelap (PR #47) ke `main` |
 | 33 | `docs/record-pr-48` | `223e3b0` | #49 | `6d01f7b` | ✅ Merged 2026-12-23 (dokumen saja) |
 | 34 | `fix/login-open-redirect` | `e617741` | #50 | `236412e` | ✅ Merged 2026-12-23; menutup open redirect di halaman Masuk |
-| 35 | `feature/reading-dates-and-print` | lihat branch | — | — | ⏳ PR belum dibuat; tanggal baca dan cetak laporan (PRD v1.10) |
+| 35 | `feature/reading-dates-and-print` | `24cad0c` | — | — | ⏳ Digabung ke branch 37; tanggal baca dan cetak laporan (PRD v1.10) |
+| 36 | `feature/account-management` | `b8909ea` | — | — | ⏳ Digabung ke branch 37; kelola akun (PRD v1.11) |
+| 37 | `feature/reading-dates-and-account` | lihat branch | — | — | ⏳ PR belum dibuat; satu PR untuk branch 35 dan 36 |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1844,7 +1849,7 @@ Satu akun uji tanpa buku (`redirect.1798038422@example.com`) dibuat di database 
 
 **Pelaksana:** Panji
 **Branch:** `feature/reading-dates-and-print` (dari `main` `236412e`)
-**PR:** belum dibuat; base `main`
+**PR:** belum dibuat; masuk `main` bersama kelola akun lewat satu PR (lihat entri "Penggabungan Tanggal Baca dan Kelola Akun dalam Satu PR")
 **Commit:**
 - `e9a380b` `feat(backend): record when a book was started and finished`
 - `02e4b01` `feat(backend): filter, sort, and count books by finish date`
@@ -1856,7 +1861,7 @@ Satu akun uji tanpa buku (`redirect.1798038422@example.com`) dibuat di database 
 - `caa4ba2` `docs: record the merge of PR #50`
 - `4a3c2a5` `docs: record reading dates and the printable report (PRD v1.10)`
 - `a5aafac` `test: cover clearing dates, the 1900 limit, and undated finished books`
-- commit dokumen ini
+- `24cad0c` `docs: record the mutation check of the reading date rules`
 
 Team Lead memilih fitur no. 1 (tanggal baca) dari daftar usulan dan meminta daftar buku bisa dicetak "layaknya invoice". Setelah melihat contohnya, Team Lead memilih versi **tanpa harga**: aplikasi tidak menyimpan harga, dan total di laporan adalah jumlah buku.
 
@@ -1945,6 +1950,131 @@ Di `backend`: hentikan server, `npm install` (sekaligus membuat ulang Prisma Cli
 
 ---
 
+## 2026-12-24 — Fitur: Kelola Akun (PRD v1.11)
+
+**Pelaksana:** Panji
+**Branch:** `feature/account-management` (dari `main` `236412e`)
+**PR:** belum dibuat; masuk `main` bersama tanggal baca lewat satu PR (lihat entri berikutnya)
+**Commit:**
+- `dafa301` `feat(backend): let users rename, change password, and delete their account`
+- `582ab95` `feat(frontend): add an account page for name, password, and deletion`
+- `fb68336` `test(api): cover account management in the Bruno collection`
+- `b8909ea` `test(backend): accept a new password of exactly 72 bytes`
+
+Team Lead memilih fitur no. 3 (kelola akun) dari daftar usulan dan meminta dikerjakan di branch sendiri.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| Ganti password mengakhiri semua sesi, termasuk yang sedang dipakai | Orang lain yang masih masuk di perangkat lain ikut keluar, dan aturannya sama untuk semua perangkat. Pengguna cukup masuk sekali lagi, yang sekaligus membuktikan password barunya benar |
+| Token memuat `tokenVersion`, dan nilainya di database naik setiap password diganti | JWT tidak bisa ditarik satu per satu. Satu angka cukup untuk menolak semua token lama, tanpa menyimpan daftar token dan tanpa query tambahan, karena user memang sudah dibaca di setiap request (issue #15) |
+| Token tanpa `tokenVersion`, dari versi sebelumnya, dianggap versi 0 | Pengguna yang sedang masuk saat pembaruan dipasang tidak ikut keluar |
+| Password saat ini yang salah dijawab 400, bukan 401 | Frontend memperlakukan 401 sebagai sesi yang berakhir; salah ketik tidak boleh mengeluarkan pengguna |
+| Ganti password dan hapus akun meminta password saat ini, dan dibatasi 5 kali per menit per IP | Token yang dicuri atau komputer yang ditinggal terbuka tidak cukup untuk mengambil alih atau menghapus akun, dan password tidak bisa ditebak berulang-ulang |
+| Hapus akun langsung permanen, dengan password, konfirmasi, dan tombol ekspor di bagian yang sama | Masa tunggu membutuhkan penghapusan terjadwal dan cara membatalkannya. File CSV sudah cukup sebagai cadangan |
+| `POST /auth/delete-account`, bukan `DELETE /auth/me` | Password dikirim di body, dan body pada `DELETE` tidak selalu diteruskan proxy atau library HTTP |
+| Buku dihapus oleh relasi `onDelete: Cascade` yang sudah ada | Akun dan bukunya terhapus bersama dalam satu perintah, atau tidak sama sekali |
+| Email tidak bisa diganti, dan "lupa password" tidak dibuat | Keduanya butuh layanan email untuk memastikan pemilik alamatnya |
+| Data pengguna dibagikan layout lewat `CurrentUserContext` | Nama baru langsung tampil di header tanpa memuat ulang |
+
+Tidak ada dependensi baru.
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu:
+
+| Tahap | Gagal sebelum kode ditulis |
+|---|---|
+| Backend | 7 unit test, 1 file unit test yang gagal dimuat (modul belum ada), dan semua 21 tes e2e baru |
+| Frontend | semua 26 unit test baru |
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit | ✅ 130/130 (14 baru) |
+| Backend e2e | ✅ 98/98 (21 baru) |
+| Backend lint, typecheck, format, build | ✅ |
+| Frontend unit | ✅ 148/148 (26 baru) |
+| Frontend lint, typecheck, build | ✅ |
+| Bruno lengkap | ✅ 133 request, 212/212 tes (folder baru `10 Account`: 20 request, 29 tes) |
+| Uji mutasi: 39 aturan akun, token, password, dan validasi form dirusak satu per satu | ✅ Semua tertangkap tes (33 unit, 6 e2e). Satu di antaranya, password baru tepat 72 byte, semula belum dijaga tes; tesnya ditambahkan (`b8909ea`) |
+
+Uji browser (build produksi frontend):
+
+| Alur | Hasil |
+|---|---|
+| Ganti nama | Nama di header berubah tanpa memuat ulang |
+| Password saat ini salah, atau ulangan password baru berbeda | Pesan yang sesuai; pengguna tetap masuk |
+| Ganti password | Dibawa ke halaman Masuk dengan pemberitahuan. Tab lain ikut keluar; perangkat lain keluar pada permintaan berikutnya dengan pesan "Sesi Anda telah berakhir" |
+| Hapus akun | "Batal" tidak menghapus apa pun; setelah dihapus, halaman Masuk menampilkan pemberitahuannya |
+| Pengalihan setelah ganti password dan hapus akun, dengan jeda server 0, 200, dan 800 ms | 10 dari 10 percobaan sampai di halaman Masuk dengan pemberitahuan yang benar |
+| Percobaan keenam dalam satu menit | "Terlalu banyak percobaan. Coba lagi dalam 60 detik." |
+| `/login?reason=` dengan nilai yang tidak dikenal | Tidak menampilkan apa pun |
+| Tema gelap dan layar 375 px | Terbaca, tanpa geser ke samping |
+
+### Batasan
+
+- Perangkat lain baru keluar saat mengirim permintaan berikutnya; server tidak memberi tahu browser yang sedang terbuka.
+- Pengguna yang lupa password belum bisa memulihkan akunnya sendiri.
+- Kode ditinjau sendiri oleh pelaksana. Belum ada peninjau kedua atau `/security-review` khusus untuk branch ini.
+
+---
+
+## 2026-12-24 — Penggabungan Tanggal Baca dan Kelola Akun dalam Satu PR
+
+**Pelaksana:** Panji
+**Branch:** `feature/reading-dates-and-account` (dari `main` `236412e`)
+**PR:** belum dibuat; base `main`
+**Commit:**
+- `c8e985d` `Merge branch 'feature/reading-dates-and-print' into feature/reading-dates-and-account`
+- `9576671` `Merge branch 'feature/account-management' into feature/reading-dates-and-account`
+- `0454753` `refactor(frontend): read the report owner from the signed-in layout`
+- `d09d5d0` `fix(frontend): wrap long names and book titles instead of widening the page`
+- commit dokumen ini
+
+Team Lead meminta beberapa fitur masuk lewat satu PR agar PR tidak menumpuk, sementara setiap fitur tetap dikerjakan di branch sendiri. Kedua branch digabung dengan merge commit, sehingga riwayat tetap menunjukkan commit mana milik fitur mana.
+
+### Yang berubah saat digabung
+
+| Perubahan | Alasan |
+|---|---|
+| Konflik di 4 file frontend (`app/(app)/layout.tsx`, `lib/api.ts`, `lib/api.test.ts`, `lib/validation.test.ts`) | Kedua fitur menambah baris di tempat yang sama. Tambahan dari kedua sisi dipertahankan |
+| Laporan cetak membaca pemilik koleksi dari layout (`0454753`) | Nama baru langsung tampil di laporan, dan halaman itu mengirim satu permintaan profil, bukan dua |
+| Nama dan judul yang panjang tanpa spasi dilipat (`d09d5d0`) | Ditemukan saat peninjauan akhir: di layar 375 px, nama 100 huruf menggeser semua halaman 983 px ke samping, dan judul 200 huruf menggeser halaman detail 2.492 px. Masalah ini sudah ada di `main`, tetapi fitur ganti nama membuatnya lebih mudah muncul. Sekarang 0 px di 375 px dan 1200 px |
+
+### Pengujian hasil gabungan
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit dan e2e | ✅ 199/199 dan 121/121 |
+| Frontend unit | ✅ 205/205 |
+| Lint, typecheck, format, dan build backend; lint, typecheck, dan build frontend | ✅ |
+| Bruno lengkap | ✅ 150 request, 245/245 tes |
+| Memperbarui database dari `main` yang sudah berisi data | ✅ Sebelum `npm run db:migrate`, login, daftar akun, `GET /auth/me`, dan `GET /books` menjawab 500. Sesudahnya pengguna lama bisa masuk, token lama berlaku sampai password diganti, dan buku lama utuh |
+| Database yang sudah punya migration kelola akun saja | ✅ Tetap menerima migration tanggal baca; `prisma migrate diff` tidak menemukan perbedaan |
+| Kedua fitur bersama di browser | ✅ Nama baru tampil di laporan cetak; CSV dari halaman Akun memuat kolom tanggal; akun yang bukunya bertanggal bisa dihapus; tema gelap dan layar 375 px tanpa geser ke samping |
+
+Semua uji memakai database PostgreSQL sementara yang terpisah; database lokal tidak disentuh.
+
+### Membatalkan satu fitur saja
+
+Tombol "Revert" di halaman PR membatalkan kedua fitur sekaligus. Untuk membatalkan satu fitur (sudah dicoba di salinan repository):
+
+- **Kelola akun:** `git revert 0454753`, lalu `git revert -m 1 9576671`. Tidak ada konflik. Yang pertama wajib, karena laporan cetak memakai kode dari kelola akun.
+- **Tanggal baca dan cetak laporan:** `git revert 0454753`, lalu `git revert -m 1 c8e985d`. Konflik di empat file yang sama dengan di atas harus diselesaikan sendiri.
+
+Dokumen perlu disesuaikan sendiri di kedua kasus.
+
+### Memperbarui versi yang sudah terpasang
+
+Di `backend`: hentikan server, `npm install` (sekaligus membuat ulang Prisma Client), `npm run db:migrate`, lalu jalankan lagi. Data yang ada tidak hilang, dan pengguna yang sedang masuk tidak ikut keluar.
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.11 (§4.7 FR-21 sampai FR-23, §6.1, §6.4, §7, §8.1, §8.2, §9–§12); `API-CONTRACT.md` (§1.3, §1.5, §2.3, §2.4, §2.5–§2.7 baru, jumlah tes, riwayat); `README.md`; `backend/README.md` (endpoint, rate limiting, keamanan, jumlah tes, akibat melewatkan migration); `frontend/README.md` (bagian Akun, halaman, struktur, aturan, pengujian); `JOBDESK-PANJI.md` v1.15; dokumen ini.
+
+---
+
 ## Pekerjaan Tersisa
 
 Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/LIBRARY_PERSONAL/issues); tabel ini merangkumnya.
@@ -1964,7 +2094,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #47 (mode gelap, bertumpuk di atas PR #46)~~ | — | Panji (Team Lead) | ⚠️ Merged 2026-12-20 ke `feature/book-csv`, bukan ke `main`; dibawa ke `main` lewat PR #48 |
 | ~~Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`7b7cc68`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` lewat PR #49 |
 | ~~Review dan merge PR #50 (perbaikan open redirect di halaman Masuk)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`236412e`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
-| Buat PR, review, dan merge `feature/reading-dates-and-print` (tanggal baca dan cetak laporan, PRD v1.10) | — | Panji (Team Lead) | ⏳ PR belum dibuat |
+| Buat PR, review, dan merge `feature/reading-dates-and-account` (tanggal baca, cetak laporan, dan kelola akun; PRD v1.10 dan v1.11) | — | Panji (Team Lead) | ⏳ PR belum dibuat |
 | Opsional: uji hasil cetak laporan di Firefox dan Safari | — | Panji (Team Lead) | ⏳ Baru diuji di Microsoft Edge |
 | Opsional: pelindung formula CSV untuk judul atau penulis yang memuat `;`, mis. `x;=1+1;y` (security review 2026-12-23) | — | Panji (Team Lead) | ⏳ Dampak kecil, hanya di Excel yang memakai `;` sebagai pemisah |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |

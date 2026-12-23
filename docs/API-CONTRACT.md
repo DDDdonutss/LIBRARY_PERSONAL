@@ -1,10 +1,10 @@
 # API Contract
 # Personal Library Management — Backend REST API
 
-**Status:** Lengkap untuk scope PRD v1.10 — diperbarui setiap kali endpoint berubah.
+**Status:** Lengkap untuk scope PRD v1.11 — diperbarui setiap kali endpoint berubah.
 **Pemilik:** Panji (Backend). Perubahan kontrak wajib diinformasikan ke Frontend Developer.
 
-Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 130 request / 216 tes) dan e2e test (`npm run test:e2e`, 100 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 185 tes) mencakup aturan tanggal baca (§4.2), logika `GET /books/stats`, pencarian, filter tahun, dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
+Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 150 request / 245 tes) dan e2e test (`npm run test:e2e`, 121 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 199 tes) mencakup ganti nama, ganti password, dan hapus akun (§2.5–§2.7), aturan tanggal baca (§4.2), logika `GET /books/stats`, pencarian, filter tahun, dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
 
 ---
 
@@ -40,7 +40,7 @@ Authorization: Bearer <accessToken>
 - Masa berlaku token default **1 hari** (`JWT_EXPIRES_IN`; angka tanpa satuan berarti detik). Tidak ada refresh token.
 - Token ditandatangani dengan algoritma **HS256**. Token yang ditandatangani dengan algoritma lain ditolak `401`, walaupun secret-nya sama.
 - **Logout** dilakukan di frontend dengan menghapus token yang disimpan. Tidak ada endpoint logout (PRD §7, Logout Rule).
-- Token hilang, rusak, palsu, kedaluwarsa, atau milik user yang sudah dihapus → `401` di **semua** endpoint 🔒 (setiap request memeriksa keberadaan user; GitHub issue #15). Belum ada fitur hapus user, sehingga kasus terakhir hanya terjadi bila user dihapus langsung di database.
+- Token hilang, rusak, palsu, kedaluwarsa, diterbitkan sebelum password terakhir diganti (§2.6), atau milik akun yang sudah dihapus (§2.7) → `401` di **semua** endpoint 🔒. Setiap request memeriksa user dan versi tokennya di database (GitHub issue #15).
 
 ### 1.4 CORS
 
@@ -68,14 +68,14 @@ Frontend sebaiknya menangani `message` sebagai string **atau** array.
 
 | Status | Kapan |
 |---|---|
-| `200 OK` | Berhasil (GET, login, PATCH, DELETE, impor CSV) |
+| `200 OK` | Berhasil (GET, login, PATCH, DELETE, impor CSV, ganti password, hapus akun) |
 | `201 Created` | Resource baru dibuat (register, tambah buku) |
-| `400 Bad Request` | Input tidak valid, field tidak dikenal, ID bukan UUID, data terkait tidak ada |
-| `401 Unauthorized` | Belum login / token tidak valid / kredensial salah |
+| `400 Bad Request` | Input tidak valid, field tidak dikenal, ID bukan UUID, data terkait tidak ada, password saat ini salah (§2.6, §2.7) |
+| `401 Unauthorized` | Belum login, token tidak berlaku (§1.3), atau email/password salah saat login |
 | `404 Not Found` | Resource tidak ada atau bukan milik user |
 | `409 Conflict` | Data bentrok (email sudah terdaftar) |
 | `413 Payload Too Large` | Body JSON lebih dari 2 MB (§1.2) |
-| `429 Too Many Requests` | Terlalu banyak percobaan login/register dalam satu menit (§2.4) |
+| `429 Too Many Requests` | Terlalu banyak percobaan login, register, ganti password, atau hapus akun dalam satu menit (§2.4) |
 | `500 Internal Server Error` | Kesalahan server yang tidak terduga |
 
 Error database yang dikenali tetapi tidak ditangani endpoint secara khusus **tidak** dikembalikan sebagai 500. Pesan khusus endpoint (mis. `"Email sudah terdaftar"`, `"Buku tidak ditemukan"`) tetap didahulukan; sisanya memakai pesan umum:
@@ -196,11 +196,11 @@ Mengembalikan data user yang sedang login. Cocok dipanggil saat aplikasi dibuka 
 
 | Status | Kondisi |
 |---|---|
-| 401 | Token tidak ada, rusak, palsu, kedaluwarsa, atau user sudah tidak ada |
+| 401 | Token tidak ada atau tidak berlaku lagi (§1.3) |
 
-### 2.4 Rate Limiting Login dan Register
+### 2.4 Rate Limiting
 
-`POST /auth/login` dan `POST /auth/register` dibatasi **per IP**: maksimal `AUTH_RATE_LIMIT_PER_MINUTE` request per menit (default **5**), dihitung **terpisah** untuk login dan register. Request yang ditolak validasi (400) atau kredensial salah (401) tetap dihitung.
+Empat endpoint yang menerima password dibatasi **per IP**: `POST /auth/login`, `POST /auth/register`, `POST /auth/change-password`, dan `POST /auth/delete-account`. Batasnya `AUTH_RATE_LIMIT_PER_MINUTE` request per menit (default **5**), dihitung **terpisah** untuk setiap endpoint. Request yang ditolak karena validasi atau password salah tetap dihitung. Pada ganti password dan hapus akun, request tanpa token yang berlaku dijawab 401 dan tidak dihitung.
 
 Request yang melebihi batas dijawab:
 
@@ -214,6 +214,116 @@ Request yang melebihi batas dijawab:
 dengan header `Retry-After` (detik sampai boleh mencoba lagi). Frontend sebaiknya menampilkan pesan ini dan tidak mencoba ulang otomatis. Endpoint lain (termasuk `GET /auth/me`) tidak dibatasi.
 
 Header `Retry-After` diizinkan lewat CORS (`Access-Control-Expose-Headers: Retry-After`), sehingga JavaScript di browser bisa membacanya. Frontend memakainya untuk menampilkan berapa detik lagi pengguna boleh mencoba.
+
+### 2.5 `PATCH /auth/me` 🔒
+
+Mengganti nama user yang sedang login. Email tidak bisa diganti. Token yang sedang dipakai tetap berlaku.
+
+**Request body**
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `name` | string | Wajib, maks. 100 karakter. Spasi di awal/akhir dihapus sebelum validasi, sama dengan register (§2.1) |
+
+```json
+{
+  "name": "Nama Baru"
+}
+```
+
+**Response `200 OK`** — data user yang sudah diperbarui, bentuk sama dengan `GET /auth/me`:
+
+```json
+{
+  "id": "6f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f",
+  "name": "Nama Baru",
+  "email": "panji@example.com",
+  "createdAt": "2026-11-13T08:15:30.123Z"
+}
+```
+
+**Error**
+
+| Status | Kondisi | `message` |
+|---|---|---|
+| 400 | Nama kosong atau terlalu panjang, atau ada field selain `name` (mis. `email`) | array pesan validasi |
+| 401 | Token tidak ada atau tidak berlaku lagi (§1.3) | `"Unauthorized"` |
+
+### 2.6 `POST /auth/change-password` 🔒
+
+Mengganti password user yang sedang login. **Semua token akun ini yang sudah diterbitkan langsung tidak berlaku**, termasuk token yang dipakai di request ini, sehingga semua perangkat harus login lagi. Dibatasi per IP (§2.4).
+
+**Request body**
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `currentPassword` | string | Wajib, maks. 72 karakter |
+| `newPassword` | string | Wajib, 8–72 karakter **dan** maks. 72 byte UTF-8, sama dengan register. Harus berbeda dari `currentPassword` |
+
+```json
+{
+  "currentPassword": "password123",
+  "newPassword": "password-baru-456"
+}
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "message": "Password berhasil diganti"
+}
+```
+
+Response tidak memuat token baru. Frontend menghapus token yang tersimpan, lalu membawa pengguna ke halaman login.
+
+**Error**
+
+| Status | Kondisi | `message` |
+|---|---|---|
+| 400 | Validasi DTO gagal / field tidak dikenal | array pesan validasi |
+| 400 | Password baru > 72 byte | `"Password melebihi batas ukuran yang didukung"` |
+| 400 | Password baru sama dengan password saat ini | `"Password baru harus berbeda dari password saat ini"` |
+| 400 | Password saat ini salah | `"Password saat ini salah"` |
+| 401 | Token tidak ada atau tidak berlaku lagi (§1.3) | `"Unauthorized"` |
+| 429 | Melebihi batas percobaan (§2.4) | `"Terlalu banyak percobaan. Coba lagi nanti."` |
+
+Password saat ini yang salah dijawab **400, bukan 401**, karena sesi pengguna masih berlaku dan frontend memperlakukan 401 sebagai sesi yang berakhir. Ulangan password baru diperiksa di frontend dan tidak dikirim.
+
+### 2.7 `POST /auth/delete-account` 🔒
+
+Menghapus akun user yang sedang login beserta **seluruh bukunya**. Langsung permanen dan tidak bisa dibatalkan. Dibatasi per IP (§2.4). Memakai `POST`, bukan `DELETE`, karena password dikirim di body dan body pada `DELETE` tidak selalu diteruskan oleh proxy atau library HTTP.
+
+**Request body**
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `currentPassword` | string | Wajib, maks. 72 karakter |
+
+```json
+{
+  "currentPassword": "password123"
+}
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "message": "Akun berhasil dihapus"
+}
+```
+
+Semua token akun itu langsung tidak berlaku. Email yang sama boleh didaftarkan lagi sebagai akun baru tanpa buku.
+
+**Error**
+
+| Status | Kondisi | `message` |
+|---|---|---|
+| 400 | Validasi DTO gagal / field tidak dikenal | array pesan validasi |
+| 400 | Password saat ini salah (bukan 401, lihat §2.6) | `"Password saat ini salah"` |
+| 401 | Token tidak ada atau tidak berlaku lagi (§1.3) | `"Unauthorized"` |
+| 429 | Melebihi batas percobaan (§2.4) | `"Terlalu banyak percobaan. Coba lagi nanti."` |
 
 ---
 
@@ -581,3 +691,4 @@ Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 ka
 | 2026-12-19 | Endpoint baru `GET /books/export` (§4.9) dan `POST /books/import` (§4.10) untuk ekspor dan impor CSV (PRD v1.8, FR-16 dan FR-17); bagian error Books menjadi §4.11. Batas body JSON dinaikkan dari 100 KB (bawaan) menjadi 2 MB, dan body yang lebih besar ditolak 413 (§1.2, §1.5). Endpoint lain dan bentuk response-nya tidak berubah. Koleksi Bruno ditambah folder `08 CSV` (113 request / 183 tes); jumlah tes diperbarui |
 | 2026-12-19 | Tidak ada perubahan endpoint. PRD v1.9 (FR-18, pilihan tema terang/gelap) hanya mengubah frontend; status dokumen kini mencakup PRD v1.9 |
 | 2026-12-24 | Tanggal baca (PRD v1.10, FR-19). Tidak ada endpoint baru. Setiap objek Book mendapat dua field baru, `startedOn` dan `finishedOn` (§4.1), yang boleh dikirim di `POST` dan `PATCH` (§4.2). `GET /books` mendapat parameter `finishedYear` dan nilai `sort=finished` (§4.4); `GET /books/stats` mendapat `finishedByYear` (§4.8); file ekspor mendapat kolom `Tanggal mulai` dan `Tanggal selesai` sebelum `Ditambahkan`, dan impor membacanya (§4.9, §4.10). **Perubahan perilaku:** `PATCH` yang mengubah `status` menghapus tanggal yang tidak lagi berlaku. Buku yang sudah ada mendapat `null` untuk kedua tanggal. Koleksi Bruno ditambah folder `09 Reading Dates` (130 request / 216 tes); jumlah tes diperbarui. Laporan cetak (FR-20) hanya di frontend |
+| 2026-12-24 | Kelola akun (PRD v1.11, FR-21 sampai FR-23). Tiga endpoint baru: `PATCH /auth/me` (§2.5), `POST /auth/change-password` (§2.6), dan `POST /auth/delete-account` (§2.7); dua yang terakhir ikut dibatasi per IP (§2.4). **Perubahan perilaku:** token yang diterbitkan sebelum password terakhir diganti dijawab 401 di semua endpoint 🔒 (§1.3). Token yang sudah ada saat pembaruan dipasang tetap berlaku. Bentuk response endpoint lain tidak berubah. Koleksi Bruno ditambah folder `10 Account` (150 request / 245 tes); jumlah tes diperbarui |

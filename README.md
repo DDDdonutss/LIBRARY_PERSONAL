@@ -1,6 +1,6 @@
 # Personal Library Management
 
-Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. Setiap pengguna dapat mendaftar, login, lalu menambah, melihat, mengubah, menghapus, mencari (berdasarkan judul atau penulis), memfilter, dan mengurutkan buku miliknya sendiri, memperbarui status membaca beserta tanggal mulai dan selesainya, mengekspor dan mengimpor koleksinya sebagai file CSV, serta mencetak daftar bukunya sebagai laporan atau PDF. Tampilan bisa terang, gelap, atau mengikuti tema perangkat.
+Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. Setiap pengguna dapat mendaftar, login, lalu menambah, melihat, mengubah, menghapus, mencari (berdasarkan judul atau penulis), memfilter, dan mengurutkan buku miliknya sendiri, memperbarui status membaca beserta tanggal mulai dan selesainya, mengekspor dan mengimpor koleksinya sebagai file CSV, serta mencetak daftar bukunya sebagai laporan atau PDF. Nama dan password bisa diganti, dan akun bisa dihapus, di halaman Akun. Tampilan bisa terang, gelap, atau mengikuti tema perangkat.
 
 ## Technology Stack
 
@@ -17,8 +17,8 @@ Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. S
 
 | Bagian | Status |
 |---|---|
-| Backend | ✅ Selesai untuk scope PRD v1.10 (termasuk `GET /books/stats` untuk dashboard, urutan dan pencarian penulis di `GET /books`, ekspor dan impor CSV, serta tanggal mulai dan selesai baca) — semua endpoint diimplementasikan dan diuji |
-| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status, tanggal baca, ekspor dan impor CSV, cetak laporan), dan dashboard, dengan tema terang, gelap, atau ikuti sistem. Pencarian, filter, urutan, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (179 unit test), dan `npm run build` lolos dan dijalankan CI |
+| Backend | ✅ Selesai untuk scope PRD v1.11 (termasuk `GET /books/stats` untuk dashboard, urutan dan pencarian penulis di `GET /books`, ekspor dan impor CSV, tanggal mulai dan selesai baca, serta ganti nama, ganti password, dan hapus akun) — semua endpoint diimplementasikan dan diuji |
+| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status, tanggal baca, ekspor dan impor CSV, cetak laporan), dashboard, dan akun (ganti nama, ganti password, hapus akun), dengan tema terang, gelap, atau ikuti sistem. Pencarian, filter, urutan, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (205 unit test), dan `npm run build` lolos dan dijalankan CI |
 | Integrasi frontend–backend | ✅ Alur lengkap diuji di browser terhadap backend dan database lokal, termasuk isolasi data antar-akun dan penanganan error |
 
 Rincian progres dan bukti pengujian: [`docs/IMPLEMENTATION-LOG.md`](docs/IMPLEMENTATION-LOG.md).
