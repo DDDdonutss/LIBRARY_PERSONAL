@@ -38,7 +38,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
 | 7 — API Testing | ✅ Completed (Bruno 150 request / 245 tes; e2e 121 tes; unit backend 199 tes; unit frontend 205 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#50 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) selesai 2026-12-24 dan digabung di `feature/reading-dates-and-account`, belum di-merge; demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#50 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) selesai 2026-12-24 dan menunggu review di PR #51; demo belum) |
 
 ### Endpoint
 
@@ -102,7 +102,7 @@ Kolom S berlaku sampai PR #50; ⚠️ berarti baru ditinjau sendiri oleh pelaksa
 | 34 | `fix/login-open-redirect` | `e617741` | #50 | `236412e` | ✅ Merged 2026-12-23; menutup open redirect di halaman Masuk |
 | 35 | `feature/reading-dates-and-print` | `24cad0c` | — | — | ⏳ Digabung ke branch 37; tanggal baca dan cetak laporan (PRD v1.10) |
 | 36 | `feature/account-management` | `b8909ea` | — | — | ⏳ Digabung ke branch 37; kelola akun (PRD v1.11) |
-| 37 | `feature/reading-dates-and-account` | lihat branch | — | — | ⏳ PR belum dibuat; satu PR untuk branch 35 dan 36 |
+| 37 | `feature/reading-dates-and-account` | lihat PR | #51 | — | ⏳ Menunggu review; satu PR untuk branch 35 dan 36 |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1849,7 +1849,7 @@ Satu akun uji tanpa buku (`redirect.1798038422@example.com`) dibuat di database 
 
 **Pelaksana:** Panji
 **Branch:** `feature/reading-dates-and-print` (dari `main` `236412e`)
-**PR:** belum dibuat; masuk `main` bersama kelola akun lewat satu PR (lihat entri "Penggabungan Tanggal Baca dan Kelola Akun dalam Satu PR")
+**PR:** #51 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/51), bersama kelola akun — menunggu review (lihat entri "Penggabungan Tanggal Baca dan Kelola Akun dalam Satu PR")
 **Commit:**
 - `e9a380b` `feat(backend): record when a book was started and finished`
 - `02e4b01` `feat(backend): filter, sort, and count books by finish date`
@@ -1954,7 +1954,7 @@ Di `backend`: hentikan server, `npm install` (sekaligus membuat ulang Prisma Cli
 
 **Pelaksana:** Panji
 **Branch:** `feature/account-management` (dari `main` `236412e`)
-**PR:** belum dibuat; masuk `main` bersama tanggal baca lewat satu PR (lihat entri berikutnya)
+**PR:** #51 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/51), bersama tanggal baca — menunggu review (lihat entri berikutnya)
 **Commit:**
 - `dafa301` `feat(backend): let users rename, change password, and delete their account`
 - `582ab95` `feat(frontend): add an account page for name, password, and deletion`
@@ -2024,13 +2024,13 @@ Uji browser (build produksi frontend):
 
 **Pelaksana:** Panji
 **Branch:** `feature/reading-dates-and-account` (dari `main` `236412e`)
-**PR:** belum dibuat; base `main`
+**PR:** #51 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/51), base `main` — menunggu review
 **Commit:**
 - `c8e985d` `Merge branch 'feature/reading-dates-and-print' into feature/reading-dates-and-account`
 - `9576671` `Merge branch 'feature/account-management' into feature/reading-dates-and-account`
 - `0454753` `refactor(frontend): read the report owner from the signed-in layout`
 - `d09d5d0` `fix(frontend): wrap long names and book titles instead of widening the page`
-- commit dokumen ini
+- `65733bf` `docs: record account management and the combined branch (PRD v1.11)`
 
 Team Lead meminta beberapa fitur masuk lewat satu PR agar PR tidak menumpuk, sementara setiap fitur tetap dikerjakan di branch sendiri. Kedua branch digabung dengan merge commit, sehingga riwayat tetap menunjukkan commit mana milik fitur mana.
 
@@ -2094,7 +2094,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #47 (mode gelap, bertumpuk di atas PR #46)~~ | — | Panji (Team Lead) | ⚠️ Merged 2026-12-20 ke `feature/book-csv`, bukan ke `main`; dibawa ke `main` lewat PR #48 |
 | ~~Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`7b7cc68`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` lewat PR #49 |
 | ~~Review dan merge PR #50 (perbaikan open redirect di halaman Masuk)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`236412e`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
-| Buat PR, review, dan merge `feature/reading-dates-and-account` (tanggal baca, cetak laporan, dan kelola akun; PRD v1.10 dan v1.11) | — | Panji (Team Lead) | ⏳ PR belum dibuat |
+| Review dan merge PR #51 (tanggal baca, cetak laporan, dan kelola akun; PRD v1.10 dan v1.11) | — | Panji (Team Lead) | ⏳ Menunggu review |
 | Opsional: uji hasil cetak laporan di Firefox dan Safari | — | Panji (Team Lead) | ⏳ Baru diuji di Microsoft Edge |
 | Opsional: pelindung formula CSV untuk judul atau penulis yang memuat `;`, mis. `x;=1+1;y` (security review 2026-12-23) | — | Panji (Team Lead) | ⏳ Dampak kecil, hanya di Excel yang memakai `;` sebagai pemisah |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
