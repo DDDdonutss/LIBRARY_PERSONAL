@@ -8,6 +8,7 @@ type Status = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 interface GroupRow {
   status: Status;
   categoryId: string | null;
+  finishedOn: Date | null;
   _count: { _all: number };
 }
 
@@ -20,7 +21,13 @@ const row = (
   status: Status,
   categoryId: string | null,
   count: number,
-): GroupRow => ({ status, categoryId, _count: { _all: count } });
+  finishedOn?: string,
+): GroupRow => ({
+  status,
+  categoryId,
+  finishedOn: finishedOn ? new Date(finishedOn) : null,
+  _count: { _all: count },
+});
 
 function setup(
   rows: GroupRow[],
@@ -71,6 +78,14 @@ describe('BooksService.findAll', () => {
     ['newest', [{ createdAt: 'desc' }, { id: 'asc' }]],
     ['title', [{ title: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }]],
     ['author', [{ author: 'asc' }, { title: 'asc' }, { id: 'asc' }]],
+    [
+      'finished',
+      [
+        { finishedOn: { sort: 'desc', nulls: 'last' } },
+        { createdAt: 'desc' },
+        { id: 'asc' },
+      ],
+    ],
   ] as const)('sort=%s → orderBy %j', async (sort, orderBy) => {
     const { service, findMany } = setupList();
 
@@ -81,14 +96,14 @@ describe('BooksService.findAll', () => {
 });
 
 describe('BooksService.getStats', () => {
-  it('memakai SATU groupBy (status, categoryId) yang dibatasi userId', async () => {
+  it('memakai SATU groupBy (status, categoryId, finishedOn) yang dibatasi userId', async () => {
     const { service, groupBy } = setup([]);
 
     await service.getStats(USER_ID);
 
     expect(groupBy).toHaveBeenCalledTimes(1);
     expect(groupBy).toHaveBeenCalledWith({
-      by: ['status', 'categoryId'],
+      by: ['status', 'categoryId', 'finishedOn'],
       where: { userId: USER_ID },
       _count: { _all: true },
     });
@@ -117,6 +132,7 @@ describe('BooksService.getStats', () => {
         { categoryId: HISTORY.id, name: 'History', count: 1 },
         { categoryId: null, name: null, count: 1 },
       ],
+      finishedByYear: [],
     });
     expect(findByIds).toHaveBeenCalledTimes(1);
     expect(sum(Object.values(stats.byStatus))).toBe(stats.total);
@@ -159,6 +175,25 @@ describe('BooksService.getStats', () => {
     ]);
   });
 
+  it('finishedByYear: buku selesai per tahun, tahun terbaru dulu, tanpa buku yang tanggalnya kosong', async () => {
+    const { service } = setup([
+      row('COMPLETED', null, 2, '2025-12-31'),
+      row('COMPLETED', null, 1, '2026-01-01'),
+      row('COMPLETED', null, 1, '2026-12-31'),
+      row('COMPLETED', null, 4),
+      row('READING', null, 1),
+    ]);
+
+    const stats = await service.getStats(USER_ID);
+
+    expect(stats.finishedByYear).toEqual([
+      { year: 2026, count: 2 },
+      { year: 2025, count: 2 },
+    ]);
+    expect(stats.byStatus.COMPLETED).toBe(8);
+    expect(stats.total).toBe(9);
+  });
+
   it('user tanpa buku: semua nol dan tidak mencari nama kategori', async () => {
     const { service, findByIds } = setup([]);
 
@@ -166,6 +201,7 @@ describe('BooksService.getStats', () => {
       total: 0,
       byStatus: { WANT_TO_READ: 0, READING: 0, COMPLETED: 0 },
       byCategory: [],
+      finishedByYear: [],
     });
     expect(findByIds).not.toHaveBeenCalled();
   });

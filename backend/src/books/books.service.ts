@@ -47,6 +47,11 @@ const BOOK_ORDER: Record<BookSort, Prisma.BookOrderByWithRelationInput[]> = {
   newest: [{ createdAt: 'desc' }, { id: 'asc' }],
   title: [{ title: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }],
   author: [{ author: 'asc' }, { title: 'asc' }, { id: 'asc' }],
+  finished: [
+    { finishedOn: { sort: 'desc', nulls: 'last' } },
+    { createdAt: 'desc' },
+    { id: 'asc' },
+  ],
 };
 
 const BOOK_NOT_FOUND_MESSAGE = 'Buku tidak ditemukan';
@@ -65,10 +70,16 @@ export type CategoryStat =
   | { categoryId: string; name: string; count: number }
   | { categoryId: null; name: null; count: number };
 
+export interface YearStat {
+  year: number;
+  count: number;
+}
+
 export interface BookStats {
   total: number;
   byStatus: Record<BookStatus, number>;
   byCategory: CategoryStat[];
+  finishedByYear: YearStat[];
 }
 
 @Injectable()
@@ -98,13 +109,15 @@ export class BooksService {
   }
 
   async findAll(userId: string, query: QueryBooksDto) {
-    const { page, limit, search, status, categoryId, sort } = query;
+    const { page, limit, search, status, categoryId, finishedYear, sort } =
+      query;
 
     const where: Prisma.BookWhereInput = {
       userId,
       ...(search && { OR: matchTitleOrAuthor(search) }),
       ...(status && { status }),
       ...(categoryId && { categoryId }),
+      ...(finishedYear && { finishedOn: withinYear(finishedYear) }),
     };
 
     const [books, total] = await this.prisma.$transaction([
@@ -126,7 +139,7 @@ export class BooksService {
 
   async getStats(userId: string): Promise<BookStats> {
     const rows = await this.prisma.book.groupBy({
-      by: ['status', 'categoryId'],
+      by: ['status', 'categoryId', 'finishedOn'],
       where: { userId },
       _count: { _all: true },
     });
@@ -134,19 +147,24 @@ export class BooksService {
     let total = 0;
     const byStatus = createEmptyStatusCounts();
     const countByCategoryId = new Map<string | null, number>();
+    const countByFinishedYear = new Map<number, number>();
 
     for (const row of rows) {
       const count = row._count._all;
       total += count;
       byStatus[row.status] += count;
-      countByCategoryId.set(
-        row.categoryId,
-        (countByCategoryId.get(row.categoryId) ?? 0) + count,
-      );
+      addCount(countByCategoryId, row.categoryId, count);
+      if (row.finishedOn) {
+        addCount(countByFinishedYear, row.finishedOn.getUTCFullYear(), count);
+      }
     }
 
-    const byCategory = await this.toCategoryStats(countByCategoryId);
-    return { total, byStatus, byCategory };
+    return {
+      total,
+      byStatus,
+      byCategory: await this.toCategoryStats(countByCategoryId),
+      finishedByYear: toYearStats(countByFinishedYear),
+    };
   }
 
   async exportCsv(userId: string): Promise<string> {
@@ -326,6 +344,23 @@ function progressAfter(
     throw new BadRequestException(problems);
   }
   return progress;
+}
+
+function withinYear(year: number): Prisma.DateTimeNullableFilter {
+  return {
+    gte: fromDateOnly(`${year}-01-01`),
+    lte: fromDateOnly(`${year}-12-31`),
+  };
+}
+
+function addCount<Key>(counts: Map<Key, number>, key: Key, count: number) {
+  counts.set(key, (counts.get(key) ?? 0) + count);
+}
+
+function toYearStats(countByYear: Map<number, number>): YearStat[] {
+  return [...countByYear]
+    .map(([year, count]) => ({ year, count }))
+    .sort((a, b) => b.year - a.year);
 }
 
 function compareCategoryStats(a: CategoryStat, b: CategoryStat): number {

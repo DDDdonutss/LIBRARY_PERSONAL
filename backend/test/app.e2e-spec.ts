@@ -392,6 +392,7 @@ describe('Personal Library API (e2e)', () => {
           total: 0,
           byStatus: { WANT_TO_READ: 0, READING: 0, COMPLETED: 0 },
           byCategory: [],
+          finishedByYear: [],
         });
       });
 
@@ -486,6 +487,7 @@ describe('Personal Library API (e2e)', () => {
           { categoryId: history, name: 'History', count: 1 },
           { categoryId: null, name: null, count: 1 },
         ],
+        finishedByYear: [],
       });
     });
 
@@ -645,7 +647,7 @@ describe('Personal Library API (e2e)', () => {
         .expect(400);
 
       expect(res.body.message).toContain(
-        'sort must be one of the following values: newest, title, author',
+        'sort must be one of the following values: newest, title, author, finished',
       );
     });
   });
@@ -835,6 +837,92 @@ describe('Personal Library API (e2e)', () => {
 
       expect(res.body.message).toBe('Buku tidak ditemukan');
       expect(await readBook(id)).toMatchObject({ finishedOn: '2026-01-17' });
+    });
+  });
+
+  describe('Buku per tahun selesai', () => {
+    let reader: TestUser;
+
+    const get = (path: string) =>
+      api().get(`${API}${path}`).set('Authorization', bearer(reader));
+
+    const titlesFor = async (queryString: string) => {
+      const res = await get(`/books?${queryString}`).expect(200);
+      return res.body.data.map((book: { title: string }) => book.title);
+    };
+
+    beforeAll(async () => {
+      reader = await registerUser('years');
+      const books = [
+        {
+          title: 'Akhir 2025',
+          status: 'COMPLETED',
+          finishedOn: '2025-12-31',
+        },
+        {
+          title: 'Akhir 2024',
+          status: 'COMPLETED',
+          finishedOn: '2024-12-31',
+        },
+        { title: 'Awal 2025', status: 'COMPLETED', finishedOn: '2025-01-01' },
+        { title: 'Tanpa tanggal', status: 'COMPLETED' },
+        {
+          title: 'Belum selesai',
+          status: 'READING',
+          startedOn: '2025-06-01',
+        },
+      ];
+      for (const book of books) {
+        await api()
+          .post(`${API}/books`)
+          .set('Authorization', bearer(reader))
+          .send({ author: 'Penulis', ...book })
+          .expect(201);
+      }
+    });
+
+    it('sort=finished → terakhir selesai dulu, buku tanpa tanggal selesai paling akhir', async () => {
+      expect(await titlesFor('sort=finished')).toEqual([
+        'Akhir 2025',
+        'Awal 2025',
+        'Akhir 2024',
+        'Belum selesai',
+        'Tanpa tanggal',
+      ]);
+    });
+
+    it('finishedYear hanya memuat buku yang selesai dari 1 Januari sampai 31 Desember tahun itu', async () => {
+      expect(await titlesFor('finishedYear=2025&sort=finished')).toEqual([
+        'Akhir 2025',
+        'Awal 2025',
+      ]);
+      expect(await titlesFor('finishedYear=2023')).toEqual([]);
+    });
+
+    it('finishedYear digabung dengan filter lain dan pagination', async () => {
+      const res = await get(
+        '/books?finishedYear=2025&search=akhir&limit=1',
+      ).expect(200);
+
+      expect(res.body.meta.total).toBe(1);
+      expect(res.body.data[0].title).toBe('Akhir 2025');
+    });
+
+    it.each(['', '1899', '10000', 'abc'])(
+      'finishedYear=%j → 400',
+      async (year) => {
+        await get(`/books?finishedYear=${year}`).expect(400);
+      },
+    );
+
+    it('GET /books/stats menghitung buku selesai per tahun, tahun terbaru dulu', async () => {
+      const res = await get('/books/stats').expect(200);
+
+      expect(res.body.finishedByYear).toEqual([
+        { year: 2025, count: 2 },
+        { year: 2024, count: 1 },
+      ]);
+      expect(res.body.byStatus.COMPLETED).toBe(4);
     });
   });
 

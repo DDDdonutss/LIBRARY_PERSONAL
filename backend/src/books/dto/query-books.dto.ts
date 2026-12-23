@@ -12,13 +12,16 @@ import {
 } from 'class-validator';
 import { trimString } from '../../common/transforms/trim-string.js';
 import { BookStatus } from '../../generated/prisma/enums.js';
+import { EARLIEST_READING_YEAR } from '../reading-progress.js';
 
 export const DEFAULT_PAGE_LIMIT = 10;
 export const MAX_PAGE_LIMIT = 100;
 
 export const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_PAGE_LIMIT);
 
-export const BOOK_SORTS = ['newest', 'title', 'author'] as const;
+const LAST_FOUR_DIGIT_YEAR = 9999;
+
+export const BOOK_SORTS = ['newest', 'title', 'author', 'finished'] as const;
 export type BookSort = (typeof BOOK_SORTS)[number];
 
 export class QueryBooksDto {
@@ -49,6 +52,13 @@ export class QueryBooksDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(EARLIEST_READING_YEAR)
+  @Max(LAST_FOUR_DIGIT_YEAR)
+  finishedYear?: number;
 
   @IsOptional()
   @IsIn(BOOK_SORTS)
