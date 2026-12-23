@@ -5,16 +5,17 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { BackToBookListLink } from '@/components/BackToBookListLink';
 import { BookReport } from '@/components/BookReport';
 import { ErrorAlert } from '@/components/ErrorAlert';
-import { errorMessages, getAllBooks, getCategories, getMe } from '@/lib/api';
+import { errorMessages, getAllBooks, getCategories } from '@/lib/api';
 import { bookReportHref, parseBookListQuery } from '@/lib/bookListQuery';
 import { describeFilters } from '@/lib/bookReport';
+import { useCurrentUser } from '@/lib/currentUser';
 import { localToday } from '@/lib/date';
-import type { Book, User } from '@/lib/types';
+import type { Book } from '@/lib/types';
 import { primaryButtonClass } from '@/lib/ui';
 
 interface ReportState {
   href: string;
-  report?: { owner: User; books: Book[]; filters: string[] };
+  report?: { books: Book[]; filters: string[] };
   errors?: string[];
 }
 
@@ -29,6 +30,7 @@ export default function BookReportPage() {
 }
 
 function BookReportView() {
+  const { user } = useCurrentUser();
   const searchParams = useSearchParams();
   const query = useMemo(() => parseBookListQuery(searchParams), [searchParams]);
   const href = bookReportHref(query);
@@ -38,11 +40,11 @@ function BookReportView() {
   useEffect(() => {
     let active = true;
     const requestedHref = bookReportHref(query);
-    Promise.all([getMe(), getCategories(), getAllBooks(query)])
-      .then(([owner, categories, books]) => {
+    Promise.all([getCategories(), getAllBooks(query)])
+      .then(([categories, books]) => {
         if (!active) return;
         const filters = describeFilters(query, categories);
-        setState({ href: requestedHref, report: { owner, books, filters } });
+        setState({ href: requestedHref, report: { books, filters } });
       })
       .catch((error: unknown) => {
         if (active) setState({ href: requestedHref, errors: errorMessages(error) });
@@ -61,7 +63,7 @@ function BookReportView() {
     if (!canPrint) {
       return <p className="text-sm text-ink-muted">Tidak ada buku untuk dicetak.</p>;
     }
-    return <BookReport {...current.report} printedOn={printedOn} />;
+    return <BookReport {...current.report} owner={user} printedOn={printedOn} />;
   }
 
   return (
