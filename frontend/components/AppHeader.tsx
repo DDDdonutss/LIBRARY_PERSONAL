@@ -43,7 +43,7 @@ export function AppHeader({ userName }: { userName: string }) {
 
         <div className="flex flex-wrap items-center gap-3">
           <ThemeSwitcher />
-          <span className="text-sm text-ink-muted">
+          <span className="text-sm text-ink-muted wrap-anywhere">
             Halo, <span className="font-medium text-ink">{userName}</span>
           </span>
           <button type="button" onClick={clearToken} className={secondaryButtonClass}>

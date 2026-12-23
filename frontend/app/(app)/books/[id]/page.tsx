@@ -135,14 +135,14 @@ export default function BookDetailPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <BackToBookListLink />
-      <h1 className="text-2xl font-semibold text-ink">{book.title}</h1>
+      <h1 className="text-2xl font-semibold text-ink wrap-anywhere">{book.title}</h1>
 
       <div className={cardClass}>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
           {details.map((item) => (
             <div key={item.label}>
               <dt className="text-xs font-medium uppercase tracking-wide text-ink-faint">{item.label}</dt>
-              <dd className="mt-1 text-sm text-ink">{item.value}</dd>
+              <dd className="mt-1 text-sm text-ink wrap-anywhere">{item.value}</dd>
             </div>
           ))}
         </dl>
