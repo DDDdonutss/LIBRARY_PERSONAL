@@ -38,7 +38,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
 | 7 — API Testing | ✅ Completed (Bruno 113 request / 183 tes; e2e 77 tes; unit backend 116 tes; unit frontend 112 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#45 di-merge ke `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, bukan ke `main`, dan dibawa ke `main` lewat PR #48 yang menunggu review; demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#49 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); demo belum) |
 
 ### Endpoint
 
@@ -88,9 +88,10 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 27 | `docs/record-pr-42` | `832f571` | #43 | `592fb59` | ✅ Merged 2026-11-21 (dokumen saja) |
 | 28 | `docs/commit-history` | `7c4c1b3` | #44 | `b9ef62d` | ✅ Merged 2026-11-21; panduan riwayat commit `docs/RIWAYAT-COMMIT.md` (dokumen saja) |
 | 29 | `claude/perbaikan-peningkatan-2d23fa` | `5c24e6e` | #45 | `34ba3c6` | ✅ Merged 2026-12-19; audit, clean code, dan fitur urutan + pencarian penulis |
-| 30 | `feature/book-csv` | `20b8f49` | #46 | — | ⚠️ Merged 2026-12-20 ke `claude/perbaikan-peningkatan-2d23fa` (`1f498e3`), bukan ke `main`; ekspor dan impor CSV; masuk `main` lewat PR #48 |
-| 31 | `feature/dark-mode` | `1fd9731` | #47 | — | ⚠️ Merged 2026-12-20 ke `feature/book-csv` (`3c53969`), bukan ke `main`; mode gelap; masuk `main` lewat PR #48 |
-| 32 | `feature/csv-and-themes` | lihat PR | #48 | — | ⏳ Dibuat 2026-12-23 dari `feature/book-csv`; membawa PR #46 dan #47 ke `main`; menunggu review dan merge Team Lead |
+| 30 | `feature/book-csv` | `20b8f49` | #46 | — | ⚠️ Merged 2026-12-20 ke `claude/perbaikan-peningkatan-2d23fa` (`1f498e3`, tidak ada di `main`); ekspor dan impor CSV; masuk `main` lewat PR #48 |
+| 31 | `feature/dark-mode` | `1fd9731` | #47 | `3c53969` | ⚠️ Merged 2026-12-20 ke `feature/book-csv`, lalu masuk `main` lewat PR #48; mode gelap |
+| 32 | `feature/csv-and-themes` | `4ac809d` | #48 | `7b7cc68` | ✅ Merged 2026-12-23; membawa ekspor dan impor CSV (PR #46) serta mode gelap (PR #47) ke `main` |
+| 33 | `docs/record-pr-48` | lihat PR | #49 | — | ✅ Merged 2026-12-23 (dokumen saja); merge commit dicatat pada pembaruan berikutnya |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1707,7 +1708,7 @@ Tidak ada data yang berubah: dua impor CSV pada uji ini ditolak atau seluruhnya 
 
 **Pelaksana:** Panji
 **Branch:** `feature/csv-and-themes` (dari `feature/book-csv` `3c53969`)
-**PR:** #48 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/48), base `main` — menunggu review dan merge Team Lead
+**PR:** #48 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/48), base `main` — ✅ merged 2026-12-23 (`7b7cc68`)
 
 ### Latar belakang
 
@@ -1736,6 +1737,17 @@ Satu PR baru ke `main` dari branch `feature/csv-and-themes`, yang dibuat dari `f
 | CI | Berjalan otomatis di PR #48 karena base-nya `main`, termasuk e2e terhadap PostgreSQL 18 |
 
 Bruno dan uji browser tidak diulang karena kodenya identik dengan yang diuji pada 2026-12-19 (lihat dua entri sebelumnya).
+
+### Hasil
+
+PR #48 di-merge 2026-12-23 15:36 WIB sebagai `7b7cc68`, setelah kedua job CI-nya lolos di commit terakhirnya (`4ac809d`).
+
+| Pemeriksaan setelah merge | Hasil |
+|---|---|
+| Commit PR #45, #46, #47, dan #48 | ✅ Semua ada di `main` |
+| Isi `main` dibandingkan dengan `4ac809d` yang lolos CI | ✅ Identik, 0 file berbeda |
+| CI di `main` (`7b7cc68`) | ✅ Backend dan frontend lolos |
+| PR lain yang masih terbuka | Tidak ada |
 
 ### Aturan PR bertumpuk mulai sekarang
 
@@ -1766,7 +1778,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #45 (audit, clean code, serta fitur urutan dan pencarian penulis 2026-12-19)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-19 (`34ba3c6`); `RIWAYAT-COMMIT.md` diperbarui 2026-12-23 |
 | ~~Review dan merge PR #46 (ekspor dan impor CSV, bertumpuk di atas PR #45)~~ | — | Panji (Team Lead) | ⚠️ Merged 2026-12-20 ke branch PR #45, bukan ke `main`; dibawa ke `main` lewat PR #48 |
 | ~~Review dan merge PR #47 (mode gelap, bertumpuk di atas PR #46)~~ | — | Panji (Team Lead) | ⚠️ Merged 2026-12-20 ke `feature/book-csv`, bukan ke `main`; dibawa ke `main` lewat PR #48 |
-| Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`) | — | Panji (Team Lead) | ⏳ Dibuat 2026-12-23. Setelah merge, catat commit-commitnya di `RIWAYAT-COMMIT.md` |
+| ~~Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`7b7cc68`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` lewat PR #49 |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
 | Persiapan demo | #13 | Tim | ⏳ |
 | ~~Hardening hasil audit kode 2026-11-17 (JWT expiry, `page`, search, error Prisma, trim email)~~ | #22 | Panji | ✅ PR #24, merged 2026-11-17. Item INFO opsional ditunda |

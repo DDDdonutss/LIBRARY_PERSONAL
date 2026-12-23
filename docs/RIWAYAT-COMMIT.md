@@ -2,7 +2,7 @@
 
 Penjelasan dalam bahasa Indonesia untuk setiap commit di branch `main`: apa yang diubah dan apa maksudnya. Judul commit asli tetap apa adanya (bahasa Inggris, format Conventional Commits). History tidak ditulis ulang, karena SHA commit dirujuk di [`IMPLEMENTATION-LOG.md`](IMPLEMENTATION-LOG.md), di halaman PR, dan di issue.
 
-**Cakupan:** 115 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`34ba3c6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/34ba3c6519a0cf1bb39f78254484e072de82edc1) (merge PR #45, 2026-12-19). Commit sesudahnya dicatat pada pembaruan berikutnya.
+**Cakupan:** 131 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`7b7cc68`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/7b7cc68c632abfe126b54c46da5b47a2584dbb8c) (merge PR #48, 2026-12-23). Commit sesudahnya dicatat pada pembaruan berikutnya.
 
 ## Cara Membaca
 
@@ -35,6 +35,7 @@ Teks dalam kurung setelah awalan menunjukkan bagian yang diubah, mis. `feat(auth
 | 18 Nov 2026 | Edit README lewat web GitHub | — |
 | 21 Nov 2026 | Frontend dalam 6 tahap, tes Bruno tambahan, dokumentasi rilis, panduan riwayat commit | [#35](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/35)–[#44](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/44) |
 | 19 Des 2026 | Audit dan perbaikan, kode tanpa komentar, tes dan CI frontend, urutan dan pencarian penulis | [#45](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/45) |
+| 19–23 Des 2026 | Ekspor dan impor CSV, mode gelap | [#46](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/46)–[#48](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/48) |
 
 ## Detail per PR
 
@@ -394,3 +395,44 @@ Audit menyeluruh: perbaikan bug dan keamanan, kode tanpa komentar, serta tes dan
 | [`2eac3e5`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/2eac3e566abdcb030085f44f9ded7474baed5952) | 2026-12-19 | test(api): cover sorting and author search in Bruno | Folder Bruno baru `07 Sort and Search` untuk urutan, pencarian penulis, dan nilai `sort` yang tidak valid. |
 | [`fb1e173`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/fb1e173fc708ccee75779f9b2f483b5670d095df) | 2026-12-19 | docs: record sorting and author search (PRD v1.7) | Menambahkan FR-15 dan pencarian penulis ke PRD v1.7, serta memperbarui API Contract, README, jobdesk, dan Implementation Log. |
 | [`5c24e6e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/5c24e6eafcd7d99fed291939d67706de287724e0) | 2026-12-19 | docs: record PR #45 | Mencatat PR #45 di Implementation Log. |
+
+### PR [#46](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/46) — Ekspor dan impor CSV
+
+Merge [`1f498e3`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/1f498e3d78090e6ef08a55703459bf8c61b37a74) ke `claude/perbaikan-peningkatan-2d23fa` · 2026-12-20 · branch `feature/book-csv`
+
+Pengguna bisa mengunduh seluruh koleksi sebagai file CSV dan mengimpor buku dari file CSV (PRD v1.8). PR ini di-merge ke branch di bawahnya, bukan ke `main`; commit-commitnya masuk `main` lewat PR #48, dan merge commit di atas tidak ikut.
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`99a274e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/99a274e984d49a7b72cceec7933fca7d87e111dd) | 2026-12-19 | feat(books): export and import the collection as CSV | Endpoint `GET /books/export` dan `POST /books/import`: file UTF-8 dengan BOM, pelindung formula spreadsheet, impor semua-atau-tidak-sama-sekali dengan pesan bernomor baris, buku yang sudah ada dilewati, dan batas body JSON 2 MB. |
+| [`a34fd3a`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/a34fd3a56da5ac5fcfed043875c49a9c46ba132e) | 2026-12-19 | test(books): keep rejecting import bodies over 2 MB | Tes e2e bahwa body di atas 2 MB tetap ditolak 413. |
+| [`f251ba5`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/f251ba526b85e7b2a8e6fc9902c42058056b4d7d) | 2026-12-19 | style(books): list the length-limit import after the shared imports | Merapikan urutan import di dua DTO buku. Perilaku tidak berubah. |
+| [`69e1c71`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/69e1c718bce88ffc34c196fdf5b8a58d4e6a60bc) | 2026-12-19 | feat(frontend): export and import the book list as CSV | Tombol "Ekspor CSV" dan "Impor CSV" di Daftar Buku, pemeriksaan file di browser, ringkasan hasil impor, dan komponen bersama `SuccessAlert`. |
+| [`405806e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/405806e5018801f1e1fd35d170469fcff77f39ad) | 2026-12-19 | fix(books): measure imported titles and authors the way POST /books does | Panjang judul dan penulis saat impor diukur sama seperti `POST /books`, sehingga judul yang diakhiri emoji tidak lagi ditolak saat file ekspornya diimpor ulang. |
+| [`416b4ce`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/416b4ceebcbf231f79d99e95030d33fe4c9e55cc) | 2026-12-19 | test(api): cover CSV export and import in Bruno | Folder Bruno baru `08 CSV` untuk ekspor dan impor (13 request, 24 tes). |
+| [`83c8c2d`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/83c8c2d9eeb617dd1eb6847c93919a02f86fe11d) | 2026-12-19 | test(books): check the CSV endpoints with a deleted user's token | Tes bahwa token milik user yang sudah dihapus ditolak 401 di endpoint ekspor dan impor. |
+| [`98a712c`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/98a712c1feb5465694afe14893c25e02fd062ceb) | 2026-12-19 | docs: record CSV export and import (PRD v1.8) | Mencatat ekspor dan impor CSV di PRD v1.8, API Contract, README, jobdesk, dan Implementation Log. |
+| [`20b8f49`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/20b8f49282621934dfc5d0c3128dac3f63e46353) | 2026-12-19 | docs: record PR #46 and the missing PR #44 | Mencatat PR #46, serta PR #44 yang belum pernah tercatat, di Implementation Log dan dokumen ini. |
+
+### PR [#47](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/47) — Mode gelap
+
+Merge [`3c53969`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/3c5396999bd8350e8b311bd903286adcd5d58aa6) ke `feature/book-csv` · 2026-12-20 · branch `feature/dark-mode`
+
+Pengguna memilih tema Terang, Gelap, atau Ikuti sistem (PRD v1.9). Seperti PR #46, isinya masuk `main` lewat PR #48.
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`0f3aad3`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f3aad37a0034f7d1f2c9d03f2a220f6cb77d336) | 2026-12-19 | feat(frontend): add light, dark, and system themes | Tema Terang, Gelap, atau Ikuti sistem: semua warna diganti token di `globals.css`, skrip kecil memasang tema sebelum halaman tampil, dan pemilih tema ada di header serta di bawah kartu Masuk/Daftar. |
+| [`843fcb9`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/843fcb9e871b49c15b166d5675c6802e7a5f4cf4) | 2026-12-19 | docs: record light, dark, and system themes (PRD v1.9) | Mencatat tema di PRD v1.9, README, dan Implementation Log. |
+| [`2d40b69`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/2d40b698cf22027d7f4842d1acce5600e7e7c38b) | 2026-12-19 | Merge branch 'feature/book-csv' into feature/dark-mode | Membawa catatan PR #46 ke branch mode gelap agar kedua PR tidak berkonflik. |
+| [`1fd9731`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/1fd973146915a5dcb30a68cef5cb5dbc2114a60f) | 2026-12-19 | docs: record PR #47 and align the docs with PRD v1.9 | Mencatat PR #47, dan menyatakan API Contract serta README root mencakup PRD v1.9. |
+
+### PR [#48](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/48) — CSV dan mode gelap ke `main`
+
+Merge [`7b7cc68`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/7b7cc68c632abfe126b54c46da5b47a2584dbb8c) · 2026-12-23 · branch `feature/csv-and-themes`
+
+Membawa commit PR #46 dan #47 ke `main`, ditambah satu commit dokumen.
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`4ac809d`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/4ac809d849d95d3458ad86f2f8f572fa36df0d8f) | 2026-12-23 | docs: record the merges of PR #45 to #47 and PR #48 | Mencatat 18 commit PR #45 di dokumen ini, serta merge PR #45–#47, PR #48, dan aturan PR bertumpuk di Implementation Log. |
