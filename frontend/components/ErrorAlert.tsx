@@ -4,7 +4,7 @@ export function ErrorAlert({ messages }: { messages: string[] }) {
   return (
     <div
       role="alert"
-      className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-ink"
     >
       {messages.length === 1 ? (
         <p>{messages[0]}</p>

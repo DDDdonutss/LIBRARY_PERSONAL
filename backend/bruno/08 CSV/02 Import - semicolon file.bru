@@ -1,0 +1,31 @@
+meta {
+  name: Import - semicolon file
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/books/import
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{csvToken}}
+}
+
+body:json {
+  {
+    "csv": "Judul;Penulis;Status;Kategori\r\nCosmos;\"Carl Sagan\";Sedang dibaca;Science\r\n=1+1;Penulis, Anonim;;\r\nDune;Frank Herbert;COMPLETED;fiction\r\nDUNE;frank herbert;;"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tiga buku masuk, baris yang berulang di file dilewati", function () {
+    expect(res.body).to.deep.equal({ message: "Impor selesai", imported: 3, skipped: 1 });
+  });
+}

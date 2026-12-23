@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
 # Personal Library Management
 
-**Version:** 1.7  
-**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis atas permintaan Team Lead)  
+**Version:** 1.9  
+**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; ketiganya atas permintaan Team Lead)  
 **Project Type:** Full-Stack Web Application  
 **Architecture:** Monorepo  
 **Team Size:** 2 Developers
@@ -78,6 +78,8 @@ Pengguna umum yang ingin mengelola koleksi buku pribadi. Sistem mendukung banyak
 | FR-11 | Filter | Pengguna dapat memfilter berdasarkan status dan kategori |
 | FR-12 | Pagination | Sistem menampilkan daftar buku secara bertahap |
 | FR-15 | Sort | Pengguna dapat mengurutkan daftar buku: terbaru (bawaan), judul A–Z, atau penulis A–Z (ditambahkan v1.7) |
+| FR-16 | Export CSV | Pengguna dapat mengunduh seluruh koleksinya sebagai file CSV yang bisa dibuka di spreadsheet (ditambahkan v1.8) |
+| FR-17 | Import CSV | Pengguna dapat menambahkan banyak buku sekaligus dari file CSV; buku yang judul dan penulisnya sudah ada di koleksi dilewati (ditambahkan v1.8) |
 
 ### 4.3 Global Category
 
@@ -113,6 +115,18 @@ Ketentuan:
 - Ringkasan hanya menghitung buku milik pengguna yang login.
 - Backend menyediakan `GET /books/stats` (dihitung di database, bukan dari daftar berhalaman).
 - Tampilan dashboard (kartu angka/grafik sederhana) menjadi tanggung jawab frontend.
+
+### 4.5 Tampilan (ditambahkan v1.9)
+
+| ID | Requirement | Description |
+|---|---|---|
+| FR-18 | Theme | Pengguna dapat memilih tema terang, gelap, atau mengikuti tema perangkat (bawaan) |
+
+Ketentuan:
+- Pilihan tema tersedia di header dan di halaman Masuk/Daftar, dan disimpan di browser.
+- Tema terpasang sebelum halaman tampil, tanpa kilatan tema lain.
+- Pilihan "ikuti perangkat" langsung mengikuti perubahan tema perangkat.
+- Fitur ini hanya di frontend; tidak ada perubahan API.
 
 ## 5. Book Status
 
@@ -192,6 +206,7 @@ Logout menggunakan pendekatan stateless:
 - Endpoint privat dilindungi JWT Guard.
 - Login dan register dibatasi jumlah percobaannya per IP (rate limiting; default 5 per menit) untuk menghambat tebak password.
 - Data buku diisolasi berdasarkan pengguna.
+- File ekspor CSV memberi awalan `'` pada judul atau penulis yang diawali `=`, `+`, `-`, atau `@`, agar spreadsheet tidak menjalankannya sebagai formula (v1.8).
 - Environment variables digunakan untuk konfigurasi rahasia.
 - File `.env` tidak boleh masuk repository.
 
@@ -216,6 +231,8 @@ Rincian yang ditetapkan saat implementasi:
 | Sort | `newest` (bawaan, terbaru dibuat lebih dulu), `title` (judul A–Z), atau `author` (penulis A–Z, lalu judul A–Z); huruf besar/kecil tidak membedakan urutan pada collation bawaan PostgreSQL; nilai lain atau kosong ditolak (400) |
 | `categoryId` | Harus UUID kategori yang ada, atau kosong/`null` |
 | Field tidak dikenal | Ditolak (400), termasuk `userId` dari frontend |
+| Ekspor CSV | Seluruh koleksi, buku paling lama dulu; kolom `Judul, Penulis, Status, Kategori, Ditambahkan, Terakhir diubah`; status berlabel Indonesia; UTF-8 dengan BOM, pemisah koma |
+| Impor CSV | Kolom wajib `Judul` dan `Penulis` (juga `Title`/`Author`); `Status` (label Indonesia atau kode) dan `Kategori` (nama) opsional; kolom lain diabaikan; pemisah `,` atau `;`; maks. 500 buku per file. Setiap baris divalidasi seperti tambah buku; satu baris salah membatalkan seluruh impor dan pesan error menyebut nomor barisnya. Buku dengan judul dan penulis sama (tidak peka huruf besar/kecil) dengan koleksi atau baris sebelumnya dilewati. Body request maks. 2 MB |
 
 ### 8.3 Data Persistence
 Data harus tersimpan secara persisten pada PostgreSQL.
@@ -235,6 +252,8 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 - `POST /books`
 - `GET /books`
 - `GET /books/stats`
+- `GET /books/export`
+- `POST /books/import`
 - `GET /books/:id`
 - `PATCH /books/:id`
 - `DELETE /books/:id`
@@ -278,7 +297,8 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 7. Pengguna dapat mengubah atau menghapus buku.
 8. Pengguna dapat mencari dan memfilter koleksi.
 9. Pengguna dapat memperbarui status membaca.
-10. Pengguna logout dan frontend menghapus token.
+10. Pengguna dapat mengekspor koleksi ke file CSV dan mengimpor buku dari file CSV.
+11. Pengguna logout dan frontend menghapus token.
 
 ## 12. Definition of Done
 
@@ -295,6 +315,8 @@ Status per 2026-12-19 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 - [x] Filter berjalan.
 - [x] Pagination berjalan.
 - [x] Urutan daftar buku (terbaru, judul, penulis) berjalan. *(v1.7)*
+- [x] Ekspor dan impor CSV berjalan. *(v1.8)*
+- [x] Tema terang, gelap, dan ikuti perangkat berjalan. *(v1.9)*
 - [x] Statistik koleksi tersedia (`GET /books/stats`) dan ditampilkan di halaman `/dashboard`.
 - [x] Logout menghapus token.
 - [x] Data tersimpan di PostgreSQL.
@@ -336,3 +358,5 @@ Pembagian lebih rinci terdapat dalam `JOBDESK-PANJI.md` dan dokumen jobdesk fron
 | 1.5 | 2026-11-17 | §8.2: batas atas `page` menjadi 90071992547409 (hasil review PR #24: offset ke database selalu tepat). Scope fitur tidak berubah |
 | 1.6 | 2026-11-17 | §8.1: rate limiting login dan register per IP (issue #14; sebelumnya dicatat di luar scope). Fitur produk tidak berubah |
 | 1.7 | 2026-12-19 | Fitur baru atas permintaan Team Lead: FR-10 pencarian juga berdasarkan penulis, FR-15 urutan daftar buku (terbaru, judul A–Z, penulis A–Z); §8.2 aturan `sort`; §9 query parameter `sort`; §12 item DoD urutan |
+| 1.8 | 2026-12-19 | Fitur baru atas permintaan Team Lead: FR-16 ekspor koleksi ke CSV dan FR-17 impor buku dari CSV (duplikat dilewati); §8.1 perlindungan formula pada file ekspor; §8.2 aturan ekspor dan impor; §9 endpoint `GET /books/export` dan `POST /books/import`; §11 langkah alur; §12 item DoD |
+| 1.9 | 2026-12-19 | Fitur baru atas permintaan Team Lead: §4.5 FR-18 pilihan tema terang, gelap, atau mengikuti perangkat (frontend saja, tanpa perubahan API); §12 item DoD |

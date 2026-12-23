@@ -11,6 +11,12 @@ import {
   PrismaErrorCode,
 } from '../prisma/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  booksToCsv,
+  type ImportedBook,
+  parseBooksCsv,
+  withoutDuplicates,
+} from './book-csv.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
 import { type BookSort, QueryBooksDto } from './dto/query-books.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
@@ -34,6 +40,13 @@ const BOOK_ORDER: Record<BookSort, Prisma.BookOrderByWithRelationInput[]> = {
 
 const BOOK_NOT_FOUND_MESSAGE = 'Buku tidak ditemukan';
 const NOTHING_TO_UPDATE_MESSAGE = 'Tidak ada data yang diubah';
+const IMPORT_DONE_MESSAGE = 'Impor selesai';
+
+export interface ImportResult {
+  message: string;
+  imported: number;
+  skipped: number;
+}
 
 const categoryNameCollator = new Intl.Collator('en');
 
@@ -123,6 +136,46 @@ export class BooksService {
     return { total, byStatus, byCategory };
   }
 
+  async exportCsv(userId: string): Promise<string> {
+    const books = await this.prisma.book.findMany({
+      where: { userId },
+      select: {
+        title: true,
+        author: true,
+        status: true,
+        category: { select: { name: true } },
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return booksToCsv(books);
+  }
+
+  async importCsv(userId: string, csv: string): Promise<ImportResult> {
+    const parsed = parseBooksCsv(csv, await this.categoriesService.findAll());
+    if (!parsed.ok) {
+      throw new BadRequestException(parsed.errors);
+    }
+
+    const existing = await this.prisma.book.findMany({
+      where: { userId },
+      select: { title: true, author: true },
+    });
+    const newBooks = withoutDuplicates(parsed.books, existing);
+    if (newBooks.length > 0) {
+      await this.prisma.book.createMany({
+        data: inFileOrder(newBooks, userId),
+      });
+    }
+
+    return {
+      message: IMPORT_DONE_MESSAGE,
+      imported: newBooks.length,
+      skipped: parsed.books.length - newBooks.length,
+    };
+  }
+
   async findOne(userId: string, id: string) {
     const book = await this.prisma.book.findFirst({
       where: { id, userId },
@@ -205,6 +258,18 @@ export class BooksService {
     const categories = await this.categoriesService.findByIds(ids);
     return new Map(categories.map((category) => [category.id, category.name]));
   }
+}
+
+function inFileOrder(
+  books: ImportedBook[],
+  userId: string,
+): Prisma.BookCreateManyInput[] {
+  const importStartedAt = Date.now();
+  return books.map((book, position) => ({
+    ...book,
+    userId,
+    createdAt: new Date(importStartedAt + position),
+  }));
 }
 
 function createEmptyStatusCounts(): Record<BookStatus, number> {

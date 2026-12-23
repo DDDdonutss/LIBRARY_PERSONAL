@@ -1,0 +1,36 @@
+meta {
+  name: List - imported books keep file order
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/books
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{csvToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("baris terakhir file menjadi buku terbaru", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["Dune", "=1+1", "Cosmos"]);
+  });
+
+  test("status dan kategori terbaca dari label maupun kode", function () {
+    const byTitle = Object.fromEntries(res.body.data.map((book) => [book.title, book]));
+    expect(byTitle.Cosmos.status).to.equal("READING");
+    expect(byTitle.Cosmos.category.name).to.equal("Science");
+    expect(byTitle.Dune.status).to.equal("COMPLETED");
+    expect(byTitle.Dune.category.name).to.equal("Fiction");
+    expect(byTitle["=1+1"].author).to.equal("Penulis, Anonim");
+    expect(byTitle["=1+1"].status).to.equal("WANT_TO_READ");
+    expect(byTitle["=1+1"].category).to.equal(null);
+  });
+}

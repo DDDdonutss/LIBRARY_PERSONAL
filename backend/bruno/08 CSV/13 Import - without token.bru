@@ -1,0 +1,23 @@
+meta {
+  name: Import - without token
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/books/import
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "csv": "Judul,Penulis\r\nDune,Frank Herbert"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { BookCsvButtons } from '@/components/BookCsvButtons';
 import { BookFilters } from '@/components/BookFilters';
 import { BookTable } from '@/components/BookTable';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { Pagination } from '@/components/Pagination';
+import { SuccessAlert } from '@/components/SuccessAlert';
 import { errorMessages, getBooks, updateBook } from '@/lib/api';
 import {
   bookListHref,
@@ -19,6 +21,7 @@ import {
 import { rememberBookListHref } from '@/lib/navigation';
 import type { Book, BookList, BookStatus } from '@/lib/types';
 import { primaryButtonClass } from '@/lib/ui';
+import { useBookCsv } from '@/lib/useBookCsv';
 import { useCategories } from '@/lib/useCategories';
 
 interface ListState {
@@ -27,10 +30,10 @@ interface ListState {
   errors?: string[];
 }
 
-const loadingMessage = <p className="text-sm text-gray-600">Memuat…</p>;
+const loadingMessage = <p className="text-sm text-ink-muted">Memuat…</p>;
 
 const emptyBoxClass =
-  'rounded-lg border border-dashed border-gray-300 bg-white px-6 py-10 text-center text-sm text-gray-600';
+  'rounded-lg border border-dashed border-line-strong bg-surface px-6 py-10 text-center text-sm text-ink-muted';
 
 export default function BooksPage() {
   return (
@@ -51,6 +54,7 @@ function BookListView() {
   const [reloadCount, setReloadCount] = useState(0);
   const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [statusErrors, setStatusErrors] = useState<string[]>([]);
+  const csv = useBookCsv(() => setReloadCount((count) => count + 1));
 
   useEffect(() => {
     rememberBookListHref(href);
@@ -113,7 +117,7 @@ function BookListView() {
       ) : (
         <div className={emptyBoxClass}>
           <p>Belum ada buku.</p>
-          <Link href="/books/new" className="mt-2 inline-block font-medium text-blue-700 hover:underline">
+          <Link href="/books/new" className="mt-2 inline-block font-medium text-accent-ink hover:underline">
             Tambah buku pertama
           </Link>
         </div>
@@ -122,7 +126,7 @@ function BookListView() {
 
     return (
       <div className="space-y-4">
-        <p className="text-sm text-gray-600">{meta.total} buku</p>
+        <p className="text-sm text-ink-muted">{meta.total} buku</p>
         <BookTable
           books={data}
           savingIds={savingIds}
@@ -140,11 +144,21 @@ function BookListView() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-gray-900">Daftar Buku</h1>
-        <Link href="/books/new" className={primaryButtonClass}>
-          Tambah buku
-        </Link>
+        <h1 className="text-2xl font-semibold text-ink">Daftar Buku</h1>
+        <div className="flex flex-wrap gap-2">
+          <BookCsvButtons
+            task={csv.task}
+            onExport={() => void csv.exportCollection()}
+            onImport={(file) => void csv.importFile(file)}
+          />
+          <Link href="/books/new" className={primaryButtonClass}>
+            Tambah buku
+          </Link>
+        </div>
       </div>
+
+      <SuccessAlert message={csv.notice} />
+      <ErrorAlert messages={csv.errors} />
 
       <BookFilters
         query={query}

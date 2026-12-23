@@ -13,5 +13,5 @@ export default function HomePage() {
     router.replace(token ? '/books' : '/login');
   }, [token, router]);
 
-  return <p className="p-6 text-sm text-gray-600">Memuat…</p>;
+  return <p className="p-6 text-sm text-ink-muted">Memuat…</p>;
 }

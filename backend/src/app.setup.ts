@@ -1,13 +1,15 @@
-import { type INestApplication, ValidationPipe } from '@nestjs/common';
-import type { Express } from 'express';
+import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { PrismaExceptionFilter } from './prisma/prisma-exception.filter.js';
 
 const API_PREFIX = 'api/v1';
 const DEFAULT_CORS_ORIGIN = 'http://localhost:3000';
 const HEADERS_READABLE_BY_FRONTEND = ['Retry-After'];
+const JSON_BODY_LIMIT = '2mb';
 
-export function configureApp(app: INestApplication): void {
-  hidePoweredByHeader(app);
+export function configureApp(app: NestExpressApplication): void {
+  app.disable('x-powered-by');
+  app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.setGlobalPrefix(API_PREFIX);
   app.enableCors({
     origin: parseCorsOrigins(process.env.CORS_ORIGIN),
@@ -21,11 +23,6 @@ export function configureApp(app: INestApplication): void {
     }),
   );
   app.useGlobalFilters(new PrismaExceptionFilter(app.getHttpAdapter()));
-}
-
-function hidePoweredByHeader(app: INestApplication): void {
-  const expressApp: Express = app.getHttpAdapter().getInstance();
-  expressApp.disable('x-powered-by');
 }
 
 function parseCorsOrigins(value = DEFAULT_CORS_ORIGIN): string[] {

@@ -51,7 +51,7 @@ export default function RegisterPage() {
       footer={
         <>
           Sudah punya akun?{' '}
-          <Link href="/login" className="font-medium text-blue-700 hover:underline">
+          <Link href="/login" className="font-medium text-accent-ink hover:underline">
             Masuk
           </Link>
         </>
@@ -103,7 +103,7 @@ export default function RegisterPage() {
             onChange={(event) => setPassword(event.target.value)}
             className={inputClass}
           />
-          <p className="mt-1 text-xs text-gray-500">8–72 karakter.</p>
+          <p className="mt-1 text-xs text-ink-faint">8–72 karakter.</p>
         </div>
 
         <button type="submit" disabled={submitting} className={`${primaryButtonClass} w-full`}>
