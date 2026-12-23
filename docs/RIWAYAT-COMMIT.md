@@ -2,7 +2,7 @@
 
 Penjelasan dalam bahasa Indonesia untuk setiap commit di branch `main`: apa yang diubah dan apa maksudnya. Judul commit asli tetap apa adanya (bahasa Inggris, format Conventional Commits). History tidak ditulis ulang, karena SHA commit dirujuk di [`IMPLEMENTATION-LOG.md`](IMPLEMENTATION-LOG.md), di halaman PR, dan di issue.
 
-**Cakupan:** 96 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`b9ef62d`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/b9ef62d84b4bf3e4b9c87298a02f868942c59537) (merge PR #44, 2026-11-21). Commit sesudahnya dicatat pada pembaruan berikutnya.
+**Cakupan:** 115 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`34ba3c6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/34ba3c6519a0cf1bb39f78254484e072de82edc1) (merge PR #45, 2026-12-19). Commit sesudahnya dicatat pada pembaruan berikutnya.
 
 ## Cara Membaca
 
@@ -19,6 +19,8 @@ Penjelasan dalam bahasa Indonesia untuk setiap commit di branch `main`: apa yang
 | `chore` | Persiapan atau perawatan project |
 | `refactor` | Merapikan kode tanpa mengubah perilaku |
 | `style` | Format kode saja |
+| `build` | Dependensi dan alat build |
+| `ci` | Workflow CI di GitHub Actions |
 
 Teks dalam kurung setelah awalan menunjukkan bagian yang diubah, mis. `feat(auth)` berarti fitur baru di modul autentikasi.
 
@@ -32,6 +34,7 @@ Teks dalam kurung setelah awalan menunjukkan bagian yang diubah, mis. `feat(auth
 | 17 Nov 2026 | Hardening backend, token akun terhapus, rate limiting, unit test dan CI | [#24](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/24)–[#28](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/28) |
 | 18 Nov 2026 | Edit README lewat web GitHub | — |
 | 21 Nov 2026 | Frontend dalam 6 tahap, tes Bruno tambahan, dokumentasi rilis, panduan riwayat commit | [#35](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/35)–[#44](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/44) |
+| 19 Des 2026 | Audit dan perbaikan, kode tanpa komentar, tes dan CI frontend, urutan dan pencarian penulis | [#45](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/45) |
 
 ## Detail per PR
 
@@ -364,3 +367,30 @@ Menambahkan dokumen ini.
 | Commit | Tanggal | Judul asli | Maksud perubahan |
 |---|---|---|---|
 | [`7c4c1b3`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/7c4c1b3df851a1b3c79c4065aa9b488f8281e239) | 2026-11-21 | docs: add commit history guide in Indonesian | Menambahkan `docs/RIWAYAT-COMMIT.md`, yang menjelaskan 94 commit di `main` sampai PR #43 dalam bahasa Indonesia, per PR, dengan tautan ke setiap commit dan PR. History tidak ditulis ulang karena SHA-nya dirujuk di Implementation Log, PR, dan issue. Dokumen ini juga ditautkan dari README, dan PR #43 dicatat di Implementation Log. |
+
+### PR [#45](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/45) — Audit, clean code, urutan dan pencarian penulis
+
+Merge [`34ba3c6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/34ba3c6519a0cf1bb39f78254484e072de82edc1) · 2026-12-19 · branch `claude/perbaikan-peningkatan-2d23fa`
+
+Audit menyeluruh: perbaikan bug dan keamanan, kode tanpa komentar, serta tes dan CI untuk frontend. Lalu fitur urutan daftar buku dan pencarian berdasarkan penulis (PRD v1.7).
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`aa96605`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/aa96605c64097f37bffe39eae48f246a35994439) | 2026-12-19 | refactor(backend): replace comments with self-explanatory code | Menghapus semua komentar di kode backend, tes, schema Prisma, konfigurasi, dan workflow CI, lalu memindahkan maknanya ke nama (mis. `PrismaErrorCode`) dan fungsi kecil. Perilaku tidak berubah. |
+| [`ffd31a0`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/ffd31a02f6d5e26ef85ecc7c714ed8e0052a162c) | 2026-12-19 | refactor(frontend): replace comments with self-explanatory code | Menghapus semua komentar di frontend dan memindahkan maknanya ke nama tipe seperti `IsoDateTime` dan `SignedOut`. Perilaku tidak berubah. |
+| [`732094b`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/732094b170ba7b28cbd3a602df4e8daa98f2844f) | 2026-12-19 | fix(books): reject null status when creating a book | `POST /books` dengan `"status": null` kini ditolak 400; sebelumnya lolos validasi lalu gagal 500. Validator baru `IsOptionalButNotNull` juga dipakai untuk field `PATCH`. |
+| [`7179030`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/7179030b5b55c7ae2f5e847c8498eb4bc9aa1350) | 2026-12-19 | fix(security): expose Retry-After, hide X-Powered-By, and pin JWT to HS256 | Header `Retry-After` bisa dibaca frontend, header `X-Powered-By` tidak lagi dikirim, dan token hanya diterima bila ditandatangani HS256. |
+| [`5fc6e4b`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/5fc6e4baf5bc705cf0fc313447a983686a9c7ef2) | 2026-12-19 | chore(backend): format and lint every TypeScript file CI checks | `npm run format` dan lint kini mencakup `prisma/` dan file konfigurasi, sama dengan yang diperiksa CI, ditambah `npm run format:check`. |
+| [`7487168`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/74871685c490fdc1421e845ee215ec3ca77faad8) | 2026-12-19 | build(frontend): add Vitest for unit tests | Menambahkan Vitest 4.1.12 dan Vite 8.3.8 di frontend (versi yang sama dengan backend) untuk unit test di `lib/`. |
+| [`f8fba23`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/f8fba23ff8b8f92ffd265aaf7d4205acac2816ec) | 2026-12-19 | fix(frontend): reject emails the backend rejects | Form menolak email dengan akhiran domain satu huruf (mis. `a@b.c`), sama seperti backend, dan validasi form kini punya unit test. |
+| [`e9fd2dd`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/e9fd2dd238516c1b7693200ebd658c849d8decd8) | 2026-12-19 | fix(frontend): harden the API client | Request dibatalkan setelah 15 detik, pesan 429 menyebut sisa detik, garis miring di akhir `NEXT_PUBLIC_API_URL` diabaikan, dan sesi yang berakhir membawa pengguna ke halaman Masuk beserta halaman asalnya. |
+| [`6fc4af7`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/6fc4af72981916366ca98833a5379f345797232d) | 2026-12-19 | fix(frontend): keep book list state in the URL and recover from session errors | Pencarian, filter, dan halaman tersimpan di alamat, sehingga Back dan muat ulang tetap di posisi yang sama. Buku yang tidak lagi cocok dengan filter status hilang dari daftar, dan gagal memeriksa sesi menampilkan "Coba lagi" dan "Keluar". |
+| [`a2145fb`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/a2145fb65ee8cfdc7ee0c15b24fe496b2c5e773d) | 2026-12-19 | feat(frontend): add page titles, a 404 page, and security headers | Judul tab untuk setiap halaman, halaman 404 berbahasa Indonesia, dan header keamanan di setiap respons. |
+| [`08dceb6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/08dceb6f6faa9d8c6e9ac4f0e4913ddcfe60d2f3) | 2026-12-19 | ci: run frontend lint, unit tests, and build | Job CI baru untuk frontend: lint, unit test, dan build. |
+| [`a9d8d40`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/a9d8d40995bcaa030b963f8dbc8484eee9fbcf4c) | 2026-12-19 | docs: record the audit, fixes, and clean-code convention | Mencatat audit, perbaikan, dan konvensi kode tanpa komentar di API Contract, README, jobdesk, dan Implementation Log. |
+| [`57509a5`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/57509a55cb44fa0f1ecfb38d9f414c566bc03bd3) | 2026-12-19 | feat(books): sort the book list and search by author | `GET /books` menerima `sort` (`newest`, `title`, `author`) dengan urutan yang stabil, dan `search` juga mencocokkan penulis. |
+| [`b5d976c`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/b5d976c7800a089d6f41150be83d197599487c30) | 2026-12-19 | feat(frontend): sort the book list and search by author | Pilihan "Urutkan" (Terbaru, Judul A–Z, Penulis A–Z) di samping filter, tersimpan di alamat; kotak cari mencari judul atau penulis. |
+| [`33ee42c`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/33ee42c6b303e67083c9979790956590bf324423) | 2026-12-19 | test(api): remove comments from the Bruno collection | Menghapus komentar dan satu blok `docs` dari koleksi Bruno, sesuai konvensi tanpa komentar. |
+| [`2eac3e5`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/2eac3e566abdcb030085f44f9ded7474baed5952) | 2026-12-19 | test(api): cover sorting and author search in Bruno | Folder Bruno baru `07 Sort and Search` untuk urutan, pencarian penulis, dan nilai `sort` yang tidak valid. |
+| [`fb1e173`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/fb1e173fc708ccee75779f9b2f483b5670d095df) | 2026-12-19 | docs: record sorting and author search (PRD v1.7) | Menambahkan FR-15 dan pencarian penulis ke PRD v1.7, serta memperbarui API Contract, README, jobdesk, dan Implementation Log. |
+| [`5c24e6e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/5c24e6eafcd7d99fed291939d67706de287724e0) | 2026-12-19 | docs: record PR #45 | Mencatat PR #45 di Implementation Log. |
