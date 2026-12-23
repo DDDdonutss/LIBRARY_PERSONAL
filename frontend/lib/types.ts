@@ -17,6 +17,10 @@ export interface AuthResponse {
   accessToken: string;
 }
 
+export interface MessageResponse {
+  message: string;
+}
+
 export interface Category {
   id: string;
   name: string;

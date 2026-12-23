@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { errorMessages, exportBooksCsv, importBooksCsv } from './api';
-import { decodeCsvFile, exportFilename, importSummary, validateImportFile } from './bookCsv';
-import { saveFile } from './download';
+import { errorMessages, importBooksCsv } from './api';
+import { decodeCsvFile, importSummary, validateImportFile } from './bookCsv';
+import { downloadCollection } from './download';
 
 export type CsvTask = 'export' | 'import';
 
@@ -27,7 +27,7 @@ export function useBookCsv(onImported: () => void): BookCsv {
     setTask('export');
     showOutcome('', []);
     try {
-      saveFile(await exportBooksCsv(), exportFilename(new Date()));
+      await downloadCollection();
     } catch (error) {
       showOutcome('', errorMessages(error));
     } finally {

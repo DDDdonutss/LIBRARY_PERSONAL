@@ -7,30 +7,65 @@ function validateEmail(email: string): string[] {
   return [];
 }
 
+function validateNewPassword(password: string, label: string): string[] {
+  if (password.length < 8) return [`${label} minimal 8 karakter.`];
+  if (password.length > 72) return [`${label} maksimal 72 karakter.`];
+  return [];
+}
+
+function validateExistingPassword(password: string, label: string): string[] {
+  if (!password) return [`${label} wajib diisi.`];
+  if (password.length > 72) return [`${label} maksimal 72 karakter.`];
+  return [];
+}
+
+export function validateName(value: string): string[] {
+  const name = value.trim();
+  if (!name) return ['Nama wajib diisi.'];
+  if (name.length > 100) return ['Nama maksimal 100 karakter.'];
+  return [];
+}
+
 export function validateRegister(values: {
   name: string;
   email: string;
   password: string;
 }): string[] {
-  const errors: string[] = [];
-  const name = values.name.trim();
-
-  if (!name) errors.push('Nama wajib diisi.');
-  else if (name.length > 100) errors.push('Nama maksimal 100 karakter.');
-
-  errors.push(...validateEmail(values.email.trim()));
-
-  if (values.password.length < 8) errors.push('Password minimal 8 karakter.');
-  else if (values.password.length > 72) errors.push('Password maksimal 72 karakter.');
-
-  return errors;
+  return [
+    ...validateName(values.name),
+    ...validateEmail(values.email.trim()),
+    ...validateNewPassword(values.password, 'Password'),
+  ];
 }
 
 export function validateLogin(values: { email: string; password: string }): string[] {
-  const errors = validateEmail(values.email.trim());
+  return [
+    ...validateEmail(values.email.trim()),
+    ...validateExistingPassword(values.password, 'Password'),
+  ];
+}
 
-  if (!values.password) errors.push('Password wajib diisi.');
-  else if (values.password.length > 72) errors.push('Password maksimal 72 karakter.');
+export function validateCurrentPassword(password: string): string[] {
+  return validateExistingPassword(password, 'Password saat ini');
+}
+
+export function validatePasswordChange(values: {
+  currentPassword: string;
+  newPassword: string;
+  repeatedPassword: string;
+}): string[] {
+  const { currentPassword, newPassword, repeatedPassword } = values;
+  const errors = [
+    ...validateCurrentPassword(currentPassword),
+    ...validateNewPassword(newPassword, 'Password baru'),
+  ];
+
+  if (newPassword && newPassword === currentPassword) {
+    errors.push('Password baru harus berbeda dari password saat ini.');
+  }
+  if (repeatedPassword !== newPassword) {
+    errors.push('"Ulangi password baru" harus sama dengan password baru.');
+  }
 
   return errors;
 }

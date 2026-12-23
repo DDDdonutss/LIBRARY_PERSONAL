@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, exportBooksCsv, getBooks, importBooksCsv } from './api';
+import {
+  ApiError,
+  apiFetch,
+  changePassword,
+  deleteAccount,
+  exportBooksCsv,
+  getBooks,
+  importBooksCsv,
+  updateProfile,
+} from './api';
 
 const API_URL = 'http://api.test/api/v1';
 
@@ -149,6 +158,70 @@ describe('apiFetch', () => {
       status: 500,
       messages: ['Terjadi kesalahan, coba lagi'],
     });
+  });
+});
+
+describe('Akun', () => {
+  it('updateProfile mengirim nama baru dan mengembalikan user', async () => {
+    stubSignedInBrowser('/account');
+    const user = {
+      id: 'user-1',
+      name: 'Nama Baru',
+      email: 'panji@example.com',
+      createdAt: '2026-11-17T00:00:00.000Z',
+    };
+    const fetchMock = stubFetch(jsonResponse(200, user));
+
+    await expect(updateProfile({ name: 'Nama Baru' })).resolves.toEqual(user);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/me`,
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ name: 'Nama Baru' }) }),
+    );
+  });
+
+  it('changePassword mengirim password saat ini dan password baru', async () => {
+    stubSignedInBrowser('/account');
+    const fetchMock = stubFetch(jsonResponse(200, { message: 'Password berhasil diganti' }));
+    const input = { currentPassword: 'password123', newPassword: 'password-baru-456' };
+
+    await changePassword(input);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/change-password`,
+      expect.objectContaining({ method: 'POST', body: JSON.stringify(input) }),
+    );
+  });
+
+  it('deleteAccount mengirim password saat ini', async () => {
+    stubSignedInBrowser('/account');
+    const fetchMock = stubFetch(jsonResponse(200, { message: 'Akun berhasil dihapus' }));
+
+    await deleteAccount({ currentPassword: 'password123' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/delete-account`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: 'password123' }),
+      }),
+    );
+  });
+
+  it('password saat ini yang salah tidak mengeluarkan user', async () => {
+    const { storage, replace } = stubSignedInBrowser('/account');
+    stubFetch(
+      jsonResponse(400, {
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Password saat ini salah',
+      }),
+    );
+
+    await expect(deleteAccount({ currentPassword: 'salah' })).rejects.toMatchObject({
+      messages: ['Password saat ini salah'],
+    });
+    expect(storage.has('accessToken')).toBe(true);
+    expect(replace).not.toHaveBeenCalled();
   });
 });
 
