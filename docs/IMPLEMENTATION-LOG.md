@@ -36,7 +36,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`) |
 | 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard, ekspor dan impor CSV, tanggal baca) |
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
-| 7 — API Testing | ✅ Completed (Bruno 130 request / 216 tes; e2e 100 tes; unit backend 183 tes; unit frontend 177 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
+| 7 — API Testing | ✅ Completed (Bruno 130 request / 216 tes; e2e 100 tes; unit backend 185 tes; unit frontend 179 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
 | 9 — Finalization | ⏳ In Progress (PR #1–#50 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) selesai 2026-12-24 di `feature/reading-dates-and-print`, belum di-merge; demo belum) |
 
@@ -1854,6 +1854,8 @@ Satu akun uji tanpa buku (`redirect.1798038422@example.com`) dibuat di database 
 - `6ea4a78` `feat(frontend): print the book list as an invoice-style report`
 - `81aa32c` `test(api): cover reading dates in Bruno`
 - `caa4ba2` `docs: record the merge of PR #50`
+- `4a3c2a5` `docs: record reading dates and the printable report (PRD v1.10)`
+- `a5aafac` `test: cover clearing dates, the 1900 limit, and undated finished books`
 - commit dokumen ini
 
 Team Lead memilih fitur no. 1 (tanggal baca) dari daftar usulan dan meminta daftar buku bisa dicetak "layaknya invoice". Setelah melihat contohnya, Team Lead memilih versi **tanpa harga**: aplikasi tidak menyimpan harga, dan total di laporan adalah jumlah buku.
@@ -1892,13 +1894,14 @@ Tes ditulis dan dilihat gagal lebih dulu di setiap tahap:
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Backend unit | ✅ 183/183 (67 baru) |
+| Backend unit | ✅ 185/185 (69 baru) |
 | Backend e2e | ✅ 100/100 (23 baru) |
 | 15 tes e2e tanggal baca dengan server di zona waktu Los Angeles (UTC−8), UTC, dan Kiritimati (UTC+14) | ✅ 15/15 di ketiganya |
 | Backend lint, typecheck, format, build | ✅ |
-| Frontend unit | ✅ 177/177 (55 baru) |
+| Frontend unit | ✅ 179/179 (57 baru) |
 | Frontend lint, typecheck, build | ✅ |
 | Bruno lengkap | ✅ 130 request, 216/216 tes (folder baru `09 Reading Dates`: 17 request, 33 tes). Sebelum koleksi diperbarui, tepat enam tes lama gagal, semuanya karena bentuk data yang memang berubah |
+| Uji mutasi: 47 aturan tanggal, filter tahun, CSV, dan laporan dirusak satu per satu | ✅ 42 tertangkap tes (38 unit, 4 e2e). Empat menunjukkan perilaku yang benar tetapi belum dijaga tes; ditambah 4 tes (`a5aafac`), masing-masing terbukti gagal saat aturannya dirusak. Satu setara dengan kode asli |
 | Migration di database yang sudah berisi buku | ✅ Sebelum `npm run db:migrate`, `GET /books` menjawab 500; sesudahnya 200, dan buku lama utuh dengan kedua tanggal `null` |
 
 Hasil cetak diperiksa sebagai PDF dari Microsoft Edge, di tema terang dan gelap:

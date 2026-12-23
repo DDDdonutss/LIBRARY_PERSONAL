@@ -4,7 +4,7 @@
 **Status:** Lengkap untuk scope PRD v1.10 — diperbarui setiap kali endpoint berubah.
 **Pemilik:** Panji (Backend). Perubahan kontrak wajib diinformasikan ke Frontend Developer.
 
-Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 130 request / 216 tes) dan e2e test (`npm run test:e2e`, 100 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 183 tes) mencakup aturan tanggal baca (§4.2), logika `GET /books/stats`, pencarian, filter tahun, dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
+Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 130 request / 216 tes) dan e2e test (`npm run test:e2e`, 100 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 185 tes) mencakup aturan tanggal baca (§4.2), logika `GET /books/stats`, pencarian, filter tahun, dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
 
 ---
 

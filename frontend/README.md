@@ -45,7 +45,7 @@ Buka **`http://localhost:3000`** (bukan `127.0.0.1:3000`).
 | `npm run build` | Build produksi, termasuk pemeriksaan TypeScript |
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | ESLint (aturan Next.js, React Hooks, dan TypeScript) |
-| `npm test` | Unit test Vitest untuk fungsi di `lib/` (177 tes) |
+| `npm test` | Unit test Vitest untuk fungsi di `lib/` (179 tes) |
 
 ## 4. Halaman
 
@@ -159,7 +159,7 @@ frontend/
 
 ## 7. Pengujian
 
-`npm test` menjalankan 177 unit test (Vitest) untuk validasi form, klien API (token, timeout, 401, 413, 429, alamat API, ekspor dan impor CSV, pengambilan semua halaman), parameter daftar buku di alamat (termasuk urutan dan tahun selesai), tanggal baca, isi laporan cetak, alamat Masuk dan daftar buku terakhir, konversi form buku, nama file ekspor, pemeriksaan dan pembacaan file impor, ringkasan impor, serta pilihan tema (membaca, menyimpan, memasang, dan skrip `<head>`). CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
+`npm test` menjalankan 179 unit test (Vitest) untuk validasi form, klien API (token, timeout, 401, 413, 429, alamat API, ekspor dan impor CSV, pengambilan semua halaman), parameter daftar buku di alamat (termasuk urutan dan tahun selesai), tanggal baca, isi laporan cetak, alamat Masuk dan daftar buku terakhir, konversi form buku, nama file ekspor, pemeriksaan dan pembacaan file impor, ringkasan impor, serta pilihan tema (membaca, menyimpan, memasang, dan skrip `<head>`). CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
 
 Sebelum membuat PR, jalankan ketiga perintah itu, lalu uji manual:
 

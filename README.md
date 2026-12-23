@@ -18,7 +18,7 @@ Aplikasi web untuk mengelola koleksi buku pribadi dengan dukungan banyak akun. S
 | Bagian | Status |
 |---|---|
 | Backend | ✅ Selesai untuk scope PRD v1.10 (termasuk `GET /books/stats` untuk dashboard, urutan dan pencarian penulis di `GET /books`, ekspor dan impor CSV, serta tanggal mulai dan selesai baca) — semua endpoint diimplementasikan dan diuji |
-| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status, tanggal baca, ekspor dan impor CSV, cetak laporan), dan dashboard, dengan tema terang, gelap, atau ikuti sistem. Pencarian, filter, urutan, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (177 unit test), dan `npm run build` lolos dan dijalankan CI |
+| Frontend | ✅ Semua halaman selesai (issue #29–#34): daftar akun, masuk, keluar, kelola buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status, tanggal baca, ekspor dan impor CSV, cetak laporan), dan dashboard, dengan tema terang, gelap, atau ikuti sistem. Pencarian, filter, urutan, dan halaman tersimpan di alamat. `npm run lint`, `npm test` (179 unit test), dan `npm run build` lolos dan dijalankan CI |
 | Integrasi frontend–backend | ✅ Alur lengkap diuji di browser terhadap backend dan database lokal, termasuk isolasi data antar-akun dan penanganan error |
 
 Rincian progres dan bukti pengujian: [`docs/IMPLEMENTATION-LOG.md`](docs/IMPLEMENTATION-LOG.md).

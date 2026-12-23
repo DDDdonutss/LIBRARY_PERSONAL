@@ -101,7 +101,7 @@ Tanpa `npm run db:migrate`, `GET /books` menjawab 500 karena kolom barunya belum
 | `npm run lint` | Lint dengan oxlint (`src/`, `test/`, `prisma/`) |
 | `npm run format` | Format kode dengan Prettier (`src/`, `test/`, `prisma/`, dan file konfigurasi `*.ts` di folder `backend/`) |
 | `npm run format:check` | Cek format yang sama tanpa mengubah file (dipakai CI) |
-| `npm test` | Unit test (Vitest, tanpa database, 183 tes): `AuthService` (register, login, user saat ini), `BooksService` (pencarian judul atau penulis, urutan, filter tahun, statistik, pemetaan error update/hapus), nilai `sort` dan `finishedYear`, aturan status dan tanggal baca, pembaca tanggal ISO dan spreadsheet, pembaca dan penulis CSV beserta pemetaan kolom, validasi baris, dan duplikat impor, konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
+| `npm test` | Unit test (Vitest, tanpa database, 185 tes): `AuthService` (register, login, user saat ini), `BooksService` (pencarian judul atau penulis, urutan, filter tahun, statistik, pemetaan error update/hapus), nilai `sort` dan `finishedYear`, aturan status dan tanggal baca, pembaca tanggal ISO dan spreadsheet, pembaca dan penulis CSV beserta pemetaan kolom, validasi baris, dan duplikat impor, konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
 | `npm run test:e2e` | E2E test: seluruh API terhadap database dari `.env` (lihat §5) |
 
 Saat mengembangkan schema, buat migration baru dengan `npx prisma migrate dev --name <nama_perubahan>`.
