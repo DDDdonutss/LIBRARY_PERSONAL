@@ -1,3 +1,4 @@
+import { toLocalDate } from './date';
 import type { ImportResult } from './types';
 
 export const CSV_FILE_TYPES = '.csv,text/csv';
@@ -11,9 +12,7 @@ interface FileFacts {
 }
 
 export function exportFilename(date: Date): string {
-  const twoDigits = (value: number) => String(value).padStart(2, '0');
-  const day = `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
-  return `koleksi-buku-${day}.csv`;
+  return `koleksi-buku-${toLocalDate(date)}.csv`;
 }
 
 export function validateImportFile({ name, size }: FileFacts): string[] {

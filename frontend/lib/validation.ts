@@ -1,3 +1,8 @@
+import type { BookInput } from './api';
+import { DATE_LABELS } from './labels';
+import { DATE_FIELDS_BY_STATUS, EARLIEST_READING_DATE } from './readingDates';
+import type { IsoDate } from './types';
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function validateEmail(email: string): string[] {
@@ -35,10 +40,10 @@ export function validateLogin(values: { email: string; password: string }): stri
   return errors;
 }
 
-export function validateBook(values: { title: string; author: string }): string[] {
+export function validateBook(book: BookInput, today: IsoDate): string[] {
   const errors: string[] = [];
-  const title = values.title.trim();
-  const author = values.author.trim();
+  const title = book.title.trim();
+  const author = book.author.trim();
 
   if (!title) errors.push('Judul wajib diisi.');
   else if (title.length > 200) errors.push('Judul maksimal 200 karakter.');
@@ -46,5 +51,20 @@ export function validateBook(values: { title: string; author: string }): string[
   if (!author) errors.push('Penulis wajib diisi.');
   else if (author.length > 150) errors.push('Penulis maksimal 150 karakter.');
 
+  return [...errors, ...validateReadingDates(book, today)];
+}
+
+function validateReadingDates(book: BookInput, today: IsoDate): string[] {
+  const errors = DATE_FIELDS_BY_STATUS[book.status]
+    .filter((field) => {
+      const date = book[field];
+      return date && (date < EARLIEST_READING_DATE || date > today);
+    })
+    .map((field) => `${DATE_LABELS[field]} harus antara 1 Januari 1900 dan hari ini.`);
+
+  const { startedOn, finishedOn } = book;
+  if (startedOn && finishedOn && finishedOn < startedOn) {
+    errors.push('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+  }
   return errors;
 }

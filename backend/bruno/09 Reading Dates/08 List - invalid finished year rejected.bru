@@ -1,0 +1,25 @@
+meta {
+  name: List - invalid finished year rejected
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/books?finishedYear=dua
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("pesan menyebut parameter yang salah", function () {
+    expect(res.body.message).to.include("finishedYear must be an integer number");
+  });
+}

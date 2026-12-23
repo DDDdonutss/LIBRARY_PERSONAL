@@ -1,5 +1,5 @@
 import { clearToken, getToken } from './auth';
-import { bookListSearchParams, type BookListQuery } from './bookListQuery';
+import { bookListSearchParams, FIRST_PAGE, type BookListQuery } from './bookListQuery';
 import { currentPathWithQuery, loginHref } from './navigation';
 import type {
   ApiErrorBody,
@@ -11,12 +11,14 @@ import type {
   Category,
   DeleteBookResponse,
   ImportResult,
+  IsoDate,
   User,
 } from './types';
 import { withQuery } from './url';
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const LOGIN_ENDPOINT = '/auth/login';
+const MAX_BOOKS_PER_PAGE = 100;
 
 const HttpStatus = {
   BadRequest: 400,
@@ -192,11 +194,25 @@ export interface BookInput {
   title: string;
   author: string;
   status: BookStatus;
+  startedOn: IsoDate | null;
+  finishedOn: IsoDate | null;
   categoryId: string | null;
 }
 
-export function getBooks(query: BookListQuery) {
-  return apiFetch<BookList>(withQuery('/books', bookListSearchParams(query)));
+export function getBooks(query: BookListQuery, limit?: number) {
+  const params = bookListSearchParams(query);
+  if (limit) params.set('limit', String(limit));
+  return apiFetch<BookList>(withQuery('/books', params));
+}
+
+export async function getAllBooks(query: BookListQuery): Promise<Book[]> {
+  const firstPage = await getBooks({ ...query, page: FIRST_PAGE }, MAX_BOOKS_PER_PAGE);
+  const books = [...firstPage.data];
+  for (let page = FIRST_PAGE + 1; page <= firstPage.meta.totalPages; page++) {
+    const { data } = await getBooks({ ...query, page }, MAX_BOOKS_PER_PAGE);
+    books.push(...data);
+  }
+  return books;
 }
 
 export function getBook(id: string) {

@@ -1,4 +1,5 @@
 import { maxLength } from 'class-validator';
+import { toDateOnly } from '../common/dates/date-only.js';
 import { BookStatus } from '../generated/prisma/enums.js';
 import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from './book-limits.js';
 import {
@@ -9,6 +10,13 @@ import {
   toCsvRow,
   unprotectFormula,
 } from './csv/csv.js';
+import { createDateReader } from './csv/csv-date.js';
+import {
+  changeProgress,
+  findProgressProblems,
+  NOT_STARTED,
+  type ReadingProgress,
+} from './reading-progress.js';
 
 export const MAX_IMPORTED_BOOKS = 500;
 const MAX_REPORTED_ERRORS = 10;
@@ -20,6 +28,8 @@ const EXPORT_COLUMNS = [
   'Penulis',
   'Status',
   'Kategori',
+  'Tanggal mulai',
+  'Tanggal selesai',
   'Ditambahkan',
   'Terakhir diubah',
 ];
@@ -29,6 +39,8 @@ const COLUMN_ALIASES = {
   author: ['penulis', 'author'],
   status: ['status'],
   category: ['kategori', 'category'],
+  startedOn: ['tanggal mulai', 'start date'],
+  finishedOn: ['tanggal selesai', 'finish date'],
 };
 
 const STATUS_LABELS: Record<BookStatus, string> = {
@@ -48,6 +60,8 @@ export interface ExportedBook {
   title: string;
   author: string;
   status: BookStatus;
+  startedOn: Date | null;
+  finishedOn: Date | null;
   category: { name: string } | null;
   createdAt: Date;
   updatedAt: Date;
@@ -58,8 +72,7 @@ export interface BookIdentity {
   author: string;
 }
 
-export interface ImportedBook extends BookIdentity {
-  status?: BookStatus;
+export interface ImportedBook extends BookIdentity, ReadingProgress {
   categoryId: string | null;
 }
 
@@ -76,6 +89,8 @@ interface Columns {
   author: number;
   status?: number;
   category?: number;
+  startedOn?: number;
+  finishedOn?: number;
 }
 
 interface CsvRecord {
@@ -116,7 +131,7 @@ export function parseBooksCsv(
     return failure(`File CSV berisi lebih dari ${MAX_IMPORTED_BOOKS} buku`);
   }
 
-  const reader = createBookReader(columns, categories);
+  const reader = createBookReader(records, columns, categories);
   const books: ImportedBook[] = [];
   const errors: string[] = [];
   for (const record of records) {
@@ -133,12 +148,12 @@ export function parseBooksCsv(
     : { ok: true, books };
 }
 
-export function withoutDuplicates(
-  books: ImportedBook[],
+export function withoutDuplicates<Book extends BookIdentity>(
+  books: Book[],
   existing: BookIdentity[],
-): ImportedBook[] {
+): Book[] {
   const seen = new Set(existing.map(identityKey));
-  const unique: ImportedBook[] = [];
+  const unique: Book[] = [];
   for (const book of books) {
     const key = identityKey(book);
     if (!seen.has(key)) {
@@ -155,6 +170,8 @@ function toExportFields(book: ExportedBook): string[] {
     protectFormula(book.author),
     STATUS_LABELS[book.status],
     book.category?.name ?? '',
+    book.startedOn ? toDateOnly(book.startedOn) : '',
+    book.finishedOn ? toDateOnly(book.finishedOn) : '',
     book.createdAt.toISOString(),
     book.updatedAt.toISOString(),
   ];
@@ -189,41 +206,40 @@ function findColumns(header: string[]): Columns | null {
     author,
     status: indexOf(COLUMN_ALIASES.status),
     category: indexOf(COLUMN_ALIASES.category),
+    startedOn: indexOf(COLUMN_ALIASES.startedOn),
+    finishedOn: indexOf(COLUMN_ALIASES.finishedOn),
   };
 }
 
-function createBookReader(columns: Columns, categories: CategoryOption[]) {
+function createBookReader(
+  records: CsvRecord[],
+  columns: Columns,
+  categories: CategoryOption[],
+) {
   const categoryIdByName = new Map(
     categories.map((category) => [category.name.toLowerCase(), category.id]),
   );
   const categoryChoices = listChoices(
     categories.map((category) => category.name).sort(),
   );
-  const statusChoices = listChoices(Object.values(STATUS_LABELS));
+  const readProgress = createProgressReader(records, columns);
 
   return ({
     cells,
     rowNumber,
   }: CsvRecord):
     { ok: true; book: ImportedBook } | { ok: false; errors: string[] } => {
-    const cellAt = (index?: number) =>
-      index === undefined ? '' : (cells[index] ?? '').trim();
-    const title = unprotectFormula(cellAt(columns.title));
-    const author = unprotectFormula(cellAt(columns.author));
-    const statusText = cellAt(columns.status);
-    const categoryText = cellAt(columns.category);
-    const status = STATUS_BY_NAME.get(statusText.toLowerCase());
+    const title = unprotectFormula(cellAt(cells, columns.title));
+    const author = unprotectFormula(cellAt(cells, columns.author));
+    const { progress, progressProblems } = readProgress(cells);
+    const categoryText = cellAt(cells, columns.category);
     const categoryId = categoryIdByName.get(categoryText.toLowerCase());
 
     const problems = [
       ...checkText(title, 'Judul', MAX_TITLE_LENGTH),
       ...checkText(author, 'Penulis', MAX_AUTHOR_LENGTH),
+      ...progressProblems,
     ];
-    if (statusText && !status) {
-      problems.push(
-        `Status "${statusText}" tidak dikenal (pilih ${statusChoices})`,
-      );
-    }
     if (categoryText && !categoryId) {
       problems.push(
         `Kategori "${categoryText}" tidak dikenal (pilih ${categoryChoices})`,
@@ -238,9 +254,72 @@ function createBookReader(columns: Columns, categories: CategoryOption[]) {
     }
     return {
       ok: true,
-      book: { title, author, status, categoryId: categoryId ?? null },
+      book: { title, author, ...progress, categoryId: categoryId ?? null },
     };
   };
+}
+
+function createProgressReader(records: CsvRecord[], columns: Columns) {
+  const statusChoices = listChoices(Object.values(STATUS_LABELS));
+  const findPossibleDates = createDateReader(
+    records.flatMap(({ cells }) => [
+      cellAt(cells, columns.startedOn),
+      cellAt(cells, columns.finishedOn),
+    ]),
+  );
+
+  return (cells: string[]) => {
+    const statusText = cellAt(cells, columns.status);
+    const startText = cellAt(cells, columns.startedOn);
+    const finishText = cellAt(cells, columns.finishedOn);
+    const status = STATUS_BY_NAME.get(statusText.toLowerCase());
+    const startDates = findPossibleDates(startText);
+    const finishDates = findPossibleDates(finishText);
+
+    const readingProblems = [
+      ...checkDate(startText, 'Tanggal mulai', startDates),
+      ...checkDate(finishText, 'Tanggal selesai', finishDates),
+    ];
+    if (statusText && !status) {
+      readingProblems.unshift(
+        `Status "${statusText}" tidak dikenal (pilih ${statusChoices})`,
+      );
+    }
+
+    const progress = changeProgress(NOT_STARTED, {
+      status,
+      startedOn: startDates.at(0),
+      finishedOn: finishDates.at(0),
+    });
+    return {
+      progress,
+      progressProblems:
+        readingProblems.length > 0
+          ? readingProblems
+          : findProgressProblems(progress),
+    };
+  };
+}
+
+function cellAt(cells: string[], index?: number): string {
+  return index === undefined ? '' : (cells[index] ?? '').trim();
+}
+
+function checkDate(
+  text: string,
+  label: string,
+  possibleDates: string[],
+): string[] {
+  if (text === '' || possibleDates.length === 1) {
+    return [];
+  }
+  return possibleDates.length === 0
+    ? [
+        `${label} "${text}" tidak dikenal (tulis TTTT-BB-HH, misalnya 2026-01-17)`,
+      ]
+    : [
+        `${label} "${text}" bisa berarti ${possibleDates.join(' atau ')} (tulis TTTT-BB-HH)`,
+      ];
 }
 
 function checkText(value: string, label: string, limit: number): string[] {

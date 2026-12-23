@@ -1,0 +1,34 @@
+meta {
+  name: Create - completed without dates
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+body:json {
+  {
+    "title": "Negeri 5 Menara",
+    "author": "Ahmad Fuadi",
+    "status": "COMPLETED"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("tanggal tidak diisi otomatis", function () {
+    expect(res.body.startedOn).to.equal(null);
+    expect(res.body.finishedOn).to.equal(null);
+  });
+}

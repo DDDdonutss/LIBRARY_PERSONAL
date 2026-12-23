@@ -2,8 +2,8 @@
 # Backend, Database & Integration Developer
 
 **Project:** Personal Library Management  
-**Version:** 1.13  
-**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.13 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
+**Version:** 1.14  
+**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.14 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
 **Role:** Team Lead, Backend Developer, Database Developer, Integration Developer
 
 ---
@@ -64,10 +64,12 @@ Mengimplementasikan:
 - Search berdasarkan judul atau penulis.
 - Filter status.
 - Filter kategori.
+- Filter tahun selesai dibaca.
 - Pagination.
-- Urutan daftar: terbaru, judul A–Z, penulis A–Z.
+- Urutan daftar: terbaru, judul A–Z, penulis A–Z, terakhir selesai dibaca.
+- Tanggal mulai dan selesai baca, sesuai status buku.
 - Ekspor koleksi ke CSV dan impor buku dari CSV (buku yang sudah ada dilewati).
-- Statistik koleksi (total, per status, per kategori) untuk dashboard.
+- Statistik koleksi (total, per status, per kategori, selesai per tahun) untuk dashboard.
 
 ### E. Category API
 Mengimplementasikan:
@@ -123,6 +125,8 @@ Tanggung jawab:
 - title
 - author
 - status
+- startedOn
+- finishedOn
 - userId
 - categoryId
 - createdAt
@@ -145,6 +149,7 @@ Tanggung jawab:
 - Nama kategori unik.
 - UserId wajib.
 - CategoryId nullable.
+- StartedOn dan finishedOn nullable.
 - Status menggunakan enum.
 - Foreign key harus valid.
 
@@ -154,7 +159,8 @@ Tanggung jawab:
 - Hapus user → buku ikut terhapus (`onDelete: Cascade`).
 - Hapus kategori → `categoryId` buku menjadi `null` (`onDelete: SetNull`).
 - Index: `Book.userId`, `Book.categoryId`, dan `(userId, status)` untuk filter.
-- Migration awal: `prisma/migrations/20261113060551_init`.
+- Tanggal baca bertipe `DATE` (`@db.Date`): tanpa jam, sehingga tidak bergeser di zona waktu lain. Aturan status dan urutannya diperiksa di service (`reading-progress.ts`), bukan di database.
+- Migration: `20261113060551_init` (awal) dan `20261223165400_add_reading_dates` (dua kolom tanggal baca; buku lama mendapat `null`).
 
 ## 5. Backend Functional Requirements
 
@@ -231,7 +237,8 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 - search (judul atau penulis)
 - status
 - categoryId
-- sort (`newest`, `title`, `author`)
+- finishedYear
+- sort (`newest`, `title`, `author`, `finished`)
 
 ### Error Handling
 Gunakan HTTP status yang sesuai:
@@ -250,10 +257,10 @@ Rancangan awal di versi 1.0 diikuti; struktur di bawah adalah hasil implementasi
 
 ```text
 backend/
-├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV
+├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV, 09 Reading Dates
 ├── prisma/
 │   ├── schema.prisma
-│   ├── migrations/              # 20261113060551_init
+│   ├── migrations/              # 20261113060551_init, 20261223165400_add_reading_dates
 │   └── seed.ts                  # Seed kategori global (npm run db:seed)
 ├── prisma7.config.ts            # Konfigurasi Prisma 7 (schema, migration, seed, DATABASE_URL)
 ├── test/
@@ -277,14 +284,18 @@ backend/
 │   │   ├── books.service.ts
 │   │   ├── books.service.spec.ts  # Unit test statistik (npm test)
 │   │   ├── books.module.ts
+│   │   ├── reading-progress.ts  # Aturan status dan tanggal baca (+ spec)
+│   │   ├── book-csv.ts          # Kolom, validasi baris, dan duplikat impor (+ spec)
+│   │   ├── csv/                 # csv.ts (RFC 4180), csv-date.ts (tanggal ISO dan spreadsheet) (+ spec)
 │   │   └── dto/                 # create-book, update-book, query-books (+ spec batas page)
 │   ├── categories/
 │   │   ├── categories.controller.ts
 │   │   ├── categories.service.ts
 │   │   └── categories.module.ts
 │   ├── common/
+│   │   ├── dates/               # date-only.ts: tanggal tanpa jam (+ spec)
 │   │   ├── transforms/          # trim-string.ts (dipakai DTO auth dan books)
-│   │   └── validators/          # is-optional-but-not-null.ts (boleh tidak dikirim, tidak boleh null)
+│   │   └── validators/          # is-optional-but-not-null.ts (boleh tidak dikirim, tidak boleh null), is-date-only.ts
 │   ├── prisma/
 │   │   ├── prisma.service.ts
 │   │   ├── prisma.module.ts
@@ -397,7 +408,7 @@ Urutan pengerjaan aktual: Category API dikerjakan **sebelum** Book Management, k
 
 ## 11. Testing Checklist
 
-Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 113 request / 183 tes), e2e test (`npm run test:e2e`, 77 tes), dan unit test (`npm test`, 116 tes: `AuthService`, `BooksService` termasuk pencarian dan urutan, nilai `sort`, pembaca dan penulis CSV, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
+Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 130 request / 216 tes), e2e test (`npm run test:e2e`, 100 tes), dan unit test (`npm test`, 185 tes: `AuthService`, `BooksService` termasuk pencarian dan urutan, nilai `sort` dan `finishedYear`, aturan tanggal baca, pembaca dan penulis CSV beserta tanggalnya, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
 
 ### Authentication
 - [x] Register berhasil.
@@ -418,12 +429,13 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 113 request / 18
 - [x] Update berhasil.
 - [x] Delete berhasil.
 - [x] Search berhasil. *(judul atau penulis; `%`, `_`, `\` dicari apa adanya)*
-- [x] Sort berhasil. *(`newest`, `title`, `author`; nilai lain → 400)*
-- [x] Filter berhasil.
+- [x] Sort berhasil. *(`newest`, `title`, `author`, `finished`; nilai lain → 400)*
+- [x] Filter berhasil. *(status, kategori, dan tahun selesai termasuk 1 Januari dan 31 Desember)*
+- [x] Tanggal baca berhasil. *(tanpa jam; sesuai status; tidak terbalik, tidak di masa depan; diuji di zona waktu UTC-8, UTC, dan UTC+14)*
 - [x] Pagination berhasil. *(termasuk batas atas `page`: di luar rentang → 400, bukan 500)*
-- [x] Statistik koleksi benar (per status, per kategori) dan hanya menghitung buku user sendiri.
-- [x] Ekspor CSV berhasil. *(UTF-8 dengan BOM, label status Indonesia, buku paling lama dulu, judul berawalan `=` diamankan)*
-- [x] Impor CSV berhasil. *(koma atau titik koma; buku yang sudah ada dilewati; satu baris salah → 400 dengan nomor baris dan tidak ada yang disimpan; 500 buku diterima; body > 2 MB → 413)*
+- [x] Statistik koleksi benar (per status, per kategori, selesai per tahun) dan hanya menghitung buku user sendiri.
+- [x] Ekspor CSV berhasil. *(UTF-8 dengan BOM, label status Indonesia, tanggal baca, buku paling lama dulu, judul berawalan `=` diamankan)*
+- [x] Impor CSV berhasil. *(koma atau titik koma; tanggal ISO atau format spreadsheet, yang bermakna ganda ditolak; buku yang sudah ada dilewati; satu baris salah → 400 dengan nomor baris dan tidak ada yang disimpan; 500 buku diterima; body > 2 MB → 413)*
 
 ### Data Ownership
 - [x] Pengguna A hanya melihat buku miliknya.
@@ -504,3 +516,4 @@ Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9�
 | 1.11 | 2026-12-19 | Perbaikan dan clean code: §6 token HS256, `Retry-After` terbaca frontend, tanpa `X-Powered-By`; §8 file baru (`common/validators/`, `prisma/prisma-errors.ts`); §11 jumlah tes e2e (56), CI frontend, checklist token HS256 dan `status: null` |
 | 1.12 | 2026-12-19 | Fitur urutan dan pencarian penulis (PRD v1.7): §2D cakupan Book Management API; §7 query parameter `sort` dan `search` judul atau penulis; §8 folder Bruno `07 Sort and Search`; §11 jumlah tes dan checklist sort |
 | 1.13 | 2026-12-19 | Fitur ekspor dan impor CSV (PRD v1.8): §2D cakupan Book Management API; §7 response ekspor, request/response impor, status 200 dan 413; §8 folder Bruno `08 CSV`; §11 jumlah tes dan checklist ekspor, impor, serta kepemilikan data |
+| 1.14 | 2026-12-24 | Fitur tanggal baca (PRD v1.10): §2D cakupan Book Management API; §4 dua kolom dan migration baru; §7 query parameter `finishedYear` dan `sort=finished`; §8 file baru dan folder Bruno `09 Reading Dates`; §11 jumlah tes dan checklist tanggal baca |

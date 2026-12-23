@@ -35,14 +35,35 @@ describe('QueryBooksDto.sort', () => {
     expect(plainToInstance(QueryBooksDto, {}).sort).toBe('newest');
   });
 
-  it.each(['newest', 'title', 'author'])('sort=%s diterima', async (sort) => {
-    await expect(invalidProperties({ sort })).resolves.toEqual([]);
-  });
+  it.each(['newest', 'title', 'author', 'finished'])(
+    'sort=%s diterima',
+    async (sort) => {
+      await expect(invalidProperties({ sort })).resolves.toEqual([]);
+    },
+  );
 
   it.each(['', 'judul', 'TITLE', 'createdAt'])(
     'sort=%j ditolak',
     async (sort) => {
       await expect(invalidProperties({ sort })).resolves.toEqual(['sort']);
+    },
+  );
+});
+
+describe('QueryBooksDto.finishedYear', () => {
+  it.each(['1900', '2026', '9999'])(
+    'finishedYear=%s diterima',
+    async (finishedYear) => {
+      await expect(invalidProperties({ finishedYear })).resolves.toEqual([]);
+    },
+  );
+
+  it.each(['', '1899', '10000', '2026.5', 'abc'])(
+    'finishedYear=%j ditolak',
+    async (finishedYear) => {
+      await expect(invalidProperties({ finishedYear })).resolves.toEqual([
+        'finishedYear',
+      ]);
     },
   );
 });

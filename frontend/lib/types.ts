@@ -1,6 +1,8 @@
 export type BookStatus = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 
-export type BookSort = 'newest' | 'title' | 'author';
+export type BookSort = 'newest' | 'title' | 'author' | 'finished';
+
+export type IsoDate = string;
 
 export type IsoDateTime = string;
 
@@ -27,6 +29,8 @@ export interface Book {
   title: string;
   author: string;
   status: BookStatus;
+  startedOn: IsoDate | null;
+  finishedOn: IsoDate | null;
   categoryId: string | null;
   category: Category | null;
   createdAt: IsoDateTime;
@@ -60,6 +64,10 @@ export interface BookStats {
   byCategory: {
     categoryId: string | null;
     name: string | null;
+    count: number;
+  }[];
+  finishedByYear: {
+    year: number;
     count: number;
   }[];
 }

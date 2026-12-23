@@ -1,0 +1,37 @@
+meta {
+  name: Create - dates on an unread book rejected
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+body:json {
+  {
+    "title": "Ditolak",
+    "author": "Penulis",
+    "startedOn": "2026-01-03",
+    "finishedOn": "2026-01-17"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("pesan untuk kedua tanggal", function () {
+    expect(res.body.message).to.deep.equal([
+      "Tanggal mulai hanya untuk buku yang sedang atau selesai dibaca",
+      "Tanggal selesai hanya untuk buku yang selesai dibaca",
+    ]);
+  });
+}

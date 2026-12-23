@@ -1,0 +1,32 @@
+meta {
+  name: Update - back to reading clears the finish date
+  type: http
+  seq: 13
+}
+
+patch {
+  url: {{baseUrl}}/books/{{datesBookId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+body:json {
+  {
+    "status": "READING"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tanggal selesai dihapus, tanggal mulai tetap", function () {
+    expect(res.body.startedOn).to.equal("2026-01-03");
+    expect(res.body.finishedOn).to.equal(null);
+  });
+}

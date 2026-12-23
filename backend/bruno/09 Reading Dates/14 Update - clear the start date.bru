@@ -1,0 +1,32 @@
+meta {
+  name: Update - clear the start date
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/books/{{datesBookId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+body:json {
+  {
+    "startedOn": null
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tanggal mulai kosong, status tetap", function () {
+    expect(res.body.startedOn).to.equal(null);
+    expect(res.body.status).to.equal("READING");
+  });
+}

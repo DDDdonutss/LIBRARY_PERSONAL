@@ -1,0 +1,27 @@
+meta {
+  name: Export - dates
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/books/export
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("03/04/2026 terbaca 3 April karena 25/04/2026 hanya bisa berarti hari lebih dulu", function () {
+    const lines = String(res.body).split("\r\n");
+    expect(lines.find((line) => line.startsWith("Bumi Manusia"))).to.include(",2026-02-01,2026-02-14,");
+    expect(lines.find((line) => line.startsWith("Cosmos"))).to.include(",2026-04-03,2026-04-25,");
+  });
+}

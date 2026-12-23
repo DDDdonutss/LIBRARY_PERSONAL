@@ -6,6 +6,7 @@ import {
   withoutDuplicates,
 } from './book-csv.js';
 import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from './book-limits.js';
+import { NOT_STARTED } from './reading-progress.js';
 
 const SCIENCE = { id: 'cat-science', name: 'Science' };
 const FICTION = { id: 'cat-fiction', name: 'Fiction' };
@@ -19,7 +20,9 @@ describe('booksToCsv', () => {
       {
         title: 'Cosmos',
         author: 'Carl Sagan',
-        status: 'READING',
+        status: 'COMPLETED',
+        startedOn: new Date('2026-01-03'),
+        finishedOn: new Date('2026-01-17'),
         category: { name: 'Science' },
         createdAt: new Date('2026-12-01T08:00:00.000Z'),
         updatedAt: new Date('2026-12-02T09:30:00.000Z'),
@@ -28,6 +31,8 @@ describe('booksToCsv', () => {
         title: '=1+1',
         author: 'Penulis, Anonim',
         status: 'WANT_TO_READ',
+        startedOn: null,
+        finishedOn: null,
         category: null,
         createdAt: new Date('2026-12-03T10:00:00.000Z'),
         updatedAt: new Date('2026-12-03T10:00:00.000Z'),
@@ -37,9 +42,9 @@ describe('booksToCsv', () => {
     expect(csv).toBe(
       '\uFEFF' +
         csvOf(
-          'Judul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah',
-          'Cosmos,Carl Sagan,Sedang dibaca,Science,2026-12-01T08:00:00.000Z,2026-12-02T09:30:00.000Z',
-          '\'=1+1,"Penulis, Anonim",Ingin dibaca,,2026-12-03T10:00:00.000Z,2026-12-03T10:00:00.000Z',
+          'Judul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
+          'Cosmos,Carl Sagan,Selesai dibaca,Science,2026-01-03,2026-01-17,2026-12-01T08:00:00.000Z,2026-12-02T09:30:00.000Z',
+          '\'=1+1,"Penulis, Anonim",Ingin dibaca,,,,2026-12-03T10:00:00.000Z,2026-12-03T10:00:00.000Z',
         ) +
         '\r\n',
     );
@@ -47,13 +52,13 @@ describe('booksToCsv', () => {
 });
 
 describe('parseBooksCsv', () => {
-  it('membaca judul, penulis, status (label atau kode), dan kategori tanpa membedakan huruf besar/kecil', () => {
+  it('membaca judul, penulis, status (label atau kode), kategori, dan tanggal baca tanpa membedakan huruf besar/kecil', () => {
     const result = parseBooksCsv(
       csvOf(
-        'Judul,Penulis,Status,Kategori,Ditambahkan',
-        'Cosmos,Carl Sagan,sedang dibaca,science,2026-12-01T08:00:00.000Z',
-        'Dune,Frank Herbert,COMPLETED,,',
-        "'=1+1,Anonim,,FICTION,",
+        'Judul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan',
+        'Cosmos,Carl Sagan,sedang dibaca,science,2026-01-03,,2026-12-01T08:00:00.000Z',
+        'Dune,Frank Herbert,COMPLETED,,2026-01-03,2026-01-17,',
+        "'=1+1,Anonim,,FICTION,,,",
       ),
       CATEGORIES,
     );
@@ -65,18 +70,22 @@ describe('parseBooksCsv', () => {
           title: 'Cosmos',
           author: 'Carl Sagan',
           status: 'READING',
+          startedOn: '2026-01-03',
+          finishedOn: null,
           categoryId: SCIENCE.id,
         },
         {
           title: 'Dune',
           author: 'Frank Herbert',
           status: 'COMPLETED',
+          startedOn: '2026-01-03',
+          finishedOn: '2026-01-17',
           categoryId: null,
         },
         {
           title: '=1+1',
           author: 'Anonim',
-          status: undefined,
+          ...NOT_STARTED,
           categoryId: FICTION.id,
         },
       ],
@@ -85,7 +94,10 @@ describe('parseBooksCsv', () => {
 
   it('menerima judul kolom berbahasa Inggris dalam urutan bebas dan mengabaikan kolom lain', () => {
     const result = parseBooksCsv(
-      csvOf('Catatan;Author;Title', 'favorit;Andrea Hirata;Laskar Pelangi'),
+      csvOf(
+        'Catatan;Finish Date;Author;Start Date;Title;Status',
+        'favorit;2026-01-17;Andrea Hirata;2026-01-03;Laskar Pelangi;COMPLETED',
+      ),
       CATEGORIES,
     );
 
@@ -95,9 +107,65 @@ describe('parseBooksCsv', () => {
         {
           title: 'Laskar Pelangi',
           author: 'Andrea Hirata',
-          status: undefined,
+          status: 'COMPLETED',
+          startedOn: '2026-01-03',
+          finishedOn: '2026-01-17',
           categoryId: null,
         },
+      ],
+    });
+  });
+
+  it('membaca tanggal yang formatnya sudah diubah Excel', () => {
+    const result = parseBooksCsv(
+      csvOf(
+        'Judul,Penulis,Status,Tanggal mulai,Tanggal selesai',
+        'Dune,Frank Herbert,Selesai dibaca,1/3/2026,1/17/2026',
+      ),
+      CATEGORIES,
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      books: [{ startedOn: '2026-01-03', finishedOn: '2026-01-17' }],
+    });
+  });
+
+  it('menolak tanggal yang tidak dikenal, berarti ganda, atau melanggar aturan tanggal baca', () => {
+    const result = parseBooksCsv(
+      csvOf(
+        'Judul,Penulis,Status,Tanggal mulai,Tanggal selesai',
+        'Cosmos,Carl Sagan,Selesai dibaca,kemarin,03/04/2026',
+        'Dune,Frank Herbert,Selesai dibaca,2026-01-17,2026-01-03',
+        'Emma,Jane Austen,,2026-01-03,',
+      ),
+      CATEGORIES,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      errors: [
+        'Baris 2: Tanggal mulai "kemarin" tidak dikenal (tulis TTTT-BB-HH, misalnya 2026-01-17)',
+        'Baris 2: Tanggal selesai "03/04/2026" bisa berarti 2026-04-03 atau 2026-03-04 (tulis TTTT-BB-HH)',
+        'Baris 3: Tanggal selesai tidak boleh sebelum tanggal mulai',
+        'Baris 4: Tanggal mulai hanya untuk buku yang sedang atau selesai dibaca',
+      ],
+    });
+  });
+
+  it('status yang tidak dikenal tidak memunculkan kesalahan tanggal yang menyesatkan', () => {
+    const result = parseBooksCsv(
+      csvOf(
+        'Judul,Penulis,Status,Tanggal selesai',
+        'Dune,Frank Herbert,tamat,2026-01-17',
+      ),
+      CATEGORIES,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      errors: [
+        'Baris 2: Status "tamat" tidak dikenal (pilih Ingin dibaca, Sedang dibaca, atau Selesai dibaca)',
       ],
     });
   });
@@ -149,7 +217,7 @@ describe('parseBooksCsv', () => {
 
     expect(result).toEqual({
       ok: true,
-      books: [{ title, author, categoryId: null }],
+      books: [{ title, author, ...NOT_STARTED, categoryId: null }],
     });
   });
 

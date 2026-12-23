@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col bg-page font-sans text-ink">
+      <body className="min-h-full flex flex-col bg-page font-sans text-ink print:block print:bg-paper">
         <ThemeSync />
         {children}
       </body>

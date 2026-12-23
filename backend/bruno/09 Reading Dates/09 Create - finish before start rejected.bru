@@ -1,0 +1,37 @@
+meta {
+  name: Create - finish before start rejected
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+body:json {
+  {
+    "title": "Ditolak",
+    "author": "Penulis",
+    "status": "COMPLETED",
+    "startedOn": "2026-01-17",
+    "finishedOn": "2026-01-03"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("pesan urutan tanggal", function () {
+    expect(res.body.message).to.deep.equal([
+      "Tanggal selesai tidak boleh sebelum tanggal mulai",
+    ]);
+  });
+}
