@@ -17,6 +17,7 @@ function setup() {
         name: data.name,
         email: data.email,
         createdAt: new Date(),
+        tokenVersion: 0,
       }),
     );
   const prisma = { user: { findUnique, create } };
@@ -94,7 +95,7 @@ describe('AuthService', () => {
     it('berhasil: menyimpan hash bcrypt (bukan password asli) dan mengembalikan token', async () => {
       const { service, prisma, jwtService } = setup();
       prisma.user.findUnique.mockResolvedValue(null);
-      prisma.user.create.mockResolvedValue(USER);
+      prisma.user.create.mockResolvedValue({ ...USER, tokenVersion: 0 });
 
       const result = await service.register(dto);
 
@@ -110,6 +111,7 @@ describe('AuthService', () => {
       expect(jwtService.signAsync).toHaveBeenCalledWith({
         sub: USER.id,
         email: USER.email,
+        tokenVersion: 0,
       });
     });
 
@@ -155,9 +157,13 @@ describe('AuthService', () => {
   describe('login', () => {
     const INVALID = new UnauthorizedException('Email atau password salah');
 
-    it('berhasil: mengembalikan user tanpa passwordHash dan token', async () => {
+    it('berhasil: mengembalikan user tanpa data rahasia dan token', async () => {
       const { service, prisma } = setup();
-      prisma.user.findUnique.mockResolvedValue({ ...USER, passwordHash });
+      prisma.user.findUnique.mockResolvedValue({
+        ...USER,
+        passwordHash,
+        tokenVersion: 3,
+      });
 
       const result = await service.login({
         email: USER.email,
@@ -169,7 +175,23 @@ describe('AuthService', () => {
         user: USER,
         accessToken: 'token',
       });
-      expect(result.user).not.toHaveProperty('passwordHash');
+    });
+
+    it('token memuat tokenVersion user saat ini', async () => {
+      const { service, prisma, jwtService } = setup();
+      prisma.user.findUnique.mockResolvedValue({
+        ...USER,
+        passwordHash,
+        tokenVersion: 3,
+      });
+
+      await service.login({ email: USER.email, password: PASSWORD });
+
+      expect(jwtService.signAsync).toHaveBeenCalledWith({
+        sub: USER.id,
+        email: USER.email,
+        tokenVersion: 3,
+      });
     });
 
     it('password salah → 401 dengan pesan generik', async () => {

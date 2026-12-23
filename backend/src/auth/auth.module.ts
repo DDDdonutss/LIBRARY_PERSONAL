@@ -6,6 +6,7 @@ import {
   ThrottlerModule,
   type ThrottlerModuleOptions,
 } from '@nestjs/throttler';
+import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { getJwtExpiresIn, getJwtSecret, JWT_ALGORITHM } from './jwt.config.js';
@@ -32,6 +33,6 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, AccountService, JwtStrategy],
 })
 export class AuthModule {}

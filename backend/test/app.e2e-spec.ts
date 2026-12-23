@@ -211,6 +211,161 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
+  describe('Kelola akun', () => {
+    const NEW_PASSWORD = 'password-baru-456';
+
+    const login = (email: string, password: string) =>
+      api().post(`${API}/auth/login`).send({ email, password });
+
+    const getMe = (token: string) =>
+      api().get(`${API}/auth/me`).set('Authorization', `Bearer ${token}`);
+
+    const updateProfile = (user: TestUser, body: object) =>
+      api()
+        .patch(`${API}/auth/me`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const changePassword = (user: TestUser, body: object) =>
+      api()
+        .post(`${API}/auth/change-password`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const deleteAccount = (user: TestUser, body: object) =>
+      api()
+        .post(`${API}/auth/delete-account`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const createBook = (user: TestUser, title: string) =>
+      api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(user))
+        .send({ title, author: 'Penulis' })
+        .expect(201);
+
+    it('PATCH /auth/me → 200 dengan nama baru yang di-trim, hanya untuk user itu', async () => {
+      const user = await registerUser('rename');
+
+      const updated = await updateProfile(user, { name: '  Nama Baru  ' });
+
+      expect(updated.status).toBe(200);
+      expect(Object.keys(updated.body).sort()).toEqual(
+        ['createdAt', 'email', 'id', 'name'].sort(),
+      );
+      expect(updated.body).toMatchObject({
+        id: user.id,
+        name: 'Nama Baru',
+        email: user.email,
+      });
+      expect((await getMe(user.token)).body).toEqual(updated.body);
+      expect((await getMe(userA.token)).body.name).toBe('E2E a');
+    });
+
+    it.each([
+      ['kosong', {}],
+      ['nama hanya spasi', { name: '   ' }],
+      ['nama null', { name: null }],
+      ['nama 101 karakter', { name: 'x'.repeat(101) }],
+      ['email ikut dikirim', { name: 'X', email: 'baru@example.com' }],
+      ['tokenVersion ikut dikirim', { name: 'X', tokenVersion: 0 }],
+    ])('PATCH /auth/me dengan body %s → 400', async (_label, body) => {
+      await updateProfile(userA, body).expect(400);
+    });
+
+    it('mengganti password mengakhiri semua sesi lama dan hanya password baru yang berlaku', async () => {
+      const user = await registerUser('password');
+      const otherDevice = await login(user.email, PASSWORD).expect(200);
+      const tokenFromBeforeVersioning = await app
+        .get(JwtService)
+        .signAsync({ sub: user.id, email: user.email });
+      const oldTokens = [
+        user.token,
+        otherDevice.body.accessToken,
+        tokenFromBeforeVersioning,
+      ];
+      for (const token of oldTokens) await getMe(token).expect(200);
+
+      const changed = await changePassword(user, {
+        currentPassword: PASSWORD,
+        newPassword: NEW_PASSWORD,
+      }).expect(200);
+
+      expect(changed.body).toEqual({ message: 'Password berhasil diganti' });
+      for (const token of oldTokens) await getMe(token).expect(401);
+      await login(user.email, PASSWORD).expect(401);
+      const loggedIn = await login(user.email, NEW_PASSWORD).expect(200);
+      expect(loggedIn.body.user).not.toHaveProperty('tokenVersion');
+      await getMe(loggedIn.body.accessToken).expect(200);
+      await getMe(userA.token).expect(200);
+    });
+
+    it('password saat ini salah → 400 (bukan 401) dan tidak ada yang berubah', async () => {
+      const user = await registerUser('wrong-password');
+
+      for (const res of [
+        await changePassword(user, {
+          currentPassword: 'password-salah',
+          newPassword: NEW_PASSWORD,
+        }),
+        await deleteAccount(user, { currentPassword: 'password-salah' }),
+      ]) {
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe('Password saat ini salah');
+      }
+      await getMe(user.token).expect(200);
+      await login(user.email, PASSWORD).expect(200);
+    });
+
+    it.each([
+      ['7 karakter', 'x'.repeat(7)],
+      ['73 karakter', 'x'.repeat(73)],
+      ['lebih dari 72 byte', 'é'.repeat(37)],
+      ['sama dengan password saat ini', PASSWORD],
+      ['bukan teks', 12345678],
+    ])('password baru %s → 400', async (_label, newPassword) => {
+      await changePassword(userA, {
+        currentPassword: PASSWORD,
+        newPassword,
+      }).expect(400);
+    });
+
+    it('menghapus akun ikut menghapus bukunya saja, dan email bisa didaftarkan lagi', async () => {
+      const user = await registerUser('delete-account');
+      const bystander = await registerUser('bystander');
+      await createBook(user, 'Milik akun yang dihapus');
+      await createBook(bystander, 'Milik akun lain');
+      const categoriesBefore = await prisma.category.count();
+
+      const deleted = await deleteAccount(user, { currentPassword: PASSWORD });
+
+      expect(deleted.status).toBe(200);
+      expect(deleted.body).toEqual({ message: 'Akun berhasil dihapus' });
+      await getMe(user.token).expect(401);
+      await login(user.email, PASSWORD).expect(401);
+      expect(await prisma.book.count({ where: { userId: user.id } })).toBe(0);
+      expect(await prisma.book.count({ where: { userId: bystander.id } })).toBe(
+        1,
+      );
+      expect(await prisma.category.count()).toBe(categoriesBefore);
+
+      const again = await api()
+        .post(`${API}/auth/register`)
+        .send({ name: 'Lagi', email: user.email, password: PASSWORD })
+        .expect(201);
+      createdUserIds.push(again.body.user.id);
+      expect(again.body.user.id).not.toBe(user.id);
+      await getMe(user.token).expect(401);
+    });
+
+    it('tanpa token → 401', async () => {
+      await api().patch(`${API}/auth/me`).send({ name: 'X' }).expect(401);
+      await api().post(`${API}/auth/change-password`).send({}).expect(401);
+      await api().post(`${API}/auth/delete-account`).send({}).expect(401);
+    });
+  });
+
   describe('Categories', () => {
     it('GET /categories → 200 berisi kategori hasil seed', async () => {
       const res = await api()
@@ -859,6 +1014,9 @@ describe('Personal Library API (e2e)', () => {
 
     const cases: [Method, string][] = [
       ['GET', '/auth/me'],
+      ['PATCH', '/auth/me'],
+      ['POST', '/auth/change-password'],
+      ['POST', '/auth/delete-account'],
       ['GET', '/categories'],
       ['GET', '/books'],
       ['GET', '/books/stats'],
@@ -927,7 +1085,7 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
-  describe('Rate limiting login dan register (issue #14)', () => {
+  describe('Rate limiting endpoint yang menerima password (issue #14)', () => {
     let limitedApp: NestExpressApplication;
     let limit: number;
     const limitedApi = () => request(limitedApp.getHttpServer());
@@ -985,6 +1143,26 @@ describe('Personal Library API (e2e)', () => {
 
       await limitedApi().post(`${API}/auth/register`).send(body).expect(429);
     });
+
+    it.each(['/auth/change-password', '/auth/delete-account'])(
+      'POST %s dihitung terpisah dan hanya untuk yang sudah login; melebihi batas → 429',
+      async (path) => {
+        const attempt = (authorization?: string) => {
+          const call = limitedApi().post(`${API}${path}`).send({});
+          return authorization
+            ? call.set('Authorization', authorization)
+            : call;
+        };
+        await attempt().expect(401);
+
+        for (let count = 0; count < limit; count++) {
+          await attempt(bearer(userA)).expect(400);
+        }
+
+        await attempt(bearer(userA)).expect(429);
+        await attempt().expect(401);
+      },
+    );
 
     it('GET /auth/me tidak dibatasi', async () => {
       for (let attempt = 0; attempt < limit + 2; attempt++) {

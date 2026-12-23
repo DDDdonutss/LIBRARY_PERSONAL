@@ -5,8 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { compare, hash } from 'bcrypt';
-import { Prisma } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import {
   hasPrismaErrorCode,
   PrismaErrorCode,
@@ -15,23 +14,21 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import type { JwtPayload } from './interfaces/authenticated-user.interface.js';
-
-const BCRYPT_COST = 12;
-const BCRYPT_MAX_PASSWORD_BYTES = 72;
+import {
+  exceedsBcryptLimit,
+  hashPassword,
+  isCorrectPassword,
+  PASSWORD_TOO_LONG_MESSAGE,
+} from './password.js';
+import { publicUserSelect, type PublicUser } from './public-user.js';
 
 const EMAIL_TAKEN_MESSAGE = 'Email sudah terdaftar';
 const INVALID_CREDENTIALS_MESSAGE = 'Email atau password salah';
-const PASSWORD_TOO_LONG_MESSAGE =
-  'Password melebihi batas ukuran yang didukung';
 
-const publicUserSelect = {
-  id: true,
-  name: true,
-  email: true,
-  createdAt: true,
+const versionedUserSelect = {
+  ...publicUserSelect,
+  tokenVersion: true,
 } satisfies Prisma.UserSelect;
-
-type PublicUser = Prisma.UserGetPayload<{ select: typeof publicUserSelect }>;
 
 @Injectable()
 export class AuthService {
@@ -48,16 +45,16 @@ export class AuthService {
     const email = normalizeEmail(registerDto.email);
     await this.ensureEmailIsAvailable(email);
 
-    const user = await this.createUser({
+    const { tokenVersion, ...user } = await this.createUser({
       name: registerDto.name,
       email,
-      passwordHash: await hash(registerDto.password, BCRYPT_COST),
+      passwordHash: await hashPassword(registerDto.password),
     });
 
     return {
       message: 'Registrasi berhasil',
       user,
-      accessToken: await this.createAccessToken(user),
+      accessToken: await this.createAccessToken(user, tokenVersion),
     };
   }
 
@@ -68,22 +65,22 @@ export class AuthService {
 
     const userWithHash = await this.prisma.user.findUnique({
       where: { email: normalizeEmail(loginDto.email) },
-      select: { ...publicUserSelect, passwordHash: true },
+      select: { ...versionedUserSelect, passwordHash: true },
     });
 
     if (
       !userWithHash ||
-      !(await compare(loginDto.password, userWithHash.passwordHash))
+      !(await isCorrectPassword(loginDto.password, userWithHash.passwordHash))
     ) {
       throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
-    const { passwordHash: _passwordHash, ...user } = userWithHash;
+    const { passwordHash: _passwordHash, tokenVersion, ...user } = userWithHash;
 
     return {
       message: 'Login berhasil',
       user,
-      accessToken: await this.createAccessToken(user),
+      accessToken: await this.createAccessToken(user, tokenVersion),
     };
   }
 
@@ -110,9 +107,12 @@ export class AuthService {
     }
   }
 
-  private async createUser(data: Prisma.UserCreateInput): Promise<PublicUser> {
+  private async createUser(data: Prisma.UserCreateInput) {
     try {
-      return await this.prisma.user.create({ data, select: publicUserSelect });
+      return await this.prisma.user.create({
+        data,
+        select: versionedUserSelect,
+      });
     } catch (error) {
       if (
         hasPrismaErrorCode(error, PrismaErrorCode.UniqueConstraintViolation)
@@ -123,16 +123,19 @@ export class AuthService {
     }
   }
 
-  private createAccessToken(user: PublicUser): Promise<string> {
-    const payload: JwtPayload = { sub: user.id, email: user.email };
+  private createAccessToken(
+    user: PublicUser,
+    tokenVersion: number,
+  ): Promise<string> {
+    const payload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      tokenVersion,
+    };
     return this.jwtService.signAsync(payload);
   }
 }
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
-}
-
-function exceedsBcryptLimit(password: string): boolean {
-  return Buffer.byteLength(password, 'utf8') > BCRYPT_MAX_PASSWORD_BYTES;
 }
