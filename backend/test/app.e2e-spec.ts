@@ -963,6 +963,7 @@ describe('Personal Library API (e2e)', () => {
           title: 'Cosmos',
           author: 'Carl Sagan',
           status: 'READING',
+          startedOn: '2026-02-10',
           categoryId: scienceCategoryId,
         },
         { title: '=1+1', author: 'Penulis, Anonim' },
@@ -985,10 +986,12 @@ describe('Personal Library API (e2e)', () => {
         'attachment; filename="koleksi-buku.csv"',
       );
       expect(lines[0]).toBe(
-        '\uFEFFJudul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah',
+        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
       );
-      expect(lines[1]).toMatch(/^Cosmos,Carl Sagan,Sedang dibaca,Science,/);
-      expect(lines[2]).toMatch(/^'=1\+1,"Penulis, Anonim",Ingin dibaca,,/);
+      expect(lines[1]).toMatch(
+        /^Cosmos,Carl Sagan,Sedang dibaca,Science,2026-02-10,,2/,
+      );
+      expect(lines[2]).toMatch(/^'=1\+1,"Penulis, Anonim",Ingin dibaca,,,,2/);
       expect(lines.slice(3)).toEqual(['']);
     });
 
@@ -996,7 +999,7 @@ describe('Personal Library API (e2e)', () => {
       const stranger = await registerUser('csv-stranger');
 
       expect((await exportedText(stranger)).split('\r\n')).toEqual([
-        '\uFEFFJudul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah',
+        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
         '',
       ]);
     });
@@ -1005,10 +1008,10 @@ describe('Personal Library API (e2e)', () => {
       const res = await importCsv(
         owner,
         csvOf(
-          'Judul;Penulis;Status;Kategori',
-          'cosmos;CARL SAGAN;;',
-          'Dune;Frank Herbert;Selesai dibaca;science',
-          'DUNE;frank herbert;;',
+          'Judul;Penulis;Status;Kategori;Tanggal mulai;Tanggal selesai',
+          'cosmos;CARL SAGAN;;;;',
+          'Dune;Frank Herbert;Selesai dibaca;science;03/01/2026;17/01/2026',
+          'DUNE;frank herbert;;;;',
         ),
       ).expect(200);
 
@@ -1027,6 +1030,8 @@ describe('Personal Library API (e2e)', () => {
           title: 'Dune',
           author: 'Frank Herbert',
           status: 'COMPLETED',
+          startedOn: '2026-01-03',
+          finishedOn: '2026-01-17',
           category: { name: 'Science' },
         },
       ]);
@@ -1042,7 +1047,7 @@ describe('Personal Library API (e2e)', () => {
       });
     });
 
-    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=" dan urutan barisnya', async () => {
+    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=", tanggal baca, dan urutan barisnya', async () => {
       const copy = await registerUser('csv-copy');
 
       const res = await importCsv(copy, await exportedText(owner)).expect(200);
@@ -1052,9 +1057,26 @@ describe('Personal Library API (e2e)', () => {
         .get(`${API}/books`)
         .set('Authorization', bearer(copy))
         .expect(200);
-      expect(
-        list.body.data.map((book: { title: string }) => book.title),
-      ).toEqual(['Dune', '=1+1', 'Cosmos']);
+      expect(list.body.data).toMatchObject([
+        {
+          title: 'Dune',
+          status: 'COMPLETED',
+          startedOn: '2026-01-03',
+          finishedOn: '2026-01-17',
+        },
+        {
+          title: '=1+1',
+          status: 'WANT_TO_READ',
+          startedOn: null,
+          finishedOn: null,
+        },
+        {
+          title: 'Cosmos',
+          status: 'READING',
+          startedOn: '2026-02-10',
+          finishedOn: null,
+        },
+      ]);
     });
 
     it('baris yang tidak valid → 400 dengan nomor baris, dan tidak ada buku yang disimpan', async () => {

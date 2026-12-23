@@ -174,6 +174,8 @@ export class BooksService {
         title: true,
         author: true,
         status: true,
+        startedOn: true,
+        finishedOn: true,
         category: { select: { name: true } },
         createdAt: true,
         updatedAt: true,
@@ -301,6 +303,7 @@ function inFileOrder(
   const importStartedAt = Date.now();
   return books.map((book, position) => ({
     ...book,
+    ...toProgressData(book),
     userId,
     createdAt: new Date(importStartedAt + position),
   }));
