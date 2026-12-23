@@ -38,7 +38,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
 | 7 — API Testing | ✅ Completed (Bruno 113 request / 183 tes; e2e 77 tes; unit backend 116 tes; unit frontend 122 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#49 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, diperbaiki di branch `fix/login-open-redirect`; demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#49 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, diperbaiki di PR #50; demo belum) |
 
 ### Endpoint
 
@@ -92,7 +92,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 31 | `feature/dark-mode` | `1fd9731` | #47 | `3c53969` | ⚠️ Merged 2026-12-20 ke `feature/book-csv`, lalu masuk `main` lewat PR #48; mode gelap |
 | 32 | `feature/csv-and-themes` | `4ac809d` | #48 | `7b7cc68` | ✅ Merged 2026-12-23; membawa ekspor dan impor CSV (PR #46) serta mode gelap (PR #47) ke `main` |
 | 33 | `docs/record-pr-48` | `223e3b0` | #49 | `6d01f7b` | ✅ Merged 2026-12-23 (dokumen saja) |
-| 34 | `fix/login-open-redirect` | `164871e` + commit dokumen | — | — | ⏳ Belum ada PR; menutup open redirect di halaman Masuk |
+| 34 | `fix/login-open-redirect` | lihat PR | #50 | — | ⏳ Menunggu review; menutup open redirect di halaman Masuk |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge.
 
@@ -1766,7 +1766,7 @@ PR #48 di-merge 2026-12-23 15:36 WIB sebagai `7b7cc68`, setelah kedua job CI-nya
 
 **Pelaksana:** Panji
 **Branch:** `fix/login-open-redirect` (dari `main` `6d01f7b`)
-**PR:** belum dibuat
+**PR:** #50 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/50), base `main` — menunggu review
 **Commit:**
 - `164871e` `fix(frontend): keep the login redirect inside the app`
 - commit dokumen ini
@@ -1852,7 +1852,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #46 (ekspor dan impor CSV, bertumpuk di atas PR #45)~~ | — | Panji (Team Lead) | ⚠️ Merged 2026-12-20 ke branch PR #45, bukan ke `main`; dibawa ke `main` lewat PR #48 |
 | ~~Review dan merge PR #47 (mode gelap, bertumpuk di atas PR #46)~~ | — | Panji (Team Lead) | ⚠️ Merged 2026-12-20 ke `feature/book-csv`, bukan ke `main`; dibawa ke `main` lewat PR #48 |
 | ~~Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`7b7cc68`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` lewat PR #49 |
-| Review dan merge perbaikan open redirect di halaman Masuk (`fix/login-open-redirect`) | — | Panji (Team Lead) | ⏳ Belum ada PR |
+| Review dan merge PR #50 (perbaikan open redirect di halaman Masuk) | — | Panji (Team Lead) | ⏳ Menunggu review |
 | Opsional: pelindung formula CSV untuk judul atau penulis yang memuat `;`, mis. `x;=1+1;y` (security review 2026-12-23) | — | Panji (Team Lead) | ⏳ Dampak kecil, hanya di Excel yang memakai `;` sebagai pemisah |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
 | Persiapan demo | #13 | Tim | ⏳ |
