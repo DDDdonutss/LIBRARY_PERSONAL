@@ -45,7 +45,7 @@ Buka **`http://localhost:3000`** (bukan `127.0.0.1:3000`).
 | `npm run build` | Build produksi, termasuk pemeriksaan TypeScript |
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | ESLint (aturan Next.js, React Hooks, dan TypeScript) |
-| `npm test` | Unit test Vitest untuk fungsi di `lib/` (112 tes) |
+| `npm test` | Unit test Vitest untuk fungsi di `lib/` (122 tes) |
 
 ## 4. Halaman
 
@@ -122,7 +122,7 @@ frontend/
 
 - Token disimpan di `localStorage`, tidak pernah di URL; password tidak pernah disimpan. Keluar = hapus token (backend tidak punya endpoint logout).
 - Respons 401 dari endpoint selain login → token dihapus dan pengguna dibawa ke `/login?next=<halaman asal>&reason=expired` dengan pesan "Sesi Anda telah berakhir". Setelah masuk, pengguna kembali ke halaman asal. 401 dari login berarti email atau password salah.
-- `next` hanya diterima bila berupa alamat di aplikasi ini (diawali `/`, bukan `//` atau situs lain), agar halaman Masuk tidak bisa dipakai untuk mengalihkan ke situs lain.
+- `next` hanya diterima bila berupa alamat di aplikasi ini; selain itu pengguna dibawa ke `/books`, agar halaman Masuk tidak bisa dipakai untuk mengalihkan ke situs lain. `safeNextPath` membacanya dengan parser URL browser dan memakai hasil bacaannya, bukan mencocokkan teksnya, karena browser membuang tab dan baris baru: `/%09/situs-lain` tampak seperti alamat biasa, tetapi dibuka sebagai situs lain.
 - Request yang tidak dijawab dalam 15 detik dibatalkan dengan pesan "Server tidak merespons. Coba lagi."
 - Respons 429 menampilkan sisa waktu dari header `Retry-After`, mis. "Coba lagi dalam 42 detik".
 - Respons 413 (body lebih dari 2 MB) ditampilkan sebagai "Data terlalu besar untuk dikirim."
@@ -140,7 +140,7 @@ frontend/
 
 ## 7. Pengujian
 
-`npm test` menjalankan 112 unit test (Vitest) untuk validasi form, klien API (token, timeout, 401, 413, 429, alamat API, ekspor dan impor CSV), parameter daftar buku di alamat (termasuk urutan), alamat Masuk dan daftar buku terakhir, konversi form buku, nama file ekspor, pemeriksaan dan pembacaan file impor, ringkasan impor, serta pilihan tema (membaca, menyimpan, memasang, dan skrip `<head>`). CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
+`npm test` menjalankan 122 unit test (Vitest) untuk validasi form, klien API (token, timeout, 401, 413, 429, alamat API, ekspor dan impor CSV), parameter daftar buku di alamat (termasuk urutan), alamat Masuk dan daftar buku terakhir, konversi form buku, nama file ekspor, pemeriksaan dan pembacaan file impor, ringkasan impor, serta pilihan tema (membaca, menyimpan, memasang, dan skrip `<head>`). CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
 
 Sebelum membuat PR, jalankan ketiga perintah itu, lalu uji manual:
 
@@ -148,6 +148,7 @@ Sebelum membuat PR, jalankan ketiga perintah itu, lalu uji manual:
 2. Filter dan halaman tetap sama setelah membuka detail buku lalu kembali, setelah tombol Back browser, dan setelah halaman dimuat ulang.
 3. Dua akun berbeda masing-masing hanya melihat bukunya sendiri.
 4. Ekspor CSV → impor file itu lagi (semua dilewati) → impor file dengan baris salah (pesan per baris, tidak ada buku yang tersimpan).
+5. Dalam keadaan sudah masuk, buka `/login?next=/%09/example.com` → sampai di `/books`, bukan di `example.com`.
 5. Ganti tema Terang, Gelap, dan Ikuti sistem di beberapa halaman, lalu muat ulang: tema tetap dan tidak berkedip.
 
 Hasil uji terakhir dicatat di [`docs/IMPLEMENTATION-LOG.md`](../docs/IMPLEMENTATION-LOG.md).

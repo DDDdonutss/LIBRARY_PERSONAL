@@ -2,7 +2,7 @@
 
 Penjelasan dalam bahasa Indonesia untuk setiap commit di branch `main`: apa yang diubah dan apa maksudnya. Judul commit asli tetap apa adanya (bahasa Inggris, format Conventional Commits). History tidak ditulis ulang, karena SHA commit dirujuk di [`IMPLEMENTATION-LOG.md`](IMPLEMENTATION-LOG.md), di halaman PR, dan di issue.
 
-**Cakupan:** 131 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`7b7cc68`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/7b7cc68c632abfe126b54c46da5b47a2584dbb8c) (merge PR #48, 2026-12-23). Commit sesudahnya dicatat pada pembaruan berikutnya.
+**Cakupan:** 133 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`6d01f7b`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/6d01f7b43f48c4757c3084f9ef20cc0497203a7b) (merge PR #49, 2026-12-23). Commit sesudahnya dicatat pada pembaruan berikutnya.
 
 ## Cara Membaca
 
@@ -35,7 +35,7 @@ Teks dalam kurung setelah awalan menunjukkan bagian yang diubah, mis. `feat(auth
 | 18 Nov 2026 | Edit README lewat web GitHub | — |
 | 21 Nov 2026 | Frontend dalam 6 tahap, tes Bruno tambahan, dokumentasi rilis, panduan riwayat commit | [#35](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/35)–[#44](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/44) |
 | 19 Des 2026 | Audit dan perbaikan, kode tanpa komentar, tes dan CI frontend, urutan dan pencarian penulis | [#45](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/45) |
-| 19–23 Des 2026 | Ekspor dan impor CSV, mode gelap | [#46](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/46)–[#48](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/48) |
+| 19–23 Des 2026 | Ekspor dan impor CSV, mode gelap, dan catatan merge-nya | [#46](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/46)–[#49](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/49) |
 
 ## Detail per PR
 
@@ -436,3 +436,13 @@ Membawa commit PR #46 dan #47 ke `main`, ditambah satu commit dokumen.
 | Commit | Tanggal | Judul asli | Maksud perubahan |
 |---|---|---|---|
 | [`4ac809d`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/4ac809d849d95d3458ad86f2f8f572fa36df0d8f) | 2026-12-23 | docs: record the merges of PR #45 to #47 and PR #48 | Mencatat 18 commit PR #45 di dokumen ini, serta merge PR #45–#47, PR #48, dan aturan PR bertumpuk di Implementation Log. |
+
+### PR [#49](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/49) — Catatan merge PR #48
+
+Merge [`6d01f7b`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/6d01f7b43f48c4757c3084f9ef20cc0497203a7b) · 2026-12-23 · branch `docs/record-pr-48`
+
+Dokumen saja.
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`223e3b0`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/223e3b0f3beb0f7f2e05dc3af71e75434eaa1097) | 2026-12-23 | docs: record the merge of PR #48 | Mencatat 16 commit PR #46–#48 di dokumen ini, serta merge PR #48 dan pemeriksaan sesudahnya di Implementation Log. |
