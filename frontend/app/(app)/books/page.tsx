@@ -15,6 +15,7 @@ import {
   bookListHref,
   FIRST_PAGE,
   hasActiveFilters,
+  isListStale,
   parseBookListQuery,
   withoutFilters,
   type BookListQuery,
@@ -26,6 +27,7 @@ import type { Book, BookList, BookStatus } from '@/lib/types';
 import { primaryButtonClass } from '@/lib/ui';
 import { useBookCsv } from '@/lib/useBookCsv';
 import { useCategories } from '@/lib/useCategories';
+import { useFinishedYears } from '@/lib/useFinishedYears';
 
 interface ListState {
   href: string;
@@ -55,6 +57,7 @@ function BookListView() {
 
   const [listState, setListState] = useState<ListState | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const finishedYears = useFinishedYears(query.finishedYear, reloadCount);
   const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [statusErrors, setStatusErrors] = useState<string[]>([]);
   const csv = useBookCsv(() => setReloadCount((count) => count + 1));
@@ -99,7 +102,7 @@ function BookListView() {
       setListState((current) =>
         current?.list ? { ...current, list: replaceBook(current.list, updated) } : current,
       );
-      if (query.status && updated.status !== query.status) {
+      if (isListStale(query, book, updated)) {
         setReloadCount((count) => count + 1);
       }
     } catch (error) {
@@ -169,6 +172,7 @@ function BookListView() {
       <BookFilters
         query={query}
         categories={categories}
+        finishedYears={finishedYears}
         onChange={showList}
         onReset={() => router.push(bookListHref(withoutFilters(query)), { scroll: false })}
       />

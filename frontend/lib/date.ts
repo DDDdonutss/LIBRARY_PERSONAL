@@ -8,3 +8,7 @@ export function toLocalDate(date: Date): IsoDate {
 export function localToday(): IsoDate {
   return toLocalDate(new Date());
 }
+
+export function yearOf(date: IsoDate): string {
+  return date.slice(0, 4);
+}

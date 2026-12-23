@@ -19,12 +19,13 @@ export const DATE_LABELS: Record<ReadingDateField, string> = {
   finishedOn: 'Tanggal selesai',
 };
 
-export const BOOK_SORTS: readonly BookSort[] = ['newest', 'title', 'author'];
+export const BOOK_SORTS: readonly BookSort[] = ['newest', 'title', 'author', 'finished'];
 
 export const SORT_LABELS: Record<BookSort, string> = {
   newest: 'Terbaru',
   title: 'Judul (A–Z)',
   author: 'Penulis (A–Z)',
+  finished: 'Terakhir selesai',
 };
 
 export const THEME_LABELS: Record<ThemePreference, string> = {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch, exportBooksCsv, getBooks, importBooksCsv } from './api';
+import { WHOLE_COLLECTION } from './bookListQuery';
 
 const API_URL = 'http://api.test/api/v1';
 
@@ -159,20 +160,22 @@ describe('getBooks', () => {
       jsonResponse(200, { data: [], meta: { page: 2, limit: 10, total: 0, totalPages: 0 } }),
     );
 
-    await getBooks({ page: 2, search: 'clean code', status: '', categoryId: '', sort: 'newest' });
+    await getBooks({ ...WHOLE_COLLECTION, page: 2, search: 'clean code' });
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books?search=clean+code&page=2`);
   });
 
-  it('mengirim urutan selain terbaru', async () => {
+  it('mengirim tahun selesai dan urutan selain terbaru', async () => {
     stubSignedInBrowser();
     const fetchMock = stubFetch(
       jsonResponse(200, { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }),
     );
 
-    await getBooks({ page: 1, search: '', status: '', categoryId: '', sort: 'author' });
+    await getBooks({ ...WHOLE_COLLECTION, finishedYear: '2026', sort: 'finished' });
 
-    expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books?sort=author`);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${API_URL}/books?finishedYear=2026&sort=finished`,
+    );
   });
 
   it('tanpa filter memanggil /books saja', async () => {
@@ -181,7 +184,7 @@ describe('getBooks', () => {
       jsonResponse(200, { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }),
     );
 
-    await getBooks({ page: 1, search: '', status: '', categoryId: '', sort: 'newest' });
+    await getBooks(WHOLE_COLLECTION);
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books`);
   });
