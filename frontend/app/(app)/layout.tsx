@@ -6,6 +6,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { errorMessages, getMe, isUnauthorized } from '@/lib/api';
 import { clearToken, useToken } from '@/lib/auth';
+import { CurrentUserContext } from '@/lib/currentUser';
 import { currentPathWithQuery, loginHref } from '@/lib/navigation';
 import type { User } from '@/lib/types';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/ui';
@@ -74,12 +75,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  const currentUser = {
+    user: current.user,
+    replaceUser: (user: User) => setSession({ attemptKey, user }),
+  };
+
   return (
-    <>
+    <CurrentUserContext value={currentUser}>
       <AppHeader userName={current.user.name} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 print:max-w-none print:p-0">
         {children}
       </main>
-    </>
+    </CurrentUserContext>
   );
 }

@@ -1,0 +1,23 @@
+meta {
+  name: Rename - without token
+  type: http
+  seq: 18
+}
+
+patch {
+  url: {{baseUrl}}/auth/me
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Tanpa Token"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

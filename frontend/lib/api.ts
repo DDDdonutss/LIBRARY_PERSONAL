@@ -1,6 +1,6 @@
-import { clearToken, getToken } from './auth';
+import { endSession, getToken } from './auth';
 import { bookListSearchParams, FIRST_PAGE, type BookListQuery } from './bookListQuery';
-import { currentPathWithQuery, loginHref } from './navigation';
+import { currentPathWithQuery } from './navigation';
 import type {
   ApiErrorBody,
   AuthResponse,
@@ -12,6 +12,7 @@ import type {
   DeleteBookResponse,
   ImportResult,
   IsoDate,
+  MessageResponse,
   User,
 } from './types';
 import { withQuery } from './url';
@@ -75,7 +76,7 @@ async function request(path: string, { method = 'GET', body }: RequestOptions = 
 
   if (!response.ok) {
     if (response.status === HttpStatus.Unauthorized && path !== LOGIN_ENDPOINT) {
-      endExpiredSession();
+      endSession({ next: currentPathWithQuery(), reason: 'expired' });
     }
     throw new ApiError(response.status, errorMessagesFrom(response, await readJson(response)));
   }
@@ -131,11 +132,6 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-function endExpiredSession(): void {
-  clearToken();
-  window.location.replace(loginHref({ next: currentPathWithQuery(), reason: 'expired' }));
-}
-
 function errorMessagesFrom(response: Response, data: unknown): string[] {
   if (response.status >= HttpStatus.InternalServerError) return [GENERIC_ERROR_MESSAGE];
   if (response.status === HttpStatus.PayloadTooLarge) return [PAYLOAD_TOO_LARGE_MESSAGE];
@@ -174,6 +170,11 @@ export interface LoginInput {
   password: string;
 }
 
+export interface PasswordChangeInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export function register(input: RegisterInput) {
   return apiFetch<AuthResponse>('/auth/register', { method: 'POST', body: input });
 }
@@ -184,6 +185,18 @@ export function login(input: LoginInput) {
 
 export function getMe() {
   return apiFetch<User>('/auth/me');
+}
+
+export function updateProfile(input: Pick<RegisterInput, 'name'>) {
+  return apiFetch<User>('/auth/me', { method: 'PATCH', body: input });
+}
+
+export function changePassword(input: PasswordChangeInput) {
+  return apiFetch<MessageResponse>('/auth/change-password', { method: 'POST', body: input });
+}
+
+export function deleteAccount(input: Pick<PasswordChangeInput, 'currentPassword'>) {
+  return apiFetch<MessageResponse>('/auth/delete-account', { method: 'POST', body: input });
 }
 
 export function getCategories() {

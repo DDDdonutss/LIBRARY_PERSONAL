@@ -1,0 +1,36 @@
+meta {
+  name: Rename - success
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/auth/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accountOldToken}}
+}
+
+body:json {
+  {
+    "name": "  Nama Baru  "
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("nama tersimpan tanpa spasi di tepi", function () {
+    expect(res.body.name).to.equal("Nama Baru");
+  });
+
+  test("hanya data publik milik akun ini", function () {
+    expect(res.body).to.have.keys(["id", "name", "email", "createdAt"]);
+    expect(res.body.id).to.equal(bru.getVar("accountId"));
+  });
+}

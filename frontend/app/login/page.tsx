@@ -5,12 +5,19 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import { AuthCard } from '@/components/AuthCard';
 import { ErrorAlert } from '@/components/ErrorAlert';
+import { SuccessAlert } from '@/components/SuccessAlert';
 import { errorMessages, login } from '@/lib/api';
 import { saveToken, useToken } from '@/lib/auth';
 import { BOOK_LIST_PATH } from '@/lib/bookListQuery';
-import { safeNextPath } from '@/lib/navigation';
+import { parseLoginReason, safeNextPath, type LoginReason } from '@/lib/navigation';
 import { inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { validateLogin } from '@/lib/validation';
+
+const LOGIN_NOTICES: Record<LoginReason, string> = {
+  expired: 'Sesi Anda telah berakhir. Silakan masuk kembali.',
+  'password-changed': 'Password berhasil diganti. Silakan masuk dengan password baru.',
+  'account-deleted': 'Akun Anda dan semua bukunya sudah dihapus.',
+};
 
 const registerPrompt = (
   <>
@@ -31,12 +38,23 @@ export default function LoginPage() {
   );
 }
 
+function LoginNotice({ reason }: { reason: LoginReason }) {
+  const message = LOGIN_NOTICES[reason];
+  if (reason !== 'expired') return <SuccessAlert message={message} />;
+
+  return (
+    <p role="status" className="rounded-md border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
+      {message}
+    </p>
+  );
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = useToken();
   const destination = safeNextPath(searchParams.get('next')) ?? BOOK_LIST_PATH;
-  const sessionExpired = searchParams.get('reason') === 'expired';
+  const reason = parseLoginReason(searchParams.get('reason'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -70,11 +88,7 @@ function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      {sessionExpired && (
-        <p role="status" className="rounded-md border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
-          Sesi Anda telah berakhir. Silakan masuk kembali.
-        </p>
-      )}
+      {reason && <LoginNotice reason={reason} />}
       <ErrorAlert messages={errors} />
 
       <div>

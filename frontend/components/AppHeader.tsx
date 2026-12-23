@@ -9,6 +9,7 @@ import { secondaryButtonClass } from '@/lib/ui';
 const NAV_ITEMS = [
   { href: '/books', label: 'Buku' },
   { href: '/dashboard', label: 'Dashboard' },
+  { href: '/account', label: 'Akun' },
 ] as const;
 
 export function AppHeader({ userName }: { userName: string }) {

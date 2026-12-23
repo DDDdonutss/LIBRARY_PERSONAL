@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   loginHref,
+  parseLoginReason,
   rememberBookListHref,
   rememberedBookListHref,
   safeNextPath,
@@ -63,6 +64,16 @@ describe('loginHref', () => {
 
   it('alamat asal yang tidak aman tidak ditulis', () => {
     expect(loginHref({ next: '//evil.test' })).toBe('/login');
+  });
+});
+
+describe('parseLoginReason', () => {
+  it.each(['expired', 'password-changed', 'account-deleted'])('mengenali %s', (reason) => {
+    expect(parseLoginReason(reason)).toBe(reason);
+  });
+
+  it.each([null, '', 'constructor', 'EXPIRED', '<b>halo</b>'])('mengabaikan %j', (value) => {
+    expect(parseLoginReason(value)).toBeNull();
   });
 });
 

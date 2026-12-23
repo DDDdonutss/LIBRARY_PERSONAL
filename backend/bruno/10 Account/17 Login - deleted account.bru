@@ -1,0 +1,24 @@
+meta {
+  name: Login - deleted account
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{accountEmail}}",
+    "password": "password-baru-456"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}
