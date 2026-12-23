@@ -40,12 +40,15 @@ describe('changeProgress', () => {
     );
   });
 
-  it('tanggal null menghapus tanggal itu saja', () => {
-    expect(changeProgress(COMPLETED, { startedOn: null })).toEqual({
-      ...COMPLETED,
-      startedOn: null,
-    });
-  });
+  it.each(['startedOn', 'finishedOn'] as const)(
+    '%s null menghapus tanggal itu saja',
+    (field) => {
+      expect(changeProgress(COMPLETED, { [field]: null })).toEqual({
+        ...COMPLETED,
+        [field]: null,
+      });
+    },
+  );
 });
 
 describe('findProgressProblems', () => {
@@ -71,6 +74,7 @@ describe('findProgressProblems', () => {
       { ...COMPLETED, finishedOn: '2026-01-03' },
     ],
     ['buku yang selesai hari ini', { ...COMPLETED, finishedOn: '2026-12-23' }],
+    ['tanggal paling awal', { ...COMPLETED, startedOn: '1900-01-01' }],
   ])('menerima %s', (_name, progress) => {
     expect(findProgressProblems(progress)).toEqual([]);
   });

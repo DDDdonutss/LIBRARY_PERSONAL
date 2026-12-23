@@ -85,6 +85,15 @@ describe('withEdits', () => {
     });
   });
 
+  it('buku selesai tanpa tanggal tidak diisi otomatis saat hanya judulnya yang diubah', () => {
+    const undated = { ...saved, status: 'COMPLETED' as const, startedOn: '', finishedOn: '' };
+
+    expect(withEdits(undated, { title: 'Clean Code 2nd' }, TODAY)).toEqual({
+      ...undated,
+      title: 'Clean Code 2nd',
+    });
+  });
+
   it('menjadi sedang dibaca mengisi tanggal mulai dengan hari ini', () => {
     expect(withEdits(wanted, { status: 'READING' }, TODAY)).toMatchObject({
       startedOn: TODAY,
@@ -126,6 +135,15 @@ describe('statusChange', () => {
     expect(statusChange(BOOK, 'COMPLETED', TODAY)).toEqual({
       status: 'COMPLETED',
       finishedOn: TODAY,
+    });
+  });
+
+  it('kembali ke sedang dibaca hanya menghapus tanggal selesai', () => {
+    const finished: Book = { ...BOOK, status: 'COMPLETED', finishedOn: '2026-01-17' };
+
+    expect(statusChange(finished, 'READING', TODAY)).toEqual({
+      status: 'READING',
+      finishedOn: null,
     });
   });
 
