@@ -7,11 +7,18 @@ import { inputClass, labelClass, secondaryButtonClass } from '@/lib/ui';
 interface BookFiltersProps {
   query: BookListQuery;
   categories: Category[] | null;
+  finishedYears: string[];
   onChange: (changes: Partial<BookListQuery>) => void;
   onReset: () => void;
 }
 
-export function BookFilters({ query, categories, onChange, onReset }: BookFiltersProps) {
+export function BookFilters({
+  query,
+  categories,
+  finishedYears,
+  onChange,
+  onReset,
+}: BookFiltersProps) {
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const search = new FormData(event.currentTarget).get('search');
@@ -79,6 +86,25 @@ export function BookFilters({ query, categories, onChange, onReset }: BookFilter
           {categories?.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="finished-year-filter" className={labelClass}>
+          Tahun selesai
+        </label>
+        <select
+          id="finished-year-filter"
+          value={query.finishedYear}
+          onChange={(event) => onChange({ finishedYear: event.target.value })}
+          className={inputClass}
+        >
+          <option value="">Semua tahun</option>
+          {finishedYears.map((year) => (
+            <option key={year} value={year}>
+              {year}
             </option>
           ))}
         </select>

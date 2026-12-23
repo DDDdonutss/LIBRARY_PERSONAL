@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { loginHref, type LoginDetails } from './navigation';
 
 const TOKEN_KEY = 'accessToken';
 const SAME_TAB_TOKEN_CHANGE_EVENT = 'auth-token-change';
@@ -23,6 +24,11 @@ export function saveToken(token: string): void {
 export function clearToken(): void {
   window.localStorage.removeItem(TOKEN_KEY);
   window.dispatchEvent(new Event(SAME_TAB_TOKEN_CHANGE_EVENT));
+}
+
+export function endSession(details: LoginDetails): void {
+  clearToken();
+  window.location.replace(loginHref(details));
 }
 
 function subscribe(onChange: () => void): () => void {

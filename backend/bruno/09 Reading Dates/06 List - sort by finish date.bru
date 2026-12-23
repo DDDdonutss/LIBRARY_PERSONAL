@@ -1,0 +1,25 @@
+meta {
+  name: List - sort by finish date
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/books?sort=finished
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("terakhir selesai dulu, buku tanpa tanggal selesai paling akhir", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["Laskar Pelangi", "Sapiens", "Negeri 5 Menara"]);
+  });
+}

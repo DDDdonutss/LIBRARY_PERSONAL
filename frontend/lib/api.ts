@@ -1,6 +1,6 @@
-import { clearToken, getToken } from './auth';
-import { bookListSearchParams, type BookListQuery } from './bookListQuery';
-import { currentPathWithQuery, loginHref } from './navigation';
+import { endSession, getToken } from './auth';
+import { bookListSearchParams, FIRST_PAGE, type BookListQuery } from './bookListQuery';
+import { currentPathWithQuery } from './navigation';
 import type {
   ApiErrorBody,
   AuthResponse,
@@ -11,12 +11,15 @@ import type {
   Category,
   DeleteBookResponse,
   ImportResult,
+  IsoDate,
+  MessageResponse,
   User,
 } from './types';
 import { withQuery } from './url';
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const LOGIN_ENDPOINT = '/auth/login';
+const MAX_BOOKS_PER_PAGE = 100;
 
 const HttpStatus = {
   BadRequest: 400,
@@ -73,7 +76,7 @@ async function request(path: string, { method = 'GET', body }: RequestOptions = 
 
   if (!response.ok) {
     if (response.status === HttpStatus.Unauthorized && path !== LOGIN_ENDPOINT) {
-      endExpiredSession();
+      endSession({ next: currentPathWithQuery(), reason: 'expired' });
     }
     throw new ApiError(response.status, errorMessagesFrom(response, await readJson(response)));
   }
@@ -129,11 +132,6 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-function endExpiredSession(): void {
-  clearToken();
-  window.location.replace(loginHref({ next: currentPathWithQuery(), reason: 'expired' }));
-}
-
 function errorMessagesFrom(response: Response, data: unknown): string[] {
   if (response.status >= HttpStatus.InternalServerError) return [GENERIC_ERROR_MESSAGE];
   if (response.status === HttpStatus.PayloadTooLarge) return [PAYLOAD_TOO_LARGE_MESSAGE];
@@ -172,6 +170,11 @@ export interface LoginInput {
   password: string;
 }
 
+export interface PasswordChangeInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export function register(input: RegisterInput) {
   return apiFetch<AuthResponse>('/auth/register', { method: 'POST', body: input });
 }
@@ -184,6 +187,18 @@ export function getMe() {
   return apiFetch<User>('/auth/me');
 }
 
+export function updateProfile(input: Pick<RegisterInput, 'name'>) {
+  return apiFetch<User>('/auth/me', { method: 'PATCH', body: input });
+}
+
+export function changePassword(input: PasswordChangeInput) {
+  return apiFetch<MessageResponse>('/auth/change-password', { method: 'POST', body: input });
+}
+
+export function deleteAccount(input: Pick<PasswordChangeInput, 'currentPassword'>) {
+  return apiFetch<MessageResponse>('/auth/delete-account', { method: 'POST', body: input });
+}
+
 export function getCategories() {
   return apiFetch<Category[]>('/categories');
 }
@@ -192,11 +207,25 @@ export interface BookInput {
   title: string;
   author: string;
   status: BookStatus;
+  startedOn: IsoDate | null;
+  finishedOn: IsoDate | null;
   categoryId: string | null;
 }
 
-export function getBooks(query: BookListQuery) {
-  return apiFetch<BookList>(withQuery('/books', bookListSearchParams(query)));
+export function getBooks(query: BookListQuery, limit?: number) {
+  const params = bookListSearchParams(query);
+  if (limit) params.set('limit', String(limit));
+  return apiFetch<BookList>(withQuery('/books', params));
+}
+
+export async function getAllBooks(query: BookListQuery): Promise<Book[]> {
+  const firstPage = await getBooks({ ...query, page: FIRST_PAGE }, MAX_BOOKS_PER_PAGE);
+  const books = [...firstPage.data];
+  for (let page = FIRST_PAGE + 1; page <= firstPage.meta.totalPages; page++) {
+    const { data } = await getBooks({ ...query, page }, MAX_BOOKS_PER_PAGE);
+    books.push(...data);
+  }
+  return books;
 }
 
 export function getBook(id: string) {

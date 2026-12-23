@@ -9,13 +9,14 @@ import { secondaryButtonClass } from '@/lib/ui';
 const NAV_ITEMS = [
   { href: '/books', label: 'Buku' },
   { href: '/dashboard', label: 'Dashboard' },
+  { href: '/account', label: 'Akun' },
 ] as const;
 
 export function AppHeader({ userName }: { userName: string }) {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-line bg-surface">
+    <header className="border-b border-line bg-surface print:hidden">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/books" className="text-lg font-semibold text-ink">
@@ -42,7 +43,7 @@ export function AppHeader({ userName }: { userName: string }) {
 
         <div className="flex flex-wrap items-center gap-3">
           <ThemeSwitcher />
-          <span className="text-sm text-ink-muted">
+          <span className="text-sm text-ink-muted wrap-anywhere">
             Halo, <span className="font-medium text-ink">{userName}</span>
           </span>
           <button type="button" onClick={clearToken} className={secondaryButtonClass}>

@@ -2,8 +2,8 @@
 # Backend, Database & Integration Developer
 
 **Project:** Personal Library Management  
-**Version:** 1.13  
-**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.13 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
+**Version:** 1.15  
+**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.15 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
 **Role:** Team Lead, Backend Developer, Database Developer, Integration Developer
 
 ---
@@ -51,6 +51,8 @@ Tanggung jawab:
 - JWT generation.
 - JWT strategy dan guard.
 - Current user endpoint.
+- Ganti nama, ganti password, dan hapus akun.
+- Penolakan token lama setelah password diganti.
 - Proteksi endpoint privat.
 - Validasi kepemilikan data.
 
@@ -64,10 +66,12 @@ Mengimplementasikan:
 - Search berdasarkan judul atau penulis.
 - Filter status.
 - Filter kategori.
+- Filter tahun selesai dibaca.
 - Pagination.
-- Urutan daftar: terbaru, judul A–Z, penulis A–Z.
+- Urutan daftar: terbaru, judul A–Z, penulis A–Z, terakhir selesai dibaca.
+- Tanggal mulai dan selesai baca, sesuai status buku.
 - Ekspor koleksi ke CSV dan impor buku dari CSV (buku yang sudah ada dilewati).
-- Statistik koleksi (total, per status, per kategori) untuk dashboard.
+- Statistik koleksi (total, per status, per kategori, selesai per tahun) untuk dashboard.
 
 ### E. Category API
 Mengimplementasikan:
@@ -115,6 +119,7 @@ Tanggung jawab:
 - name
 - email
 - passwordHash
+- tokenVersion
 - createdAt
 - updatedAt
 
@@ -123,6 +128,8 @@ Tanggung jawab:
 - title
 - author
 - status
+- startedOn
+- finishedOn
 - userId
 - categoryId
 - createdAt
@@ -145,16 +152,19 @@ Tanggung jawab:
 - Nama kategori unik.
 - UserId wajib.
 - CategoryId nullable.
+- StartedOn dan finishedOn nullable.
 - Status menggunakan enum.
 - Foreign key harus valid.
 
 ### Implementasi (Prisma schema)
 - Semua ID bertipe UUID (`@db.Uuid`).
 - Status default `WANT_TO_READ`.
-- Hapus user → buku ikut terhapus (`onDelete: Cascade`).
+- Hapus user → buku ikut terhapus (`onDelete: Cascade`); dipakai fitur hapus akun.
+- `User.tokenVersion` (default 0) naik setiap password diganti. Token memuat nilainya, dan token dengan nilai lama ditolak.
 - Hapus kategori → `categoryId` buku menjadi `null` (`onDelete: SetNull`).
 - Index: `Book.userId`, `Book.categoryId`, dan `(userId, status)` untuk filter.
-- Migration awal: `prisma/migrations/20261113060551_init`.
+- Tanggal baca bertipe `DATE` (`@db.Date`): tanpa jam, sehingga tidak bergeser di zona waktu lain. Aturan status dan urutannya diperiksa di service (`reading-progress.ts`), bukan di database.
+- Migration: `20261113060551_init` (awal), `20261223165400_add_reading_dates` (dua kolom tanggal baca; buku lama mendapat `null`), dan `20261223180500_add_token_version` (kolom `tokenVersion`; user lama mendapat 0, sehingga token yang sudah ada tetap berlaku).
 
 ## 5. Backend Functional Requirements
 
@@ -172,6 +182,9 @@ Base path: `/api/v1` (lokal: `http://localhost:3001/api/v1`).
 | BE-08 | Delete Book | DELETE /api/v1/books/:id | ✅ |
 | BE-09 | Get Categories | GET /api/v1/categories | ✅ |
 | BE-10 | Book Statistics (dashboard) | GET /api/v1/books/stats | ✅ |
+| BE-11 | Update Profile | PATCH /api/v1/auth/me | ✅ |
+| BE-12 | Change Password | POST /api/v1/auth/change-password | ✅ |
+| BE-13 | Delete Account | POST /api/v1/auth/delete-account | ✅ |
 
 Semua endpoint buku memerlukan autentikasi. `GET /categories` juga memerlukan autentikasi (dikonfirmasi tim 2026-11-15, issue #11: kategori tidak dibutuhkan sebelum login). Daftar 6 kategori seed (Fiction, Science, Technology, History, Education, Other) bersifat final.
 
@@ -183,8 +196,10 @@ Semua endpoint buku memerlukan autentikasi. `GET /categories` juga memerlukan au
 - Jangan mengembalikan password atau passwordHash.
 - Endpoint privat harus menggunakan JWT Guard.
 - Token milik user yang sudah dihapus ditolak (401) di semua endpoint privat (issue #15).
+- Token yang diterbitkan sebelum password terakhir diganti ditolak (401) di semua endpoint privat.
+- Ganti password dan hapus akun wajib menyertakan password saat ini. Bila salah dijawab 400, bukan 401, agar frontend tidak menganggap sesinya berakhir.
 - Token hanya ditandatangani dan diverifikasi dengan HS256; algoritma lain ditolak (401).
-- Login dan register dibatasi per IP dengan `@nestjs/throttler` (`AUTH_RATE_LIMIT_PER_MINUTE`, default 5 per menit; issue #14). Header `Retry-After` boleh dibaca frontend lewat CORS.
+- Login, register, ganti password, dan hapus akun dibatasi per IP dengan `@nestjs/throttler` (`AUTH_RATE_LIMIT_PER_MINUTE`, default 5 per menit; issue #14). Header `Retry-After` boleh dibaca frontend lewat CORS.
 - Header `X-Powered-By` tidak dikirim.
 
 ### Authorization
@@ -212,6 +227,7 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 - Register request dan response.
 - Login request dan response.
 - Current user response.
+- Update profile, change password, dan delete account request dan response.
 
 ### Books
 - Create request dan response.
@@ -231,17 +247,19 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 - search (judul atau penulis)
 - status
 - categoryId
-- sort (`newest`, `title`, `author`)
+- finishedYear
+- sort (`newest`, `title`, `author`, `finished`)
 
 ### Error Handling
 Gunakan HTTP status yang sesuai:
-- 200 OK — GET, login, PATCH, DELETE, impor CSV
+- 200 OK — GET, login, PATCH, DELETE, impor CSV, ganti password, hapus akun
 - 201 Created — register, create book
-- 400 Bad Request — validasi gagal, field tidak dikenal, ID bukan UUID, kategori tidak ada
-- 401 Unauthorized — token tidak ada/tidak valid, kredensial salah
+- 400 Bad Request — validasi gagal, field tidak dikenal, ID bukan UUID, kategori tidak ada, password saat ini salah
+- 401 Unauthorized — token tidak ada/tidak valid, kredensial login salah
 - 404 Not Found — buku tidak ada **atau milik user lain**
 - 409 Conflict — email sudah terdaftar
 - 413 Payload Too Large — body JSON lebih dari 2 MB
+- 429 Too Many Requests — percobaan login, register, ganti password, atau hapus akun melebihi batas
 - 500 Internal Server Error — kesalahan tak terduga
 
 ## 8. Backend Structure (aktual)
@@ -250,10 +268,10 @@ Rancangan awal di versi 1.0 diikuti; struktur di bawah adalah hasil implementasi
 
 ```text
 backend/
-├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV
+├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV, 09 Reading Dates, 10 Account
 ├── prisma/
 │   ├── schema.prisma
-│   ├── migrations/              # 20261113060551_init
+│   ├── migrations/              # 20261113060551_init, 20261223165400_add_reading_dates, 20261223180500_add_token_version
 │   └── seed.ts                  # Seed kategori global (npm run db:seed)
 ├── prisma7.config.ts            # Konfigurasi Prisma 7 (schema, migration, seed, DATABASE_URL)
 ├── test/
@@ -263,12 +281,16 @@ backend/
 │   │   ├── auth.controller.ts
 │   │   ├── auth.service.ts
 │   │   ├── auth.service.spec.ts  # Unit test normalisasi email (npm test)
+│   │   ├── account.service.ts   # Ganti nama, ganti password, hapus akun (+ spec)
+│   │   ├── account-limits.ts    # Batas panjang nama dan password
+│   │   ├── password.ts          # Hash dan pemeriksaan password (batas 72 byte bcrypt)
+│   │   ├── public-user.ts       # Data user yang boleh dikirim di response
 │   │   ├── auth.module.ts
 │   │   ├── jwt.config.ts        # Validasi JWT_SECRET, JWT_EXPIRES_IN
 │   │   ├── jwt.config.spec.ts   # Unit test JWT_EXPIRES_IN (npm test)
 │   │   ├── rate-limit.config.ts # Validasi AUTH_RATE_LIMIT_PER_MINUTE (+ spec)
-│   │   ├── dto/                 # register.dto.ts, login.dto.ts
-│   │   ├── strategies/          # jwt.strategy.ts (+ spec: user terhapus → 401)
+│   │   ├── dto/                 # register, login, update-profile, change-password, delete-account
+│   │   ├── strategies/          # jwt.strategy.ts (+ spec: user terhapus atau password sudah diganti → 401)
 │   │   ├── guards/              # jwt-auth.guard.ts
 │   │   ├── decorators/          # current-user.decorator.ts
 │   │   └── interfaces/          # authenticated-user.interface.ts
@@ -277,14 +299,18 @@ backend/
 │   │   ├── books.service.ts
 │   │   ├── books.service.spec.ts  # Unit test statistik (npm test)
 │   │   ├── books.module.ts
+│   │   ├── reading-progress.ts  # Aturan status dan tanggal baca (+ spec)
+│   │   ├── book-csv.ts          # Kolom, validasi baris, dan duplikat impor (+ spec)
+│   │   ├── csv/                 # csv.ts (RFC 4180), csv-date.ts (tanggal ISO dan spreadsheet) (+ spec)
 │   │   └── dto/                 # create-book, update-book, query-books (+ spec batas page)
 │   ├── categories/
 │   │   ├── categories.controller.ts
 │   │   ├── categories.service.ts
 │   │   └── categories.module.ts
 │   ├── common/
+│   │   ├── dates/               # date-only.ts: tanggal tanpa jam (+ spec)
 │   │   ├── transforms/          # trim-string.ts (dipakai DTO auth dan books)
-│   │   └── validators/          # is-optional-but-not-null.ts (boleh tidak dikirim, tidak boleh null)
+│   │   └── validators/          # is-optional-but-not-null.ts (boleh tidak dikirim, tidak boleh null), is-date-only.ts
 │   ├── prisma/
 │   │   ├── prisma.service.ts
 │   │   ├── prisma.module.ts
@@ -311,7 +337,7 @@ Variabel yang dipakai (lihat `backend/.env.example`):
 | `JWT_EXPIRES_IN` | Tidak | `1d` | Masa berlaku token. Angka saja = detik (`3600`), atau angka + satuan `s`/`m`/`h`/`d`; format lain membuat aplikasi menolak start |
 | `PORT` | Tidak | `3001` | Port backend |
 | `CORS_ORIGIN` | Tidak | `http://localhost:3000` | Origin frontend, pisahkan dengan koma bila lebih dari satu |
-| `AUTH_RATE_LIMIT_PER_MINUTE` | Tidak | `5` | Batas percobaan login dan register per menit per IP (dihitung terpisah); bilangan bulat positif, nilai lain → aplikasi menolak start |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | Tidak | `5` | Batas percobaan login, register, ganti password, dan hapus akun per menit per IP (dihitung terpisah); bilangan bulat positif, nilai lain → aplikasi menolak start |
 
 Integrasi NestJS Observe (beserta `OBSERVE_APP_KEY`/`OBSERVE_APP_SECRET`) dihapus pada 2026-11-15 (GitHub issue #10).
 
@@ -397,7 +423,7 @@ Urutan pengerjaan aktual: Category API dikerjakan **sebelum** Book Management, k
 
 ## 11. Testing Checklist
 
-Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 113 request / 183 tes), e2e test (`npm run test:e2e`, 77 tes), dan unit test (`npm test`, 116 tes: `AuthService`, `BooksService` termasuk pencarian dan urutan, nilai `sort`, pembaca dan penulis CSV, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
+Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 150 request / 245 tes), e2e test (`npm run test:e2e`, 121 tes), dan unit test (`npm test`, 199 tes: `AuthService`, `AccountService`, `BooksService` termasuk pencarian dan urutan, nilai `sort` dan `finishedYear`, aturan tanggal baca, pembaca dan penulis CSV beserta tanggalnya, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
 
 ### Authentication
 - [x] Register berhasil.
@@ -405,11 +431,14 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 113 request / 18
 - [x] Password di-hash. *(bcrypt cost 12, dicek di database)*
 - [x] Login berhasil.
 - [x] Password salah ditolak.
-- [x] Token invalid ditolak. *(tanpa token, rusak, tanda tangan palsu, algoritma selain HS256, kedaluwarsa, milik user yang sudah dihapus)*
-- [x] Percobaan login/register berlebihan dibatasi. *(429 setelah batas per menit per IP; login dan register dihitung terpisah)*
+- [x] Token invalid ditolak. *(tanpa token, rusak, tanda tangan palsu, algoritma selain HS256, kedaluwarsa, milik user yang sudah dihapus, diterbitkan sebelum password diganti)*
+- [x] Percobaan login, register, ganti password, dan hapus akun yang berlebihan dibatasi. *(429 setelah batas per menit per IP; dihitung terpisah per endpoint)*
 - [x] Konfigurasi JWT tidak valid ditolak saat startup. *(`JWT_SECRET` < 32 karakter, format `JWT_EXPIRES_IN` tidak dikenal)*
 - [x] Email berspasi di awal/akhir di-trim sebelum validasi.
 - [x] Current user berjalan.
+- [x] Ganti nama berhasil. *(spasi di awal/akhir dihapus; email dan field lain ditolak 400)*
+- [x] Ganti password berhasil. *(password saat ini wajib benar; semua token lama → 401; hanya password baru yang bisa dipakai login)*
+- [x] Hapus akun berhasil. *(bukunya ikut terhapus, buku user lain tetap ada; email yang sama bisa didaftarkan lagi)*
 
 ### Books
 - [x] Create berhasil. *(`status: null` ditolak 400, bukan 500)*
@@ -418,12 +447,13 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 113 request / 18
 - [x] Update berhasil.
 - [x] Delete berhasil.
 - [x] Search berhasil. *(judul atau penulis; `%`, `_`, `\` dicari apa adanya)*
-- [x] Sort berhasil. *(`newest`, `title`, `author`; nilai lain → 400)*
-- [x] Filter berhasil.
+- [x] Sort berhasil. *(`newest`, `title`, `author`, `finished`; nilai lain → 400)*
+- [x] Filter berhasil. *(status, kategori, dan tahun selesai termasuk 1 Januari dan 31 Desember)*
+- [x] Tanggal baca berhasil. *(tanpa jam; sesuai status; tidak terbalik, tidak di masa depan; diuji di zona waktu UTC-8, UTC, dan UTC+14)*
 - [x] Pagination berhasil. *(termasuk batas atas `page`: di luar rentang → 400, bukan 500)*
-- [x] Statistik koleksi benar (per status, per kategori) dan hanya menghitung buku user sendiri.
-- [x] Ekspor CSV berhasil. *(UTF-8 dengan BOM, label status Indonesia, buku paling lama dulu, judul berawalan `=` diamankan)*
-- [x] Impor CSV berhasil. *(koma atau titik koma; buku yang sudah ada dilewati; satu baris salah → 400 dengan nomor baris dan tidak ada yang disimpan; 500 buku diterima; body > 2 MB → 413)*
+- [x] Statistik koleksi benar (per status, per kategori, selesai per tahun) dan hanya menghitung buku user sendiri.
+- [x] Ekspor CSV berhasil. *(UTF-8 dengan BOM, label status Indonesia, tanggal baca, buku paling lama dulu, judul berawalan `=` diamankan)*
+- [x] Impor CSV berhasil. *(koma atau titik koma; tanggal ISO atau format spreadsheet, yang bermakna ganda ditolak; buku yang sudah ada dilewati; satu baris salah → 400 dengan nomor baris dan tidak ada yang disimpan; 500 buku diterima; body > 2 MB → 413)*
 
 ### Data Ownership
 - [x] Pengguna A hanya melihat buku miliknya.
@@ -482,7 +512,7 @@ Pekerjaan backend dibagi ke branch bertumpuk dan digabung lewat Pull Request ber
 
 PR 1–7 di-merge ke `main` pada 2026-11-14, PR 8 pada 2026-11-15. Branch 8 dibuat dari `main` setelah merge PR 7.
 
-Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9–#16); PR yang menyelesaikan issue mencantumkan `Closes #<nomor>`. Temuan audit kode 2026-11-17 dilacak sebagai #22 (hardening backend, branch `fix/backend-hardening`, PR #24) dan #23 (unit test dan CI). Issue #15 (token milik user terhapus, opsi a) dikerjakan di branch `fix/jwt-deleted-user` bersama perbaikan hasil review PR #24 (PR #25). Issue #14 (rate limiting) dikerjakan di branch `feature/auth-rate-limit` (PR #26), dan issue #23 (unit test dan CI) di branch `chore/tests-ci`. Sejak PR #27, setiap PR ke `main` diperiksa CI sebelum di-merge. Issue dan PR dapat dibuat dari terminal dengan GitHub CLI (`gh`).
+Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9–#16); PR yang menyelesaikan issue mencantumkan `Closes #<nomor>`. Temuan audit kode 2026-11-17 dilacak sebagai #22 (hardening backend, branch `fix/backend-hardening`, PR #24) dan #23 (unit test dan CI). Issue #15 (token milik user terhapus, opsi a) dikerjakan di branch `fix/jwt-deleted-user` bersama perbaikan hasil review PR #24 (PR #25). Issue #14 (rate limiting) dikerjakan di branch `feature/auth-rate-limit` (PR #26), dan issue #23 (unit test dan CI) di branch `chore/tests-ci`. Sejak PR #27, setiap PR ke `main` diperiksa CI sebelum di-merge. Mulai 2026-12-24, beberapa fitur boleh masuk lewat satu PR (keputusan Team Lead, agar PR tidak menumpuk): setiap fitur tetap dikerjakan di branch sendiri, lalu digabung ke satu branch sebelum PR dibuat; yang pertama adalah `feature/reading-dates-and-account` (PR #51). Issue dan PR dapat dibuat dari terminal dengan GitHub CLI (`gh`).
 
 **Prinsip utama:** Panji bertanggung jawab memastikan backend aman, database konsisten, API jelas, dan integrasi frontend-backend berjalan.
 
@@ -504,3 +534,5 @@ Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9�
 | 1.11 | 2026-12-19 | Perbaikan dan clean code: §6 token HS256, `Retry-After` terbaca frontend, tanpa `X-Powered-By`; §8 file baru (`common/validators/`, `prisma/prisma-errors.ts`); §11 jumlah tes e2e (56), CI frontend, checklist token HS256 dan `status: null` |
 | 1.12 | 2026-12-19 | Fitur urutan dan pencarian penulis (PRD v1.7): §2D cakupan Book Management API; §7 query parameter `sort` dan `search` judul atau penulis; §8 folder Bruno `07 Sort and Search`; §11 jumlah tes dan checklist sort |
 | 1.13 | 2026-12-19 | Fitur ekspor dan impor CSV (PRD v1.8): §2D cakupan Book Management API; §7 response ekspor, request/response impor, status 200 dan 413; §8 folder Bruno `08 CSV`; §11 jumlah tes dan checklist ekspor, impor, serta kepemilikan data |
+| 1.14 | 2026-12-24 | Fitur tanggal baca (PRD v1.10): §2D cakupan Book Management API; §4 dua kolom dan migration baru; §7 query parameter `finishedYear` dan `sort=finished`; §8 file baru dan folder Bruno `09 Reading Dates`; §11 jumlah tes dan checklist tanggal baca |
+| 1.15 | 2026-12-24 | Fitur kelola akun (PRD v1.11): §2C tanggung jawab; §4 kolom `tokenVersion` dan migration baru; §5 BE-11 sampai BE-13; §6 token lama ditolak, password saat ini, dan rate limiting; §7 kontrak dan status 429; §8 file baru dan folder Bruno `10 Account`; §9 keterangan `AUTH_RATE_LIMIT_PER_MINUTE`; §11 jumlah tes dan checklist akun; §13 beberapa fitur dalam satu PR |

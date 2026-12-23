@@ -2,7 +2,7 @@
 
 Penjelasan dalam bahasa Indonesia untuk setiap commit di branch `main`: apa yang diubah dan apa maksudnya. Judul commit asli tetap apa adanya (bahasa Inggris, format Conventional Commits). History tidak ditulis ulang, karena SHA commit dirujuk di [`IMPLEMENTATION-LOG.md`](IMPLEMENTATION-LOG.md), di halaman PR, dan di issue.
 
-**Cakupan:** 133 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`6d01f7b`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/6d01f7b43f48c4757c3084f9ef20cc0497203a7b) (merge PR #49, 2026-12-23). Commit sesudahnya dicatat pada pembaruan berikutnya.
+**Cakupan:** 137 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`236412e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/236412eab0fe4a95ac19f7078bf17a7de84e6db0) (merge PR #50, 2026-12-23). Commit sesudahnya dicatat pada pembaruan berikutnya.
 
 ## Cara Membaca
 
@@ -36,6 +36,7 @@ Teks dalam kurung setelah awalan menunjukkan bagian yang diubah, mis. `feat(auth
 | 21 Nov 2026 | Frontend dalam 6 tahap, tes Bruno tambahan, dokumentasi rilis, panduan riwayat commit | [#35](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/35)–[#44](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/44) |
 | 19 Des 2026 | Audit dan perbaikan, kode tanpa komentar, tes dan CI frontend, urutan dan pencarian penulis | [#45](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/45) |
 | 19–23 Des 2026 | Ekspor dan impor CSV, mode gelap, dan catatan merge-nya | [#46](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/46)–[#49](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/49) |
+| 23 Des 2026 | Security review dan perbaikan open redirect di halaman Masuk | [#50](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/50) |
 
 ## Detail per PR
 
@@ -446,3 +447,15 @@ Dokumen saja.
 | Commit | Tanggal | Judul asli | Maksud perubahan |
 |---|---|---|---|
 | [`223e3b0`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/223e3b0f3beb0f7f2e05dc3af71e75434eaa1097) | 2026-12-23 | docs: record the merge of PR #48 | Mencatat 16 commit PR #46–#48 di dokumen ini, serta merge PR #48 dan pemeriksaan sesudahnya di Implementation Log. |
+
+### PR [#50](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/50) — Perbaikan open redirect di halaman Masuk
+
+Merge [`236412e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/236412eab0fe4a95ac19f7078bf17a7de84e6db0) · 2026-12-23 · branch `fix/login-open-redirect`
+
+Menutup satu celah (MEDIUM) yang ditemukan security review `main`.
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`164871e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/164871eca626ead04b38a1c5a948b33a88db22d3) | 2026-12-23 | fix(frontend): keep the login redirect inside the app | Alamat tujuan setelah masuk (`next`) dibaca dengan parser URL browser dan ditolak bila keluar dari aplikasi, sehingga tautan ke halaman Masuk tidak bisa lagi membawa pengguna ke situs lain. |
+| [`d8b0658`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/d8b06583c5f6c06f0b52ba54bbe89a3483db3a53) | 2026-12-23 | docs: record the security review and the login redirect fix | Mencatat hasil security review dan perbaikannya di Implementation Log dan README frontend, serta commit PR #49 di dokumen ini. |
+| [`e617741`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/e617741e0671cf186c0a653f49f08f8f8c03a684) | 2026-12-23 | docs: record PR #50 | Mencatat nomor PR #50 di Implementation Log. |

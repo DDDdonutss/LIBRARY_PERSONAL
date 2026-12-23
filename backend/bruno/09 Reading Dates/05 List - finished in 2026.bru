@@ -1,0 +1,26 @@
+meta {
+  name: List - finished in 2026
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/books?finishedYear=2026
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("hanya buku yang selesai pada tahun itu", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["Laskar Pelangi"]);
+    expect(res.body.meta.total).to.equal(1);
+  });
+}

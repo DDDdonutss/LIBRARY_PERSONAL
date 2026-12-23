@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
+import { readingDateSummary } from '@/lib/readingDates';
 import type { Book, BookStatus } from '@/lib/types';
 
 const COLUMNS = ['Judul', 'Penulis', 'Status', 'Kategori'];
@@ -46,6 +47,9 @@ export function BookTable({ books, savingIds, onStatusChange }: BookTableProps) 
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 whitespace-nowrap text-xs text-ink-muted empty:hidden">
+                  {readingDateSummary(book)}
+                </p>
               </td>
               <td className="px-4 py-3 text-ink-soft">{book.category?.name ?? 'Tanpa kategori'}</td>
             </tr>

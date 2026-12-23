@@ -1,6 +1,6 @@
 # Personal Library Management — Backend
 
-REST API untuk aplikasi Personal Library Management: autentikasi JWT, kategori global, dan manajemen koleksi buku per user, termasuk ekspor dan impor CSV.
+REST API untuk aplikasi Personal Library Management: autentikasi JWT, pengelolaan akun, kategori global, dan manajemen koleksi buku per user, termasuk tanggal baca serta ekspor dan impor CSV.
 
 **Stack:** NestJS 12 · PostgreSQL · Prisma 7 · JWT (passport-jwt) · class-validator
 
@@ -51,7 +51,7 @@ Lalu isi `.env` dengan editor teks (simpan sebagai UTF-8):
 | `JWT_EXPIRES_IN` | Masa berlaku token, default `1d`. Angka saja = detik (`3600`), atau angka + satuan `s`/`m`/`h`/`d` (`15m`, `7d`) |
 | `PORT` | Port backend, default `3001` |
 | `CORS_ORIGIN` | Origin frontend yang diizinkan, default `http://localhost:3000` |
-| `AUTH_RATE_LIMIT_PER_MINUTE` | Batas percobaan login dan register per menit per IP (dihitung terpisah), default `5`. Bilangan bulat positif; nilai lain membuat aplikasi menolak start |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | Batas percobaan login, register, ganti password, dan hapus akun per menit per IP (dihitung terpisah), default `5`. Bilangan bulat positif; nilai lain membuat aplikasi menolak start |
 
 Aplikasi **menolak start** bila `JWT_SECRET` kosong atau kurang dari 32 karakter, atau bila format `JWT_EXPIRES_IN` tidak dikenal. File `.env` tidak boleh di-commit.
 
@@ -76,6 +76,18 @@ npm run start:dev
 
 API tersedia di **`http://localhost:3001/api/v1`**. Server siap bila log menampilkan `Nest application successfully started`.
 
+**Memperbarui versi yang sudah terpasang**
+
+Setelah `git pull`, hentikan backend, lalu jalankan:
+
+```bash
+npm install          # sekaligus membuat ulang Prisma Client
+npm run db:migrate   # menerapkan migration baru; data yang ada tidak hilang
+npm run start:dev
+```
+
+Tanpa `npm run db:migrate`, login, daftar akun, dan semua request buku menjawab 500 karena kolom barunya belum ada di database.
+
 ## 3. Script
 
 | Script | Fungsi |
@@ -89,7 +101,7 @@ API tersedia di **`http://localhost:3001/api/v1`**. Server siap bila log menampi
 | `npm run lint` | Lint dengan oxlint (`src/`, `test/`, `prisma/`) |
 | `npm run format` | Format kode dengan Prettier (`src/`, `test/`, `prisma/`, dan file konfigurasi `*.ts` di folder `backend/`) |
 | `npm run format:check` | Cek format yang sama tanpa mengubah file (dipakai CI) |
-| `npm test` | Unit test (Vitest, tanpa database, 116 tes): `AuthService` (register, login, user saat ini), `BooksService` (pencarian judul atau penulis, urutan, statistik, pemetaan error update/hapus), nilai `sort`, pembaca dan penulis CSV beserta pemetaan kolom, validasi baris, dan duplikat impor, konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
+| `npm test` | Unit test (Vitest, tanpa database, 199 tes): `AuthService` (register, login, user saat ini), `AccountService` (ganti nama, ganti password, hapus akun), `BooksService` (pencarian judul atau penulis, urutan, filter tahun, statistik, pemetaan error update/hapus), nilai `sort` dan `finishedYear`, aturan status dan tanggal baca, pembaca tanggal ISO dan spreadsheet, pembaca dan penulis CSV beserta pemetaan kolom, validasi baris, dan duplikat impor, konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
 | `npm run test:e2e` | E2E test: seluruh API terhadap database dari `.env` (lihat §5) |
 
 Saat mengembangkan schema, buat migration baru dengan `npx prisma migrate dev --name <nama_perubahan>`.
@@ -103,14 +115,17 @@ Base URL: `http://localhost:3001/api/v1`. 🔒 = membutuhkan header `Authorizati
 | POST | `/auth/register` | Daftar akun, mengembalikan `accessToken` |
 | POST | `/auth/login` | Login, mengembalikan `accessToken` |
 | GET | `/auth/me` 🔒 | Data user yang sedang login |
+| PATCH | `/auth/me` 🔒 | Ganti nama |
+| POST | `/auth/change-password` 🔒 | Ganti password dengan `{ currentPassword, newPassword }`; semua token lama tidak berlaku lagi |
+| POST | `/auth/delete-account` 🔒 | Hapus akun beserta seluruh bukunya dengan `{ currentPassword }` |
 | GET | `/categories` 🔒 | Daftar kategori global |
 | POST | `/books` 🔒 | Tambah buku |
-| GET | `/books` 🔒 | Daftar buku milik user (`page`, `limit`, `search` judul atau penulis, `status`, `categoryId`, `sort` = `newest`/`title`/`author`) |
-| GET | `/books/stats` 🔒 | Ringkasan untuk dashboard: total, jumlah per status, jumlah per kategori |
+| GET | `/books` 🔒 | Daftar buku milik user (`page`, `limit`, `search` judul atau penulis, `status`, `categoryId`, `finishedYear`, `sort` = `newest`/`title`/`author`/`finished`) |
+| GET | `/books/stats` 🔒 | Ringkasan untuk dashboard: total, jumlah per status, jumlah per kategori, jumlah selesai per tahun |
 | GET | `/books/export` 🔒 | Seluruh koleksi sebagai file CSV (UTF-8 dengan BOM) |
 | POST | `/books/import` 🔒 | Tambah banyak buku dari isi CSV `{ csv }`; buku yang sudah ada dilewati |
 | GET | `/books/:id` 🔒 | Detail buku |
-| PATCH | `/books/:id` 🔒 | Ubah buku (sebagian) |
+| PATCH | `/books/:id` 🔒 | Ubah buku (sebagian); mengubah status menghapus tanggal baca yang tidak lagi berlaku |
 | DELETE | `/books/:id` 🔒 | Hapus buku |
 
 Logout dilakukan di frontend dengan menghapus token (stateless, tanpa endpoint).
@@ -123,7 +138,7 @@ Logout dilakukan di frontend dengan menghapus token (stateless, tanpa endpoint).
 npm run test:e2e
 ```
 
-Menjalankan 77 test (auth, kategori, buku, urutan dan pencarian penulis, statistik, ekspor dan impor CSV termasuk impor 500 buku dan batas body 2 MB, kepemilikan data, hardening input, token kedaluwarsa, milik user yang sudah dihapus, atau ditandatangani algoritma selain HS256, register paralel, rate limiting beserta header `Retry-After` yang terbaca browser, dan tanpa header `X-Powered-By`) terhadap aplikasi lengkap dengan konfigurasi yang sama seperti `main.ts`. Server **tidak** perlu dijalankan terlebih dahulu.
+Menjalankan 121 test (auth, kelola akun, kategori, buku, urutan dan pencarian penulis, tanggal baca, filter tahun selesai, statistik, ekspor dan impor CSV termasuk impor 500 buku dan batas body 2 MB, kepemilikan data, hardening input, token kedaluwarsa, milik user yang sudah dihapus, diterbitkan sebelum password diganti, atau ditandatangani algoritma selain HS256, register paralel, rate limiting beserta header `Retry-After` yang terbaca browser, dan tanpa header `X-Powered-By`) terhadap aplikasi lengkap dengan konfigurasi yang sama seperti `main.ts`. Server **tidak** perlu dijalankan terlebih dahulu.
 
 - Prasyarat: `.env` terisi, migration diterapkan, dan kategori sudah di-seed.
 - Test memakai database dari `DATABASE_URL`. Test membuat user uji sendiri (`e2e.*@example.com`) lalu **menghapus hanya user tersebut** di akhir; data lain tidak disentuh.
@@ -134,7 +149,7 @@ Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) berjalan pada
 
 ### Bruno (manual atau CLI)
 
-Koleksi Bruno ada di [`bruno/`](./bruno): 113 request dan 183 tes untuk auth, kategori, buku, kepemilikan data, statistik, hardening input (termasuk parameter query kosong, `categoryId` null atau string kosong, dan field asing pada `PATCH`), urutan dan pencarian penulis, serta ekspor dan impor CSV. Folder `05 Stats`, `06 Hardening`, `07 Sort and Search`, dan `08 CSV` mandiri dan bisa dijalankan sendiri (mis. `npx @usebruno/cli run "05 Stats" --env local`).
+Koleksi Bruno ada di [`bruno/`](./bruno): 150 request dan 245 tes untuk auth, kategori, buku, kepemilikan data, statistik, hardening input (termasuk parameter query kosong, `categoryId` null atau string kosong, dan field asing pada `PATCH`), urutan dan pencarian penulis, ekspor dan impor CSV, tanggal baca, serta kelola akun. Folder `05 Stats`, `06 Hardening`, `07 Sort and Search`, `08 CSV`, `09 Reading Dates`, dan `10 Account` mandiri dan bisa dijalankan sendiri (mis. `npx @usebruno/cli run "05 Stats" --env local`).
 
 Dengan backend berjalan dan kategori sudah di-seed:
 
@@ -147,7 +162,7 @@ Hasil yang diharapkan: `Status ✓ PASS`. Koleksi dapat dijalankan berulang (ema
 
 Catatan: setiap run membuat user dan buku uji baru di database.
 
-Koleksi lengkap mengirim 15 request register dan 6 request login dalam beberapa detik, melebihi batas default `AUTH_RATE_LIMIT_PER_MINUTE` (5 per menit per IP) sehingga sebagian akan mendapat 429. Saat menjalankan koleksi lengkap, jalankan backend dengan batas lebih longgar, mis. `AUTH_RATE_LIMIT_PER_MINUTE=50` di `.env` lokal. Rate limiting sendiri diuji oleh e2e test.
+Koleksi lengkap mengirim 17 request register dan 9 request login dalam beberapa detik, melebihi batas default `AUTH_RATE_LIMIT_PER_MINUTE` (5 per menit per IP) sehingga sebagian akan mendapat 429. Saat menjalankan koleksi lengkap, jalankan backend dengan batas lebih longgar, mis. `AUTH_RATE_LIMIT_PER_MINUTE=50` di `.env` lokal. Rate limiting sendiri diuji oleh e2e test.
 
 ## 6. Struktur Proyek
 
@@ -162,11 +177,11 @@ backend/
 ├── test/
 │   └── app.e2e-spec.ts    # E2E test API
 └── src/
-    ├── auth/              # Register, login, JWT strategy/guard, /auth/me, rate limiting
-    ├── books/             # CRUD buku, search, filter, pagination, statistik, ownership, ekspor/impor CSV
-    │   └── csv/           # Pembaca dan penulis CSV (RFC 4180, koma atau titik koma, pelindung formula)
+    ├── auth/              # Register, login, JWT strategy/guard, kelola akun, rate limiting
+    ├── books/             # CRUD buku, search, filter, pagination, statistik, ownership, tanggal baca, ekspor/impor CSV
+    │   └── csv/           # Pembaca dan penulis CSV (RFC 4180, koma atau titik koma, pelindung formula, tanggal)
     ├── categories/        # GET /categories
-    ├── common/            # trimString (trim sebelum validasi) dan IsOptionalButNotNull (boleh tidak dikirim, tidak boleh null)
+    ├── common/            # trimString (trim sebelum validasi), IsOptionalButNotNull (boleh tidak dikirim, tidak boleh null), IsDateOnly dan tanggal tanpa jam
     ├── prisma/            # PrismaService (koneksi database), kode error Prisma, filter global error Prisma
     ├── generated/prisma/  # Prisma Client hasil generate (tidak di-commit)
     ├── app.module.ts
@@ -178,7 +193,9 @@ backend/
 
 - Password di-hash dengan bcrypt (cost 12); `passwordHash` tidak pernah dikirim di response.
 - Semua endpoint buku dan kategori dilindungi JWT. Token ditandatangani dan diverifikasi hanya dengan HS256; token dengan algoritma lain atau milik user yang sudah dihapus ditolak (401) di semua endpoint.
-- Login dan register dibatasi per IP (`AUTH_RATE_LIMIT_PER_MINUTE`, default 5 per menit, dihitung terpisah); kelebihannya dijawab 429 dengan header `Retry-After`, yang boleh dibaca frontend lewat CORS (`Access-Control-Expose-Headers`). Hitungan disimpan di memori proses: berlaku per instance aplikasi dan hilang saat restart. Di belakang reverse proxy, atur `trust proxy` agar IP klien terbaca benar.
+- Setiap token memuat `tokenVersion`, dan nilainya di database naik setiap password diganti. Semua token yang diterbitkan sebelumnya ditolak (401), sehingga orang lain yang masih masuk ikut keluar.
+- Ganti password dan hapus akun meminta password saat ini, sehingga token yang dicuri saja tidak cukup untuk mengambil alih atau menghapus akun. Hapus akun ikut menghapus semua bukunya (`onDelete: Cascade`).
+- Login, register, ganti password, dan hapus akun dibatasi per IP (`AUTH_RATE_LIMIT_PER_MINUTE`, default 5 per menit, dihitung terpisah); kelebihannya dijawab 429 dengan header `Retry-After`, yang boleh dibaca frontend lewat CORS (`Access-Control-Expose-Headers`). Hitungan disimpan di memori proses: berlaku per instance aplikasi dan hilang saat restart. Di belakang reverse proxy, atur `trust proxy` agar IP klien terbaca benar.
 - Setiap query buku memfilter `userId` dari token. Buku milik user lain menghasilkan 404.
 - `userId` dari body request ditolak (400); field yang tidak dikenal juga ditolak.
 - Error database yang dikenali tetapi tidak ditangani service (unique, foreign key, record tidak ada) dikembalikan sebagai 409/400/404, bukan 500, dan dicatat sebagai warning di log server.

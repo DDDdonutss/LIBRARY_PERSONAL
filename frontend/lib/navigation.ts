@@ -6,7 +6,14 @@ const LOGIN_PATH = '/login';
 const BOOK_LIST_HREF_KEY = 'bookListHref';
 const PLACEHOLDER_ORIGIN = 'http://app.invalid';
 
-export type LoginReason = 'expired';
+const LOGIN_REASONS = ['expired', 'password-changed', 'account-deleted'] as const;
+
+export type LoginReason = (typeof LOGIN_REASONS)[number];
+
+export interface LoginDetails {
+  next?: string;
+  reason?: LoginReason;
+}
 
 export function safeNextPath(value: string | null | undefined): string | null {
   if (!value?.startsWith('/') || !URL.canParse(value, PLACEHOLDER_ORIGIN)) return null;
@@ -16,12 +23,16 @@ export function safeNextPath(value: string | null | undefined): string | null {
   return isPathInThisApp ? `${pathname}${search}${hash}` : null;
 }
 
-export function loginHref({ next, reason }: { next?: string; reason?: LoginReason } = {}): string {
+export function loginHref({ next, reason }: LoginDetails = {}): string {
   const params = new URLSearchParams();
   const safeNext = safeNextPath(next);
   if (safeNext) params.set('next', safeNext);
   if (reason) params.set('reason', reason);
   return withQuery(LOGIN_PATH, params);
+}
+
+export function parseLoginReason(value: string | null): LoginReason | null {
+  return LOGIN_REASONS.find((reason) => reason === value) ?? null;
 }
 
 export function currentPathWithQuery(): string {

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { errorMessages, getStats } from '@/lib/api';
+import { bookListHref, WHOLE_COLLECTION } from '@/lib/bookListQuery';
+import { localToday, yearOf } from '@/lib/date';
 import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
 import type { BookStats } from '@/lib/types';
 import { cardClass } from '@/lib/ui';
@@ -15,6 +17,7 @@ interface StatsState {
 
 export default function DashboardPage() {
   const [state, setState] = useState<StatsState | null>(null);
+  const [currentYear] = useState(() => yearOf(localToday()));
 
   useEffect(() => {
     let active = true;
@@ -34,7 +37,9 @@ export default function DashboardPage() {
     if (!state) return <p className="text-sm text-ink-muted">Memuat…</p>;
     if (!state.stats) return <ErrorAlert messages={state.errors ?? []} />;
 
-    const { total, byStatus, byCategory } = state.stats;
+    const { total, byStatus, byCategory, finishedByYear } = state.stats;
+    const finishedThisYear =
+      finishedByYear.find(({ year }) => String(year) === currentYear)?.count ?? 0;
 
     if (total === 0) {
       return (
@@ -49,7 +54,7 @@ export default function DashboardPage() {
 
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <div className={cardClass}>
             <p className="text-sm text-ink-muted">Total buku</p>
             <p className="mt-2 text-3xl font-semibold text-ink">{total}</p>
@@ -60,6 +65,15 @@ export default function DashboardPage() {
               <p className="mt-2 text-3xl font-semibold text-ink">{byStatus[status]}</p>
             </div>
           ))}
+          <Link
+            href={bookListHref({ ...WHOLE_COLLECTION, finishedYear: currentYear })}
+            className={`${cardClass} group col-span-2 hover:border-accent lg:col-span-1`}
+          >
+            <p className="text-sm font-medium text-accent-ink group-hover:underline">
+              Selesai tahun ini
+            </p>
+            <p className="mt-2 text-3xl font-semibold text-ink">{finishedThisYear}</p>
+          </Link>
         </div>
 
         <section className={cardClass} aria-labelledby="category-heading">

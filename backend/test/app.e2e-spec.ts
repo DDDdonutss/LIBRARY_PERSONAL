@@ -211,6 +211,161 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
+  describe('Kelola akun', () => {
+    const NEW_PASSWORD = 'password-baru-456';
+
+    const login = (email: string, password: string) =>
+      api().post(`${API}/auth/login`).send({ email, password });
+
+    const getMe = (token: string) =>
+      api().get(`${API}/auth/me`).set('Authorization', `Bearer ${token}`);
+
+    const updateProfile = (user: TestUser, body: object) =>
+      api()
+        .patch(`${API}/auth/me`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const changePassword = (user: TestUser, body: object) =>
+      api()
+        .post(`${API}/auth/change-password`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const deleteAccount = (user: TestUser, body: object) =>
+      api()
+        .post(`${API}/auth/delete-account`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const createBook = (user: TestUser, title: string) =>
+      api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(user))
+        .send({ title, author: 'Penulis' })
+        .expect(201);
+
+    it('PATCH /auth/me → 200 dengan nama baru yang di-trim, hanya untuk user itu', async () => {
+      const user = await registerUser('rename');
+
+      const updated = await updateProfile(user, { name: '  Nama Baru  ' });
+
+      expect(updated.status).toBe(200);
+      expect(Object.keys(updated.body).sort()).toEqual(
+        ['createdAt', 'email', 'id', 'name'].sort(),
+      );
+      expect(updated.body).toMatchObject({
+        id: user.id,
+        name: 'Nama Baru',
+        email: user.email,
+      });
+      expect((await getMe(user.token)).body).toEqual(updated.body);
+      expect((await getMe(userA.token)).body.name).toBe('E2E a');
+    });
+
+    it.each([
+      ['kosong', {}],
+      ['nama hanya spasi', { name: '   ' }],
+      ['nama null', { name: null }],
+      ['nama 101 karakter', { name: 'x'.repeat(101) }],
+      ['email ikut dikirim', { name: 'X', email: 'baru@example.com' }],
+      ['tokenVersion ikut dikirim', { name: 'X', tokenVersion: 0 }],
+    ])('PATCH /auth/me dengan body %s → 400', async (_label, body) => {
+      await updateProfile(userA, body).expect(400);
+    });
+
+    it('mengganti password mengakhiri semua sesi lama dan hanya password baru yang berlaku', async () => {
+      const user = await registerUser('password');
+      const otherDevice = await login(user.email, PASSWORD).expect(200);
+      const tokenFromBeforeVersioning = await app
+        .get(JwtService)
+        .signAsync({ sub: user.id, email: user.email });
+      const oldTokens = [
+        user.token,
+        otherDevice.body.accessToken,
+        tokenFromBeforeVersioning,
+      ];
+      for (const token of oldTokens) await getMe(token).expect(200);
+
+      const changed = await changePassword(user, {
+        currentPassword: PASSWORD,
+        newPassword: NEW_PASSWORD,
+      }).expect(200);
+
+      expect(changed.body).toEqual({ message: 'Password berhasil diganti' });
+      for (const token of oldTokens) await getMe(token).expect(401);
+      await login(user.email, PASSWORD).expect(401);
+      const loggedIn = await login(user.email, NEW_PASSWORD).expect(200);
+      expect(loggedIn.body.user).not.toHaveProperty('tokenVersion');
+      await getMe(loggedIn.body.accessToken).expect(200);
+      await getMe(userA.token).expect(200);
+    });
+
+    it('password saat ini salah → 400 (bukan 401) dan tidak ada yang berubah', async () => {
+      const user = await registerUser('wrong-password');
+
+      for (const res of [
+        await changePassword(user, {
+          currentPassword: 'password-salah',
+          newPassword: NEW_PASSWORD,
+        }),
+        await deleteAccount(user, { currentPassword: 'password-salah' }),
+      ]) {
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe('Password saat ini salah');
+      }
+      await getMe(user.token).expect(200);
+      await login(user.email, PASSWORD).expect(200);
+    });
+
+    it.each([
+      ['7 karakter', 'x'.repeat(7)],
+      ['73 karakter', 'x'.repeat(73)],
+      ['lebih dari 72 byte', 'é'.repeat(37)],
+      ['sama dengan password saat ini', PASSWORD],
+      ['bukan teks', 12345678],
+    ])('password baru %s → 400', async (_label, newPassword) => {
+      await changePassword(userA, {
+        currentPassword: PASSWORD,
+        newPassword,
+      }).expect(400);
+    });
+
+    it('menghapus akun ikut menghapus bukunya saja, dan email bisa didaftarkan lagi', async () => {
+      const user = await registerUser('delete-account');
+      const bystander = await registerUser('bystander');
+      await createBook(user, 'Milik akun yang dihapus');
+      await createBook(bystander, 'Milik akun lain');
+      const categoriesBefore = await prisma.category.count();
+
+      const deleted = await deleteAccount(user, { currentPassword: PASSWORD });
+
+      expect(deleted.status).toBe(200);
+      expect(deleted.body).toEqual({ message: 'Akun berhasil dihapus' });
+      await getMe(user.token).expect(401);
+      await login(user.email, PASSWORD).expect(401);
+      expect(await prisma.book.count({ where: { userId: user.id } })).toBe(0);
+      expect(await prisma.book.count({ where: { userId: bystander.id } })).toBe(
+        1,
+      );
+      expect(await prisma.category.count()).toBe(categoriesBefore);
+
+      const again = await api()
+        .post(`${API}/auth/register`)
+        .send({ name: 'Lagi', email: user.email, password: PASSWORD })
+        .expect(201);
+      createdUserIds.push(again.body.user.id);
+      expect(again.body.user.id).not.toBe(user.id);
+      await getMe(user.token).expect(401);
+    });
+
+    it('tanpa token → 401', async () => {
+      await api().patch(`${API}/auth/me`).send({ name: 'X' }).expect(401);
+      await api().post(`${API}/auth/change-password`).send({}).expect(401);
+      await api().post(`${API}/auth/delete-account`).send({}).expect(401);
+    });
+  });
+
   describe('Categories', () => {
     it('GET /categories → 200 berisi kategori hasil seed', async () => {
       const res = await api()
@@ -392,6 +547,7 @@ describe('Personal Library API (e2e)', () => {
           total: 0,
           byStatus: { WANT_TO_READ: 0, READING: 0, COMPLETED: 0 },
           byCategory: [],
+          finishedByYear: [],
         });
       });
 
@@ -486,6 +642,7 @@ describe('Personal Library API (e2e)', () => {
           { categoryId: history, name: 'History', count: 1 },
           { categoryId: null, name: null, count: 1 },
         ],
+        finishedByYear: [],
       });
     });
 
@@ -645,8 +802,282 @@ describe('Personal Library API (e2e)', () => {
         .expect(400);
 
       expect(res.body.message).toContain(
-        'sort must be one of the following values: newest, title, author',
+        'sort must be one of the following values: newest, title, author, finished',
       );
+    });
+  });
+
+  describe('Tanggal baca', () => {
+    let reader: TestUser;
+
+    const createBook = (book: object) =>
+      api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(reader))
+        .send({ author: 'Penulis', ...book });
+
+    const updateBook = (id: string, changes: object) =>
+      api()
+        .patch(`${API}/books/${id}`)
+        .set('Authorization', bearer(reader))
+        .send(changes);
+
+    const readBook = async (id: string) => {
+      const res = await api()
+        .get(`${API}/books/${id}`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      return res.body;
+    };
+
+    const createFinishedBook = async (title: string) => {
+      const res = await createBook({
+        title,
+        status: 'COMPLETED',
+        startedOn: '2026-01-03',
+        finishedOn: '2026-01-17',
+      }).expect(201);
+      return res.body.id as string;
+    };
+
+    beforeAll(async () => {
+      reader = await registerUser('dates');
+    });
+
+    it('POST /books menyimpan kedua tanggal dan mengembalikannya tanpa jam di semua endpoint', async () => {
+      const id = await createFinishedBook('Laskar Pelangi');
+      const dates = { startedOn: '2026-01-03', finishedOn: '2026-01-17' };
+
+      expect(await readBook(id)).toMatchObject(dates);
+      const list = await api()
+        .get(`${API}/books?search=laskar`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      expect(list.body.data).toMatchObject([{ id, ...dates }]);
+    });
+
+    it('POST /books tanpa tanggal → null, tidak diisi otomatis walau statusnya selesai', async () => {
+      const res = await createBook({
+        title: 'Buku lama',
+        status: 'COMPLETED',
+      }).expect(201);
+
+      expect(res.body).toMatchObject({ startedOn: null, finishedOn: null });
+    });
+
+    it('PATCH ke selesai dibaca mempertahankan tanggal mulai', async () => {
+      const created = await createBook({
+        title: 'Bumi Manusia',
+        status: 'READING',
+        startedOn: '2026-03-02',
+      }).expect(201);
+
+      const res = await updateBook(created.body.id, {
+        status: 'COMPLETED',
+        finishedOn: '2026-03-29',
+      }).expect(200);
+
+      expect(res.body).toMatchObject({
+        status: 'COMPLETED',
+        startedOn: '2026-03-02',
+        finishedOn: '2026-03-29',
+      });
+    });
+
+    it.each([
+      ['READING', { startedOn: '2026-01-03', finishedOn: null }],
+      ['WANT_TO_READ', { startedOn: null, finishedOn: null }],
+    ])(
+      'PATCH buku selesai kembali ke %s menyisakan %j',
+      async (status, dates) => {
+        const id = await createFinishedBook(`Kembali ke ${status}`);
+
+        const res = await updateBook(id, { status }).expect(200);
+
+        expect(res.body).toMatchObject({ status, ...dates });
+      },
+    );
+
+    it('PATCH satu tanggal tidak mengubah tanggal lainnya, null menghapusnya', async () => {
+      const id = await createFinishedBook('Koreksi tanggal');
+
+      const corrected = await updateBook(id, {
+        finishedOn: '2026-01-20',
+      }).expect(200);
+      expect(corrected.body).toMatchObject({
+        startedOn: '2026-01-03',
+        finishedOn: '2026-01-20',
+      });
+
+      const cleared = await updateBook(id, { startedOn: null }).expect(200);
+      expect(cleared.body).toMatchObject({
+        startedOn: null,
+        finishedOn: '2026-01-20',
+      });
+    });
+
+    it.each([
+      [
+        { startedOn: '2026-01-03' },
+        'Tanggal mulai hanya untuk buku yang sedang atau selesai dibaca',
+      ],
+      [
+        { status: 'READING', finishedOn: '2026-01-17' },
+        'Tanggal selesai hanya untuk buku yang selesai dibaca',
+      ],
+      [
+        { status: 'READING', startedOn: '0000-01-01' },
+        'Tanggal mulai harus antara 1 Januari 1900 dan hari ini',
+      ],
+      [
+        {
+          status: 'COMPLETED',
+          startedOn: '2026-01-17',
+          finishedOn: '2026-01-03',
+        },
+        'Tanggal selesai tidak boleh sebelum tanggal mulai',
+      ],
+      [
+        { status: 'COMPLETED', finishedOn: '2026-02-30' },
+        'finishedOn must be a valid date in YYYY-MM-DD format',
+      ],
+      [
+        { status: 'READING', startedOn: '2026-01-03T08:00:00.000Z' },
+        'startedOn must be a valid date in YYYY-MM-DD format',
+      ],
+    ])('POST /books %j → 400', async (dates, message) => {
+      const res = await createBook({ title: 'Ditolak', ...dates }).expect(400);
+
+      expect(res.body.message).toEqual([message]);
+    });
+
+    it('tanggal lusa → 400', async () => {
+      const dayAfterTomorrow = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+
+      const res = await createBook({
+        title: 'Masa depan',
+        status: 'COMPLETED',
+        finishedOn: dayAfterTomorrow,
+      }).expect(400);
+
+      expect(res.body.message).toEqual([
+        'Tanggal selesai harus antara 1 Januari 1900 dan hari ini',
+      ]);
+    });
+
+    it('PATCH yang bertentangan dengan tanggal tersimpan → 400 dan buku tidak berubah', async () => {
+      const id = await createFinishedBook('Tidak berubah');
+      const before = await readBook(id);
+
+      const res = await updateBook(id, { finishedOn: '2026-01-02' }).expect(
+        400,
+      );
+
+      expect(res.body.message).toEqual([
+        'Tanggal selesai tidak boleh sebelum tanggal mulai',
+      ]);
+      expect(await readBook(id)).toEqual(before);
+    });
+
+    it('PATCH status dan tanggal buku milik user lain → 404', async () => {
+      const id = await createFinishedBook('Milik sendiri');
+
+      const res = await api()
+        .patch(`${API}/books/${id}`)
+        .set('Authorization', bearer(userB))
+        .send({ status: 'WANT_TO_READ' })
+        .expect(404);
+
+      expect(res.body.message).toBe('Buku tidak ditemukan');
+      expect(await readBook(id)).toMatchObject({ finishedOn: '2026-01-17' });
+    });
+  });
+
+  describe('Buku per tahun selesai', () => {
+    let reader: TestUser;
+
+    const get = (path: string) =>
+      api().get(`${API}${path}`).set('Authorization', bearer(reader));
+
+    const titlesFor = async (queryString: string) => {
+      const res = await get(`/books?${queryString}`).expect(200);
+      return res.body.data.map((book: { title: string }) => book.title);
+    };
+
+    beforeAll(async () => {
+      reader = await registerUser('years');
+      const books = [
+        {
+          title: 'Akhir 2025',
+          status: 'COMPLETED',
+          finishedOn: '2025-12-31',
+        },
+        {
+          title: 'Akhir 2024',
+          status: 'COMPLETED',
+          finishedOn: '2024-12-31',
+        },
+        { title: 'Awal 2025', status: 'COMPLETED', finishedOn: '2025-01-01' },
+        { title: 'Tanpa tanggal', status: 'COMPLETED' },
+        {
+          title: 'Belum selesai',
+          status: 'READING',
+          startedOn: '2025-06-01',
+        },
+      ];
+      for (const book of books) {
+        await api()
+          .post(`${API}/books`)
+          .set('Authorization', bearer(reader))
+          .send({ author: 'Penulis', ...book })
+          .expect(201);
+      }
+    });
+
+    it('sort=finished → terakhir selesai dulu, buku tanpa tanggal selesai paling akhir', async () => {
+      expect(await titlesFor('sort=finished')).toEqual([
+        'Akhir 2025',
+        'Awal 2025',
+        'Akhir 2024',
+        'Belum selesai',
+        'Tanpa tanggal',
+      ]);
+    });
+
+    it('finishedYear hanya memuat buku yang selesai dari 1 Januari sampai 31 Desember tahun itu', async () => {
+      expect(await titlesFor('finishedYear=2025&sort=finished')).toEqual([
+        'Akhir 2025',
+        'Awal 2025',
+      ]);
+      expect(await titlesFor('finishedYear=2023')).toEqual([]);
+    });
+
+    it('finishedYear digabung dengan filter lain dan pagination', async () => {
+      const res = await get(
+        '/books?finishedYear=2025&search=akhir&limit=1',
+      ).expect(200);
+
+      expect(res.body.meta.total).toBe(1);
+      expect(res.body.data[0].title).toBe('Akhir 2025');
+    });
+
+    it.each(['', '1899', '10000', 'abc'])(
+      'finishedYear=%j → 400',
+      async (year) => {
+        await get(`/books?finishedYear=${year}`).expect(400);
+      },
+    );
+
+    it('GET /books/stats menghitung buku selesai per tahun, tahun terbaru dulu', async () => {
+      const res = await get('/books/stats').expect(200);
+
+      expect(res.body.finishedByYear).toEqual([
+        { year: 2025, count: 2 },
+        { year: 2024, count: 1 },
+      ]);
+      expect(res.body.byStatus.COMPLETED).toBe(4);
     });
   });
 
@@ -687,6 +1118,7 @@ describe('Personal Library API (e2e)', () => {
           title: 'Cosmos',
           author: 'Carl Sagan',
           status: 'READING',
+          startedOn: '2026-02-10',
           categoryId: scienceCategoryId,
         },
         { title: '=1+1', author: 'Penulis, Anonim' },
@@ -709,10 +1141,12 @@ describe('Personal Library API (e2e)', () => {
         'attachment; filename="koleksi-buku.csv"',
       );
       expect(lines[0]).toBe(
-        '\uFEFFJudul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah',
+        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
       );
-      expect(lines[1]).toMatch(/^Cosmos,Carl Sagan,Sedang dibaca,Science,/);
-      expect(lines[2]).toMatch(/^'=1\+1,"Penulis, Anonim",Ingin dibaca,,/);
+      expect(lines[1]).toMatch(
+        /^Cosmos,Carl Sagan,Sedang dibaca,Science,2026-02-10,,2/,
+      );
+      expect(lines[2]).toMatch(/^'=1\+1,"Penulis, Anonim",Ingin dibaca,,,,2/);
       expect(lines.slice(3)).toEqual(['']);
     });
 
@@ -720,7 +1154,7 @@ describe('Personal Library API (e2e)', () => {
       const stranger = await registerUser('csv-stranger');
 
       expect((await exportedText(stranger)).split('\r\n')).toEqual([
-        '\uFEFFJudul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah',
+        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
         '',
       ]);
     });
@@ -729,10 +1163,10 @@ describe('Personal Library API (e2e)', () => {
       const res = await importCsv(
         owner,
         csvOf(
-          'Judul;Penulis;Status;Kategori',
-          'cosmos;CARL SAGAN;;',
-          'Dune;Frank Herbert;Selesai dibaca;science',
-          'DUNE;frank herbert;;',
+          'Judul;Penulis;Status;Kategori;Tanggal mulai;Tanggal selesai',
+          'cosmos;CARL SAGAN;;;;',
+          'Dune;Frank Herbert;Selesai dibaca;science;03/01/2026;17/01/2026',
+          'DUNE;frank herbert;;;;',
         ),
       ).expect(200);
 
@@ -751,6 +1185,8 @@ describe('Personal Library API (e2e)', () => {
           title: 'Dune',
           author: 'Frank Herbert',
           status: 'COMPLETED',
+          startedOn: '2026-01-03',
+          finishedOn: '2026-01-17',
           category: { name: 'Science' },
         },
       ]);
@@ -766,7 +1202,7 @@ describe('Personal Library API (e2e)', () => {
       });
     });
 
-    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=" dan urutan barisnya', async () => {
+    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=", tanggal baca, dan urutan barisnya', async () => {
       const copy = await registerUser('csv-copy');
 
       const res = await importCsv(copy, await exportedText(owner)).expect(200);
@@ -776,9 +1212,26 @@ describe('Personal Library API (e2e)', () => {
         .get(`${API}/books`)
         .set('Authorization', bearer(copy))
         .expect(200);
-      expect(
-        list.body.data.map((book: { title: string }) => book.title),
-      ).toEqual(['Dune', '=1+1', 'Cosmos']);
+      expect(list.body.data).toMatchObject([
+        {
+          title: 'Dune',
+          status: 'COMPLETED',
+          startedOn: '2026-01-03',
+          finishedOn: '2026-01-17',
+        },
+        {
+          title: '=1+1',
+          status: 'WANT_TO_READ',
+          startedOn: null,
+          finishedOn: null,
+        },
+        {
+          title: 'Cosmos',
+          status: 'READING',
+          startedOn: '2026-02-10',
+          finishedOn: null,
+        },
+      ]);
     });
 
     it('baris yang tidak valid → 400 dengan nomor baris, dan tidak ada buku yang disimpan', async () => {
@@ -859,6 +1312,9 @@ describe('Personal Library API (e2e)', () => {
 
     const cases: [Method, string][] = [
       ['GET', '/auth/me'],
+      ['PATCH', '/auth/me'],
+      ['POST', '/auth/change-password'],
+      ['POST', '/auth/delete-account'],
       ['GET', '/categories'],
       ['GET', '/books'],
       ['GET', '/books/stats'],
@@ -927,7 +1383,7 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
-  describe('Rate limiting login dan register (issue #14)', () => {
+  describe('Rate limiting endpoint yang menerima password (issue #14)', () => {
     let limitedApp: NestExpressApplication;
     let limit: number;
     const limitedApi = () => request(limitedApp.getHttpServer());
@@ -985,6 +1441,26 @@ describe('Personal Library API (e2e)', () => {
 
       await limitedApi().post(`${API}/auth/register`).send(body).expect(429);
     });
+
+    it.each(['/auth/change-password', '/auth/delete-account'])(
+      'POST %s dihitung terpisah dan hanya untuk yang sudah login; melebihi batas → 429',
+      async (path) => {
+        const attempt = (authorization?: string) => {
+          const call = limitedApi().post(`${API}${path}`).send({});
+          return authorization
+            ? call.set('Authorization', authorization)
+            : call;
+        };
+        await attempt().expect(401);
+
+        for (let count = 0; count < limit; count++) {
+          await attempt(bearer(userA)).expect(400);
+        }
+
+        await attempt(bearer(userA)).expect(429);
+        await attempt().expect(401);
+      },
+    );
 
     it('GET /auth/me tidak dibatasi', async () => {
       for (let attempt = 0; attempt < limit + 2; attempt++) {

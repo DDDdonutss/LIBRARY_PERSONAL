@@ -30,8 +30,8 @@ tests {
 
   test("judul kolom lalu buku dari yang paling lama", function () {
     const lines = String(res.body).replace(/^\uFEFF/, "").split("\r\n");
-    expect(lines[0]).to.equal("Judul,Penulis,Status,Kategori,Ditambahkan,Terakhir diubah");
-    expect(lines[1]).to.match(/^Cosmos,Carl Sagan,Sedang dibaca,Science,\d{4}-\d{2}-\d{2}T/);
+    expect(lines[0]).to.equal("Judul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah");
+    expect(lines[1]).to.match(/^Cosmos,Carl Sagan,Sedang dibaca,Science,,,\d{4}-\d{2}-\d{2}T/);
     expect(lines[2]).to.match(/^'=1\+1,"Penulis, Anonim",Ingin dibaca,,/);
     expect(lines[3]).to.match(/^Dune,Frank Herbert,Selesai dibaca,Fiction,/);
     expect(lines.slice(4)).to.deep.equal([""]);

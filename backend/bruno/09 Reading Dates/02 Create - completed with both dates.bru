@@ -1,0 +1,40 @@
+meta {
+  name: Create - completed with both dates
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+body:json {
+  {
+    "title": "Laskar Pelangi",
+    "author": "Andrea Hirata",
+    "status": "COMPLETED",
+    "startedOn": "2026-01-03",
+    "finishedOn": "2026-01-17"
+  }
+}
+
+script:post-response {
+  bru.setVar("datesBookId", res.body.id);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("tanggal dikembalikan tanpa jam", function () {
+    expect(res.body.startedOn).to.equal("2026-01-03");
+    expect(res.body.finishedOn).to.equal("2026-01-17");
+  });
+}

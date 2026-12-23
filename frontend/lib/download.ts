@@ -1,6 +1,13 @@
+import { exportBooksCsv } from './api';
+import { exportFilename } from './bookCsv';
+
 const KEEP_DOWNLOAD_URL_MS = 60_000;
 
-export function saveFile(file: Blob, filename: string): void {
+export async function downloadCollection(): Promise<void> {
+  saveFile(await exportBooksCsv(), exportFilename(new Date()));
+}
+
+function saveFile(file: Blob, filename: string): void {
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;

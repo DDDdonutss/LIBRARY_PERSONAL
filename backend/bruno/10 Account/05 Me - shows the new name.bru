@@ -1,0 +1,26 @@
+meta {
+  name: Me - shows the new name
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accountOldToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("nama baru tampil, email tetap", function () {
+    expect(res.body.name).to.equal("Nama Baru");
+    expect(res.body.email).to.equal(bru.getVar("accountEmail"));
+  });
+}

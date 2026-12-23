@@ -1,3 +1,4 @@
+import type { ReadingDateField } from './readingDates';
 import type { ThemePreference } from './theme';
 import type { BookSort, BookStatus } from './types';
 
@@ -13,12 +14,18 @@ export const STATUS_LABELS: Record<BookStatus, string> = {
   COMPLETED: 'Selesai dibaca',
 };
 
-export const BOOK_SORTS: readonly BookSort[] = ['newest', 'title', 'author'];
+export const DATE_LABELS: Record<ReadingDateField, string> = {
+  startedOn: 'Tanggal mulai',
+  finishedOn: 'Tanggal selesai',
+};
+
+export const BOOK_SORTS: readonly BookSort[] = ['newest', 'title', 'author', 'finished'];
 
 export const SORT_LABELS: Record<BookSort, string> = {
   newest: 'Terbaru',
   title: 'Judul (A–Z)',
   author: 'Penulis (A–Z)',
+  finished: 'Terakhir selesai',
 };
 
 export const THEME_LABELS: Record<ThemePreference, string> = {

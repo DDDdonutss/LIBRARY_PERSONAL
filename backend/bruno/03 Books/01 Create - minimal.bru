@@ -35,6 +35,6 @@ tests {
   });
 
   test("tidak mengembalikan userId", function () {
-    expect(res.body).to.have.keys(["id", "title", "author", "status", "categoryId", "category", "createdAt", "updatedAt"]);
+    expect(res.body).to.have.keys(["id", "title", "author", "status", "startedOn", "finishedOn", "categoryId", "category", "createdAt", "updatedAt"]);
   });
 }

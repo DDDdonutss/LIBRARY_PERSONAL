@@ -1,5 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, exportBooksCsv, getBooks, importBooksCsv } from './api';
+import {
+  ApiError,
+  apiFetch,
+  changePassword,
+  deleteAccount,
+  exportBooksCsv,
+  getAllBooks,
+  getBooks,
+  importBooksCsv,
+  updateProfile,
+} from './api';
+import { WHOLE_COLLECTION } from './bookListQuery';
 
 const API_URL = 'http://api.test/api/v1';
 
@@ -152,6 +163,70 @@ describe('apiFetch', () => {
   });
 });
 
+describe('Akun', () => {
+  it('updateProfile mengirim nama baru dan mengembalikan user', async () => {
+    stubSignedInBrowser('/account');
+    const user = {
+      id: 'user-1',
+      name: 'Nama Baru',
+      email: 'panji@example.com',
+      createdAt: '2026-11-17T00:00:00.000Z',
+    };
+    const fetchMock = stubFetch(jsonResponse(200, user));
+
+    await expect(updateProfile({ name: 'Nama Baru' })).resolves.toEqual(user);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/me`,
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ name: 'Nama Baru' }) }),
+    );
+  });
+
+  it('changePassword mengirim password saat ini dan password baru', async () => {
+    stubSignedInBrowser('/account');
+    const fetchMock = stubFetch(jsonResponse(200, { message: 'Password berhasil diganti' }));
+    const input = { currentPassword: 'password123', newPassword: 'password-baru-456' };
+
+    await changePassword(input);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/change-password`,
+      expect.objectContaining({ method: 'POST', body: JSON.stringify(input) }),
+    );
+  });
+
+  it('deleteAccount mengirim password saat ini', async () => {
+    stubSignedInBrowser('/account');
+    const fetchMock = stubFetch(jsonResponse(200, { message: 'Akun berhasil dihapus' }));
+
+    await deleteAccount({ currentPassword: 'password123' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_URL}/auth/delete-account`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: 'password123' }),
+      }),
+    );
+  });
+
+  it('password saat ini yang salah tidak mengeluarkan user', async () => {
+    const { storage, replace } = stubSignedInBrowser('/account');
+    stubFetch(
+      jsonResponse(400, {
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Password saat ini salah',
+      }),
+    );
+
+    await expect(deleteAccount({ currentPassword: 'salah' })).rejects.toMatchObject({
+      messages: ['Password saat ini salah'],
+    });
+    expect(storage.has('accessToken')).toBe(true);
+    expect(replace).not.toHaveBeenCalled();
+  });
+});
+
 describe('getBooks', () => {
   it('hanya mengirim parameter yang terisi', async () => {
     stubSignedInBrowser();
@@ -159,20 +234,22 @@ describe('getBooks', () => {
       jsonResponse(200, { data: [], meta: { page: 2, limit: 10, total: 0, totalPages: 0 } }),
     );
 
-    await getBooks({ page: 2, search: 'clean code', status: '', categoryId: '', sort: 'newest' });
+    await getBooks({ ...WHOLE_COLLECTION, page: 2, search: 'clean code' });
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books?search=clean+code&page=2`);
   });
 
-  it('mengirim urutan selain terbaru', async () => {
+  it('mengirim tahun selesai dan urutan selain terbaru', async () => {
     stubSignedInBrowser();
     const fetchMock = stubFetch(
       jsonResponse(200, { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }),
     );
 
-    await getBooks({ page: 1, search: '', status: '', categoryId: '', sort: 'author' });
+    await getBooks({ ...WHOLE_COLLECTION, finishedYear: '2026', sort: 'finished' });
 
-    expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books?sort=author`);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${API_URL}/books?finishedYear=2026&sort=finished`,
+    );
   });
 
   it('tanpa filter memanggil /books saja', async () => {
@@ -181,9 +258,41 @@ describe('getBooks', () => {
       jsonResponse(200, { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }),
     );
 
-    await getBooks({ page: 1, search: '', status: '', categoryId: '', sort: 'newest' });
+    await getBooks(WHOLE_COLLECTION);
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books`);
+  });
+});
+
+describe('getAllBooks', () => {
+  const pageOf = (titles: string[], totalPages: number) =>
+    jsonResponse(200, { data: titles.map((title) => ({ title })), meta: { totalPages } });
+
+  it('memuat semua halaman berurutan, 100 buku per permintaan, dimulai dari halaman pertama', async () => {
+    stubSignedInBrowser();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(pageOf(['Cosmos', 'Dune'], 3))
+      .mockResolvedValueOnce(pageOf(['Emma'], 3))
+      .mockResolvedValueOnce(pageOf(['Sapiens'], 3));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const books = await getAllBooks({ ...WHOLE_COLLECTION, page: 2, finishedYear: '2026' });
+
+    expect(books.map((book) => book.title)).toEqual(['Cosmos', 'Dune', 'Emma', 'Sapiens']);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${API_URL}/books?finishedYear=2026&limit=100`,
+      `${API_URL}/books?finishedYear=2026&page=2&limit=100`,
+      `${API_URL}/books?finishedYear=2026&page=3&limit=100`,
+    ]);
+  });
+
+  it('koleksi kosong cukup satu permintaan', async () => {
+    stubSignedInBrowser();
+    const fetchMock = stubFetch(pageOf([], 0));
+
+    await expect(getAllBooks(WHOLE_COLLECTION)).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
