@@ -47,9 +47,9 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | `POST /api/v1/auth/register` | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/auth/login` | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/auth/me` 🔒 | ✅ | ✅ | ✅ | ✅ |
-| `PATCH /api/v1/auth/me` 🔒 | ✅ | ✅ | ✅ | ⚠️ |
-| `POST /api/v1/auth/change-password` 🔒 | ✅ | ✅ | ✅ | ⚠️ |
-| `POST /api/v1/auth/delete-account` 🔒 | ✅ | ✅ | ✅ | ⚠️ |
+| `PATCH /api/v1/auth/me` 🔒 | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/change-password` 🔒 | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/delete-account` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/categories` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/books` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/books` 🔒 (search, filter, urutan, pagination) | ✅ | ✅ | ✅ | ✅ |
@@ -60,7 +60,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | `PATCH /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `DELETE /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 
-Kolom S berlaku sampai PR #50; ⚠️ berarti baru ditinjau sendiri oleh pelaksana. Hal yang sama berlaku untuk tambahan PRD v1.10 (tanggal baca, filter tahun, jumlah per tahun, kolom tanggal CSV) dan v1.11 (penolakan token lama setelah password diganti) di endpoint lain: sudah [W], [C], dan [T], belum ditinjau orang kedua.
+Kolom S berlaku sampai PR #51, termasuk tambahan PRD v1.10 (tanggal baca, filter tahun, jumlah per tahun, kolom tanggal CSV) dan v1.11 (penolakan token lama setelah password diganti) di endpoint lain.
 
 ### Branch dan Pull Request
 
@@ -1938,7 +1938,7 @@ Semua uji memakai database PostgreSQL sementara yang terpisah; database lokal ti
 - Hasil cetak baru diperiksa di Microsoft Edge. Firefox dan Safari belum diuji.
 - Pada laporan yang panjang, jumlah buku bisa tercetak sendirian di halaman terakhir. Memaksanya menempel ke tabel membuat Edge memotong blok jumlah itu di antara dua halaman.
 - Laporan mengambil daftar 100 buku per permintaan. Bila koleksi berubah di tab lain tepat saat laporan dimuat, satu buku bisa tercetak dua kali atau terlewat; muat ulang halaman memperbaikinya.
-- Kode ditinjau sendiri oleh pelaksana, termasuk bahwa setiap query buku dibatasi `userId` dari token. Belum ada peninjau kedua atau `/security-review` khusus untuk branch ini.
+- Kode ditinjau sendiri oleh pelaksana dan lewat `/security-review` tanpa temuan (lihat entri "Security Review PR #51"). Belum ada orang lain yang meninjaunya.
 
 ### Memperbarui versi yang sudah terpasang
 
@@ -2016,7 +2016,7 @@ Uji browser (build produksi frontend):
 
 - Perangkat lain baru keluar saat mengirim permintaan berikutnya; server tidak memberi tahu browser yang sedang terbuka.
 - Pengguna yang lupa password belum bisa memulihkan akunnya sendiri.
-- Kode ditinjau sendiri oleh pelaksana. Belum ada peninjau kedua atau `/security-review` khusus untuk branch ini.
+- Kode ditinjau sendiri oleh pelaksana dan lewat `/security-review` tanpa temuan (lihat entri "Security Review PR #51"). Belum ada orang lain yang meninjaunya.
 
 ---
 
@@ -2075,6 +2075,51 @@ Di `backend`: hentikan server, `npm install` (sekaligus membuat ulang Prisma Cli
 
 ---
 
+## 2026-12-24 — Security Review PR #51
+
+**Pelaksana:** Panji
+**Branch:** `feature/reading-dates-and-account` (`411c6e5`)
+**PR:** #51 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/51)
+**Commit:** commit dokumen ini
+
+### Security review (`/security-review`)
+
+Cakupan: semua perubahan PR #51 terhadap `main` (`236412e..411c6e5`). Kodenya dibaca, lalu backend-nya diserang di server sementara. **Hasil: tidak ada temuan HIGH maupun MEDIUM.**
+
+| Area | Kesimpulan |
+|---|---|
+| Sesi setelah password diganti | Hash baru dan kenaikan `tokenVersion` ditulis dalam satu perintah, dan setiap endpoint yang dilindungi membaca versinya dari database |
+| Masuk tepat saat password sedang diganti | Hash dan versi dibaca dalam satu query, sehingga token dari password lama selalu membawa versi lama dan ditolak |
+| Kepemilikan akun dan buku | ID user selalu dari token, termasuk di filter tahun, statistik, ekspor, dan impor. Ganti password dan hapus akun meminta password saat ini |
+| Masukan baru | `finishedYear` bilangan 1900–9999, `sort` dibatasi daftar tetap, tanggal harus benar-benar ada, dan field lain ditolak; tanpa SQL mentah |
+| CSV dan laporan cetak | Kolom tanggal dibuat dari nilai `DATE`, sehingga tidak bisa memuat formula. Laporan hanya menampilkan teks lewat React |
+| Halaman Masuk | `next` tetap melewati `safeNextPath`; `reason` hanya menerima tiga nilai tetap |
+| Response dan log | Tidak memuat hash, `tokenVersion`, atau password yang dikirim |
+
+### Percobaan serangan
+
+Dijalankan terhadap build backend dengan database PostgreSQL sementara, yang sudah dihapus:
+
+| Percobaan | Hasil |
+|---|---|
+| Token palsu: `alg: none`, kunci lain, HS384, HS512, isi diubah, kedaluwarsa | ✅ Semua 401 |
+| Token lama, dan token dari versi aplikasi sebelumnya, setelah password diganti | ✅ 401 di semua 13 endpoint yang dilindungi |
+| Masuk dengan password lama tepat saat password diganti | ✅ 30 token terbit, tidak ada yang bisa dipakai |
+| Membaca, mengubah, dan menghapus buku pengguna lain, serta mencarinya lewat filter tahun, pencarian, statistik, dan ekspor | ✅ 404, dan tidak ada yang tampil |
+| Field tambahan (`email`, `tokenVersion`, `passwordHash`, `userId`) dan objek sebagai pengganti teks | ✅ 11 permintaan ditolak 400 |
+| Token akun yang sudah dihapus, setelah emailnya didaftarkan lagi | ✅ 401; akun barunya tanpa buku |
+
+### Di bawah ambang
+
+Bila dua permintaan ganti password datang bersamaan dan keduanya memuat password saat ini yang benar, keduanya dijawab berhasil dan yang berlaku adalah yang terakhir ditulis. Ini bukan celah: pengirimnya harus sudah tahu password saat ini, sehingga bisa menggantinya kapan saja. Dicatat di "Pekerjaan Tersisa" sebagai penguatan opsional.
+
+### Batasan
+
+- Isi `.env` yang sebenarnya (`JWT_SECRET`, `CORS_ORIGIN`, batas percobaan) serta proxy dan TLS di server sungguhan tidak diperiksa.
+- Belum ada orang lain yang meninjau PR ini.
+
+---
+
 ## Pekerjaan Tersisa
 
 Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/LIBRARY_PERSONAL/issues); tabel ini merangkumnya.
@@ -2096,6 +2141,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #50 (perbaikan open redirect di halaman Masuk)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`236412e`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
 | Review dan merge PR #51 (tanggal baca, cetak laporan, dan kelola akun; PRD v1.10 dan v1.11) | — | Panji (Team Lead) | ⏳ Menunggu review |
 | Opsional: uji hasil cetak laporan di Firefox dan Safari | — | Panji (Team Lead) | ⏳ Baru diuji di Microsoft Edge |
+| Opsional: tolak ganti password bila password sudah berubah sejak diperiksa (security review 2026-12-24) | — | Panji (Team Lead) | ⏳ Bukan celah; hanya terasa bila dua permintaan datang bersamaan |
 | Opsional: pelindung formula CSV untuk judul atau penulis yang memuat `;`, mis. `x;=1+1;y` (security review 2026-12-23) | — | Panji (Team Lead) | ⏳ Dampak kecil, hanya di Excel yang memakai `;` sebagai pemisah |
 | ~~Hapus branch lama tanpa PR (`feature/frontend-integration`, `chore/format-prisma`)~~ | — | Panji (Team Lead) | ✅ Dihapus 2026-11-21; isinya sudah ada di `main`. `docs/demo-preparation` dipertahankan untuk #13 |
 | Persiapan demo | #13 | Tim | ⏳ |
