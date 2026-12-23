@@ -1,0 +1,21 @@
+meta {
+  name: Me - deleted account
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accountToken}}
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Me - old token rejected
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accountOldToken}}
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

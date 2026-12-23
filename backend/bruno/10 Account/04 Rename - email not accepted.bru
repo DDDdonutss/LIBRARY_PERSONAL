@@ -1,0 +1,28 @@
+meta {
+  name: Rename - email not accepted
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/auth/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accountOldToken}}
+}
+
+body:json {
+  {
+    "name": "Nama Lain",
+    "email": "lain@example.com"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}
