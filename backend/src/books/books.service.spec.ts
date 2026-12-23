@@ -184,26 +184,50 @@ describe('BooksService.update dan remove', () => {
   function setupWrites() {
     const update = vi.fn();
     const remove = vi.fn();
+    const findFirst = vi.fn().mockResolvedValue({
+      id: BOOK_ID,
+      status: 'COMPLETED',
+      startedOn: new Date('2026-01-03'),
+      finishedOn: new Date('2026-01-17'),
+    });
     const ensureExists = vi.fn().mockResolvedValue(undefined);
-    const prisma = { book: { update, delete: remove } };
+    const prisma = { book: { findFirst, update, delete: remove } };
     const service = new BooksService(
       prisma as never,
       { ensureExists } as never,
     );
-    return { service, update, remove, ensureExists };
+    return { service, findFirst, update, remove, ensureExists };
   }
 
   it('update selalu dibatasi id DAN userId dari token', async () => {
-    const { service, update } = setupWrites();
+    const { service, findFirst, update } = setupWrites();
     update.mockResolvedValue({ id: BOOK_ID });
 
     await service.update(USER_ID, BOOK_ID, { status: 'READING' });
 
+    const where = { id: BOOK_ID, userId: USER_ID };
+    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where }));
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: BOOK_ID, userId: USER_ID },
-        data: { status: 'READING' },
+        where,
+        data: {
+          status: 'READING',
+          startedOn: new Date('2026-01-03'),
+          finishedOn: null,
+        },
       }),
+    );
+  });
+
+  it('update tanpa status dan tanggal tidak menulis ulang tanggal yang mungkin baru diubah permintaan lain', async () => {
+    const { service, findFirst, update } = setupWrites();
+    update.mockResolvedValue({ id: BOOK_ID });
+
+    await service.update(USER_ID, BOOK_ID, { title: 'Baru' });
+
+    expect(findFirst).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { title: 'Baru' } }),
     );
   });
 

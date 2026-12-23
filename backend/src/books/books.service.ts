@@ -6,6 +6,7 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { BookStatus } from '../generated/prisma/enums.js';
 import { CategoriesService } from '../categories/categories.service.js';
+import { fromDateOnly, toDateOnly } from '../common/dates/date-only.js';
 import {
   hasPrismaErrorCode,
   PrismaErrorCode,
@@ -20,17 +21,27 @@ import {
 import { CreateBookDto } from './dto/create-book.dto.js';
 import { type BookSort, QueryBooksDto } from './dto/query-books.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
+import {
+  changeProgress,
+  findProgressProblems,
+  NOT_STARTED,
+  type ReadingProgress,
+} from './reading-progress.js';
 
 const bookSelect = {
   id: true,
   title: true,
   author: true,
   status: true,
+  startedOn: true,
+  finishedOn: true,
   categoryId: true,
   category: { select: { id: true, name: true } },
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.BookSelect;
+
+type BookRecord = Prisma.BookGetPayload<{ select: typeof bookSelect }>;
 
 const BOOK_ORDER: Record<BookSort, Prisma.BookOrderByWithRelationInput[]> = {
   newest: [{ createdAt: 'desc' }, { id: 'asc' }],
@@ -68,20 +79,22 @@ export class BooksService {
   ) {}
 
   async create(userId: string, dto: CreateBookDto) {
+    const progress = progressAfter(NOT_STARTED, dto);
     if (dto.categoryId) {
       await this.categoriesService.ensureExists(dto.categoryId);
     }
 
-    return this.prisma.book.create({
+    const book = await this.prisma.book.create({
       data: {
         title: dto.title,
         author: dto.author,
-        status: dto.status,
+        ...toProgressData(progress),
         categoryId: dto.categoryId ?? null,
         userId,
       },
       select: bookSelect,
     });
+    return toBook(book);
   }
 
   async findAll(userId: string, query: QueryBooksDto) {
@@ -94,7 +107,7 @@ export class BooksService {
       ...(categoryId && { categoryId }),
     };
 
-    const [data, total] = await this.prisma.$transaction([
+    const [books, total] = await this.prisma.$transaction([
       this.prisma.book.findMany({
         where,
         select: bookSelect,
@@ -106,7 +119,7 @@ export class BooksService {
     ]);
 
     return {
-      data,
+      data: books.map(toBook),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
@@ -186,26 +199,29 @@ export class BooksService {
       throw new NotFoundException(BOOK_NOT_FOUND_MESSAGE);
     }
 
-    return book;
+    return toBook(book);
   }
 
   async update(userId: string, id: string, dto: UpdateBookDto) {
-    const data = toUpdateData(dto);
-
-    if (Object.keys(data).length === 0) {
+    if (Object.values(dto).every((value) => value === undefined)) {
       throw new BadRequestException(NOTHING_TO_UPDATE_MESSAGE);
     }
 
-    if (dto.categoryId) {
-      await this.categoriesService.ensureExists(dto.categoryId);
+    const { title, author, categoryId } = dto;
+    if (categoryId) {
+      await this.categoriesService.ensureExists(categoryId);
     }
+    const progress = changesProgress(dto)
+      ? toProgressData(progressAfter(await this.findOne(userId, id), dto))
+      : {};
 
     try {
-      return await this.prisma.book.update({
+      const book = await this.prisma.book.update({
         where: { id, userId },
-        data,
+        data: { title, author, categoryId, ...progress },
         select: bookSelect,
       });
+      return toBook(book);
     } catch (error) {
       throw toBookNotFoundIfMissing(error);
     }
@@ -278,13 +294,38 @@ function createEmptyStatusCounts(): Record<BookStatus, number> {
   ) as Record<BookStatus, number>;
 }
 
-function toUpdateData(dto: UpdateBookDto): Prisma.BookUncheckedUpdateInput {
-  const data: Prisma.BookUncheckedUpdateInput = {};
-  if (dto.title !== undefined) data.title = dto.title;
-  if (dto.author !== undefined) data.author = dto.author;
-  if (dto.status !== undefined) data.status = dto.status;
-  if (dto.categoryId !== undefined) data.categoryId = dto.categoryId;
-  return data;
+function toBook(record: BookRecord) {
+  return {
+    ...record,
+    startedOn: record.startedOn && toDateOnly(record.startedOn),
+    finishedOn: record.finishedOn && toDateOnly(record.finishedOn),
+  };
+}
+
+function toProgressData({ status, startedOn, finishedOn }: ReadingProgress) {
+  return {
+    status,
+    startedOn: startedOn ? fromDateOnly(startedOn) : null,
+    finishedOn: finishedOn ? fromDateOnly(finishedOn) : null,
+  };
+}
+
+function changesProgress(dto: UpdateBookDto): boolean {
+  return [dto.status, dto.startedOn, dto.finishedOn].some(
+    (value) => value !== undefined,
+  );
+}
+
+function progressAfter(
+  current: ReadingProgress,
+  change: Partial<ReadingProgress>,
+): ReadingProgress {
+  const progress = changeProgress(current, change);
+  const problems = findProgressProblems(progress);
+  if (problems.length > 0) {
+    throw new BadRequestException(problems);
+  }
+  return progress;
 }
 
 function compareCategoryStats(a: CategoryStat, b: CategoryStat): number {

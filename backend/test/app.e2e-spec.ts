@@ -650,6 +650,194 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
+  describe('Tanggal baca', () => {
+    let reader: TestUser;
+
+    const createBook = (book: object) =>
+      api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(reader))
+        .send({ author: 'Penulis', ...book });
+
+    const updateBook = (id: string, changes: object) =>
+      api()
+        .patch(`${API}/books/${id}`)
+        .set('Authorization', bearer(reader))
+        .send(changes);
+
+    const readBook = async (id: string) => {
+      const res = await api()
+        .get(`${API}/books/${id}`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      return res.body;
+    };
+
+    const createFinishedBook = async (title: string) => {
+      const res = await createBook({
+        title,
+        status: 'COMPLETED',
+        startedOn: '2026-01-03',
+        finishedOn: '2026-01-17',
+      }).expect(201);
+      return res.body.id as string;
+    };
+
+    beforeAll(async () => {
+      reader = await registerUser('dates');
+    });
+
+    it('POST /books menyimpan kedua tanggal dan mengembalikannya tanpa jam di semua endpoint', async () => {
+      const id = await createFinishedBook('Laskar Pelangi');
+      const dates = { startedOn: '2026-01-03', finishedOn: '2026-01-17' };
+
+      expect(await readBook(id)).toMatchObject(dates);
+      const list = await api()
+        .get(`${API}/books?search=laskar`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      expect(list.body.data).toMatchObject([{ id, ...dates }]);
+    });
+
+    it('POST /books tanpa tanggal → null, tidak diisi otomatis walau statusnya selesai', async () => {
+      const res = await createBook({
+        title: 'Buku lama',
+        status: 'COMPLETED',
+      }).expect(201);
+
+      expect(res.body).toMatchObject({ startedOn: null, finishedOn: null });
+    });
+
+    it('PATCH ke selesai dibaca mempertahankan tanggal mulai', async () => {
+      const created = await createBook({
+        title: 'Bumi Manusia',
+        status: 'READING',
+        startedOn: '2026-03-02',
+      }).expect(201);
+
+      const res = await updateBook(created.body.id, {
+        status: 'COMPLETED',
+        finishedOn: '2026-03-29',
+      }).expect(200);
+
+      expect(res.body).toMatchObject({
+        status: 'COMPLETED',
+        startedOn: '2026-03-02',
+        finishedOn: '2026-03-29',
+      });
+    });
+
+    it.each([
+      ['READING', { startedOn: '2026-01-03', finishedOn: null }],
+      ['WANT_TO_READ', { startedOn: null, finishedOn: null }],
+    ])(
+      'PATCH buku selesai kembali ke %s menyisakan %j',
+      async (status, dates) => {
+        const id = await createFinishedBook(`Kembali ke ${status}`);
+
+        const res = await updateBook(id, { status }).expect(200);
+
+        expect(res.body).toMatchObject({ status, ...dates });
+      },
+    );
+
+    it('PATCH satu tanggal tidak mengubah tanggal lainnya, null menghapusnya', async () => {
+      const id = await createFinishedBook('Koreksi tanggal');
+
+      const corrected = await updateBook(id, {
+        finishedOn: '2026-01-20',
+      }).expect(200);
+      expect(corrected.body).toMatchObject({
+        startedOn: '2026-01-03',
+        finishedOn: '2026-01-20',
+      });
+
+      const cleared = await updateBook(id, { startedOn: null }).expect(200);
+      expect(cleared.body).toMatchObject({
+        startedOn: null,
+        finishedOn: '2026-01-20',
+      });
+    });
+
+    it.each([
+      [
+        { startedOn: '2026-01-03' },
+        'Tanggal mulai hanya untuk buku yang sedang atau selesai dibaca',
+      ],
+      [
+        { status: 'READING', finishedOn: '2026-01-17' },
+        'Tanggal selesai hanya untuk buku yang selesai dibaca',
+      ],
+      [
+        { status: 'READING', startedOn: '0000-01-01' },
+        'Tanggal mulai harus antara 1 Januari 1900 dan hari ini',
+      ],
+      [
+        {
+          status: 'COMPLETED',
+          startedOn: '2026-01-17',
+          finishedOn: '2026-01-03',
+        },
+        'Tanggal selesai tidak boleh sebelum tanggal mulai',
+      ],
+      [
+        { status: 'COMPLETED', finishedOn: '2026-02-30' },
+        'finishedOn must be a valid date in YYYY-MM-DD format',
+      ],
+      [
+        { status: 'READING', startedOn: '2026-01-03T08:00:00.000Z' },
+        'startedOn must be a valid date in YYYY-MM-DD format',
+      ],
+    ])('POST /books %j → 400', async (dates, message) => {
+      const res = await createBook({ title: 'Ditolak', ...dates }).expect(400);
+
+      expect(res.body.message).toEqual([message]);
+    });
+
+    it('tanggal lusa → 400', async () => {
+      const dayAfterTomorrow = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+
+      const res = await createBook({
+        title: 'Masa depan',
+        status: 'COMPLETED',
+        finishedOn: dayAfterTomorrow,
+      }).expect(400);
+
+      expect(res.body.message).toEqual([
+        'Tanggal selesai harus antara 1 Januari 1900 dan hari ini',
+      ]);
+    });
+
+    it('PATCH yang bertentangan dengan tanggal tersimpan → 400 dan buku tidak berubah', async () => {
+      const id = await createFinishedBook('Tidak berubah');
+      const before = await readBook(id);
+
+      const res = await updateBook(id, { finishedOn: '2026-01-02' }).expect(
+        400,
+      );
+
+      expect(res.body.message).toEqual([
+        'Tanggal selesai tidak boleh sebelum tanggal mulai',
+      ]);
+      expect(await readBook(id)).toEqual(before);
+    });
+
+    it('PATCH status dan tanggal buku milik user lain → 404', async () => {
+      const id = await createFinishedBook('Milik sendiri');
+
+      const res = await api()
+        .patch(`${API}/books/${id}`)
+        .set('Authorization', bearer(userB))
+        .send({ status: 'WANT_TO_READ' })
+        .expect(404);
+
+      expect(res.body.message).toBe('Buku tidak ditemukan');
+      expect(await readBook(id)).toMatchObject({ finishedOn: '2026-01-17' });
+    });
+  });
+
   describe('Ekspor dan impor CSV', () => {
     let owner: TestUser;
 
