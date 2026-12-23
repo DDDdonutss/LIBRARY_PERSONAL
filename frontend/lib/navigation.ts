@@ -4,13 +4,16 @@ import { withQuery } from './url';
 
 const LOGIN_PATH = '/login';
 const BOOK_LIST_HREF_KEY = 'bookListHref';
+const PLACEHOLDER_ORIGIN = 'http://app.invalid';
 
 export type LoginReason = 'expired';
 
 export function safeNextPath(value: string | null | undefined): string | null {
-  const isPathInThisApp =
-    !!value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\');
-  return isPathInThisApp ? value : null;
+  if (!value?.startsWith('/') || !URL.canParse(value, PLACEHOLDER_ORIGIN)) return null;
+
+  const { origin, pathname, search, hash } = new URL(value, PLACEHOLDER_ORIGIN);
+  const isPathInThisApp = origin === PLACEHOLDER_ORIGIN && !pathname.startsWith('//');
+  return isPathInThisApp ? `${pathname}${search}${hash}` : null;
 }
 
 export function loginHref({ next, reason }: { next?: string; reason?: LoginReason } = {}): string {

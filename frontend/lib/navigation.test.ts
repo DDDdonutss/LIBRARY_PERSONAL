@@ -17,16 +17,37 @@ function memoryStorage() {
 }
 
 describe('safeNextPath', () => {
-  it.each(['/books', '/books/abc?tab=1', '/dashboard'])('menerima alamat di aplikasi ini: %s', (path) => {
-    expect(safeNextPath(path)).toBe(path);
-  });
+  it.each(['/books', '/books/abc?tab=1', '/books?page=2#daftar', '/dashboard'])(
+    'menerima alamat di aplikasi ini: %s',
+    (path) => {
+      expect(safeNextPath(path)).toBe(path);
+    },
+  );
 
-  it.each([null, '', 'books', 'https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)'])(
+  it.each([null, '', 'books', 'https://evil.test', '//evil.test', '//', '/\\evil.test', 'javascript:alert(1)'])(
     'menolak %s agar tidak bisa dialihkan ke situs lain',
     (value) => {
       expect(safeNextPath(value)).toBeNull();
     },
   );
+
+  it.each(['/\t/evil.test', '/\n/evil.test', '/\r/evil.test', '/\t\\evil.test'])(
+    'menolak %j karena browser membuang tab dan baris baru sebelum membaca alamat',
+    (value) => {
+      expect(safeNextPath(value)).toBeNull();
+    },
+  );
+
+  it.each(['/.//evil.test', '/%2e//evil.test', '/books/..//evil.test'])(
+    'menolak %j karena setelah dirapikan browser alamatnya diawali //',
+    (value) => {
+      expect(safeNextPath(value)).toBeNull();
+    },
+  );
+
+  it('mengembalikan alamat seperti yang dibaca browser, bukan teks aslinya', () => {
+    expect(safeNextPath('/books\t?page=2')).toBe('/books?page=2');
+  });
 });
 
 describe('loginHref', () => {
