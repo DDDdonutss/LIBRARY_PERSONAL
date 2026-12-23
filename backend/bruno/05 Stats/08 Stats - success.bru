@@ -19,8 +19,8 @@ tests {
     expect(res.status).to.equal(200);
   });
 
-  test("hanya berisi total, byStatus, byCategory", function () {
-    expect(res.body).to.have.keys(["total", "byStatus", "byCategory"]);
+  test("hanya berisi total, byStatus, byCategory, finishedByYear", function () {
+    expect(res.body).to.have.keys(["total", "byStatus", "byCategory", "finishedByYear"]);
   });
 
   test("total 5 — hanya buku user ini (user lain punya buku juga)", function () {

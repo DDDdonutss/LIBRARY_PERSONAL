@@ -1,0 +1,35 @@
+meta {
+  name: Create - finished on the last day of 2025
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+body:json {
+  {
+    "title": "Sapiens",
+    "author": "Yuval Noah Harari",
+    "status": "COMPLETED",
+    "finishedOn": "2025-12-31"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("tanggal mulai boleh kosong", function () {
+    expect(res.body.startedOn).to.equal(null);
+    expect(res.body.finishedOn).to.equal("2025-12-31");
+  });
+}

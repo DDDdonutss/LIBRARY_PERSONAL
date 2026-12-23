@@ -19,11 +19,12 @@ tests {
     expect(res.status).to.equal(200);
   });
 
-  test("user tanpa buku: total 0, semua status 0, byCategory kosong", function () {
+  test("user tanpa buku: total 0, semua status 0, byCategory dan finishedByYear kosong", function () {
     expect(res.body).to.deep.equal({
       total: 0,
       byStatus: { WANT_TO_READ: 0, READING: 0, COMPLETED: 0 },
-      byCategory: []
+      byCategory: [],
+      finishedByYear: []
     });
   });
 }

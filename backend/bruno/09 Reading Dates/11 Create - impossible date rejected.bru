@@ -1,0 +1,36 @@
+meta {
+  name: Create - impossible date rejected
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+body:json {
+  {
+    "title": "Ditolak",
+    "author": "Penulis",
+    "status": "READING",
+    "startedOn": "2026-02-30"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("pesan format tanggal", function () {
+    expect(res.body.message).to.deep.equal([
+      "startedOn must be a valid date in YYYY-MM-DD format",
+    ]);
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Stats - finished by year
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/books/stats
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{datesToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tahun terbaru dulu, buku tanpa tanggal selesai tidak dihitung", function () {
+    expect(res.body.finishedByYear).to.deep.equal([
+      { year: 2026, count: 1 },
+      { year: 2025, count: 1 },
+    ]);
+  });
+}
