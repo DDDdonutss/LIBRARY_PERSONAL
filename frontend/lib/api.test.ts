@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, exportBooksCsv, getBooks, importBooksCsv } from './api';
+import {
+  ApiError,
+  apiFetch,
+  exportBooksCsv,
+  getAllBooks,
+  getBooks,
+  importBooksCsv,
+} from './api';
 import { WHOLE_COLLECTION } from './bookListQuery';
 
 const API_URL = 'http://api.test/api/v1';
@@ -187,6 +194,38 @@ describe('getBooks', () => {
     await getBooks(WHOLE_COLLECTION);
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/books`);
+  });
+});
+
+describe('getAllBooks', () => {
+  const pageOf = (titles: string[], totalPages: number) =>
+    jsonResponse(200, { data: titles.map((title) => ({ title })), meta: { totalPages } });
+
+  it('memuat semua halaman berurutan, 100 buku per permintaan, dimulai dari halaman pertama', async () => {
+    stubSignedInBrowser();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(pageOf(['Cosmos', 'Dune'], 3))
+      .mockResolvedValueOnce(pageOf(['Emma'], 3))
+      .mockResolvedValueOnce(pageOf(['Sapiens'], 3));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const books = await getAllBooks({ ...WHOLE_COLLECTION, page: 2, finishedYear: '2026' });
+
+    expect(books.map((book) => book.title)).toEqual(['Cosmos', 'Dune', 'Emma', 'Sapiens']);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${API_URL}/books?finishedYear=2026&limit=100`,
+      `${API_URL}/books?finishedYear=2026&page=2&limit=100`,
+      `${API_URL}/books?finishedYear=2026&page=3&limit=100`,
+    ]);
+  });
+
+  it('koleksi kosong cukup satu permintaan', async () => {
+    stubSignedInBrowser();
+    const fetchMock = stubFetch(pageOf([], 0));
+
+    await expect(getAllBooks(WHOLE_COLLECTION)).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

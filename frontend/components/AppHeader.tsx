@@ -15,7 +15,7 @@ export function AppHeader({ userName }: { userName: string }) {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-line bg-surface">
+    <header className="border-b border-line bg-surface print:hidden">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/books" className="text-lg font-semibold text-ink">

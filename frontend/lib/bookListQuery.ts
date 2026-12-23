@@ -5,6 +5,7 @@ import type { Book, BookSort, BookStatus, IsoDate } from './types';
 import { withQuery } from './url';
 
 export const BOOK_LIST_PATH = '/books';
+const BOOK_REPORT_PATH = '/books/print';
 export const FIRST_PAGE = 1;
 export const MAX_PAGE = 90071992547409;
 export const DEFAULT_SORT: BookSort = 'newest';
@@ -71,6 +72,10 @@ export function bookListSearchParams(query: BookListQuery): URLSearchParams {
 
 export function bookListHref(query: BookListQuery): string {
   return withQuery(BOOK_LIST_PATH, bookListSearchParams(query));
+}
+
+export function bookReportHref(query: BookListQuery): string {
+  return withQuery(BOOK_REPORT_PATH, bookListSearchParams({ ...query, page: FIRST_PAGE }));
 }
 
 export function finishedYearOptions(

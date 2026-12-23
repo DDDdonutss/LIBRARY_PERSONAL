@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bookListHref,
+  bookReportHref,
   finishedYearOptions,
   hasActiveFilters,
   isListStale,
@@ -143,6 +144,20 @@ describe('bookListHref', () => {
     };
 
     expect(parse(bookListHref(query).split('?')[1])).toEqual(query);
+  });
+});
+
+describe('bookReportHref', () => {
+  it('membawa filter dan urutan daftar, bukan nomor halamannya', () => {
+    expect(
+      bookReportHref({
+        ...FIRST_PAGE_UNFILTERED,
+        page: 3,
+        finishedYear: '2026',
+        sort: 'finished',
+      }),
+    ).toBe('/books/print?finishedYear=2026&sort=finished');
+    expect(bookReportHref(FIRST_PAGE_UNFILTERED)).toBe('/books/print');
   });
 });
 

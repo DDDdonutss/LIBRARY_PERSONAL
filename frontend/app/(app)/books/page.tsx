@@ -13,6 +13,7 @@ import { errorMessages, getBooks, updateBook } from '@/lib/api';
 import { statusChange } from '@/lib/bookInput';
 import {
   bookListHref,
+  bookReportHref,
   FIRST_PAGE,
   hasActiveFilters,
   isListStale,
@@ -24,7 +25,7 @@ import { localToday } from '@/lib/date';
 import { rememberBookListHref } from '@/lib/navigation';
 import { dateLossWarning } from '@/lib/readingDates';
 import type { Book, BookList, BookStatus } from '@/lib/types';
-import { primaryButtonClass } from '@/lib/ui';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/ui';
 import { useBookCsv } from '@/lib/useBookCsv';
 import { useCategories } from '@/lib/useCategories';
 import { useFinishedYears } from '@/lib/useFinishedYears';
@@ -160,6 +161,9 @@ function BookListView() {
             onExport={() => void csv.exportCollection()}
             onImport={(file) => void csv.importFile(file)}
           />
+          <Link href={bookReportHref(query)} className={secondaryButtonClass}>
+            Cetak
+          </Link>
           <Link href="/books/new" className={primaryButtonClass}>
             Tambah buku
           </Link>
