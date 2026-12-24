@@ -4,7 +4,7 @@
 Dokumen ini mencatat riwayat implementasi backend dan frontend: apa yang sudah dibuat, apa yang sudah diverifikasi, dan apa yang belum. Entri disusun kronologis; status terkini dirangkum di bagian pertama.
 
 **Repository:** https://github.com/DDDdonutss/LIBRARY_PERSONAL
-**Terakhir diperbarui:** 2026-12-24
+**Terakhir diperbarui:** 2026-12-25
 
 > Semua hash commit di dokumen ini merujuk ke riwayat repository `LIBRARY_PERSONAL`, yang ditulis ulang tanpa `docs/MASTER-PROMPT.md` (lihat entri "Remote GitHub dan Push", langkah 7).
 
@@ -103,6 +103,7 @@ Kolom S berlaku sampai PR #51, termasuk tambahan PRD v1.10 (tanggal baca, filter
 | 35 | `feature/reading-dates-and-print` | `24cad0c` | #51 | `a605005` | ✅ Merged 2026-12-24 lewat branch 37; tanggal baca dan cetak laporan (PRD v1.10) |
 | 36 | `feature/account-management` | `b8909ea` | #51 | `a605005` | ✅ Merged 2026-12-24 lewat branch 37; kelola akun (PRD v1.11) |
 | 37 | `feature/reading-dates-and-account` | `4495f38` | #51 | `a605005` | ✅ Merged 2026-12-24; satu PR untuk branch 35 dan 36 |
+| 38 | `fix/npm-advisories` | lihat branch | — | — | ⏳ PR belum dibuat; memperbarui paket alat pengembangan yang ditandai `npm audit`, dan membawa dua commit dokumen sesudah merge PR #51 |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge. Branch 28 dan 30–37 juga sudah tidak ada, di GitHub maupun lokal (yang terakhir dihapus pada 2026-12-24); setiap ujungnya ada di `main`. Branch 29 dipertahankan karena ujungnya di GitHub, `1f498e3` (merge PR #46), tidak ada di `main`, walaupun isinya sudah masuk lewat PR #48.
 
@@ -2121,6 +2122,72 @@ Bila dua permintaan ganti password datang bersamaan dan keduanya memuat password
 
 ---
 
+## 2026-12-25 — Memperbarui Paket Alat Pengembangan yang Ditandai `npm audit`
+
+**Pelaksana:** Panji
+**Branch:** `fix/npm-advisories` (dari `main` `a605005` ditambah dua commit dokumen, `9374269` dan `3f75485`)
+**PR:** belum dibuat
+**Commit:** `a122cb7` `build(deps): update dev tool packages flagged by npm audit`
+
+### Temuan
+
+`npm audit` menandai 7 paket di backend (1 critical, 6 high) dan 2 di frontend (1 critical, 1 low). Sumbernya empat paket di bawah; `prisma`, `@prisma/config`, dan `@nestjs/cli` ikut ditandai karena membawanya.
+
+| Paket | Dibawa oleh | Celah | Versi lama | Versi baru |
+|---|---|---|---|---|
+| `cross-spawn` | Prisma (backend), ESLint (frontend) | Penyisipan perintah di Windows (critical) | 7.0.6 | 7.1.2 |
+| `effect` | Prisma | Teks tertentu membuat proses macet, ReDoS (high) | 3.20.0 | 3.22.6 |
+| `mysql2` | Prisma | SQL injection pada mode MySQL `NO_BACKSLASH_ESCAPES` (high) | 3.24.4 | 3.27.0 |
+| `minimatch` | NestJS CLI (backend), typescript-eslint (frontend) | Pola tertentu memperlambat proses (high di backend, low di frontend) | 11.0.5 dan 11.0.9 | 11.0.15 |
+
+Semuanya alat pengembangan. Dari 125 paket yang dimuat backend saat melayani request, tidak ada yang termasuk daftar ini, dan dependensi produksi frontend tidak ditandai sama sekali. Aplikasi yang berjalan tidak terpengaruh, sebelum maupun sesudah perubahan ini.
+
+### Keputusan
+
+| Keputusan | Alasan |
+|---|---|
+| `cross-spawn` dan `minimatch` frontend hanya diperbarui di lockfile | Versi barunya masih di dalam rentang yang diizinkan paket induknya |
+| `overrides` di `backend/package.json` untuk `effect`, `minimatch`, dan `mysql2` | Prisma 7.10.1 (rilis 7.x terakhir) dan NestJS CLI mengunci versi persis. `npm audit fix` biasa menyisakan 4 temuan di backend, semuanya dari `effect` dan `mysql2` |
+| Aturannya ditulis per versi mayor, mis. `effect@3` | Tidak pernah memaksa lintas mayor: saat dicoba dengan Prisma 8.0.1, `effect` 4 yang dibawanya tidak diganti. Aturan yang menyebut satu versi persis membuat `npm ci` gagal di npm 10 (bawaan Node 22), dan aturan yang menyebut versi `@nestjs/cli` atau `prisma` ditolak npm (`EOVERRIDE`) karena keduanya dependensi langsung |
+| `@nestjs/cli` tetap 12.0.12 | Versi 12.1.0 sudah memuat `minimatch` yang diperbaiki, tetapi baru terbit 2026-12-22 dan banyak mengubah mode watch yang dipakai `npm run start:dev`. `npm audit fix` ikut menaikkannya, jadi tidak dipakai |
+| Tanpa `npm audit fix --force` | Perintah itu menaikkan `prisma` ke 8.0.1 tetapi membiarkan `@prisma/client` di 7.10.1: perubahan besar yang belum diuji, dengan versi yang tidak sejalan |
+| Hanya versi yang sudah terbit minimal 7 hari (`--min-release-age=7`) | Memberi waktu bila ada rilis yang ternyata bermasalah atau disusupi |
+
+### Pengujian
+
+Perilaku perintah Prisma dan build direkam sebelum dan sesudah perubahan di database sementara, lalu dibandingkan. Langkah CI dijalankan di salinan bersih dengan `npm ci` (Node 26, npm 12, Windows).
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm audit` | ✅ 0 celah di backend dan frontend |
+| Isi lockfile | ✅ Hanya 7 paket berubah di backend (termasuk `named-placeholders` yang tidak dibutuhkan lagi) dan 3 di frontend; tanda tangan registry sah untuk 466 dan 401 paket |
+| Perintah Prisma (`generate`, `validate`, `migrate status`, `deploy`, dan `diff`, `db seed` dua kali, serta delapan file konfigurasi benar dan salah) | ✅ Keluaran sama persis; Prisma Client hasil generate identik |
+| `npm run build` backend | ✅ Isi `dist/` identik |
+| `npm ci` di npm 10, 11, dan 12 | ✅ npm 12 dipasang sungguhan; npm 10 dan 11 dengan `--dry-run` |
+| Menghapus satu baris `overrides`, untuk ketiganya | ✅ `npm audit` menandainya lagi, jadi setiap baris memang diperlukan |
+| Lint, type check, format, dan build kedua aplikasi | ✅ |
+| Unit test | ✅ Backend 199/199, frontend 205/205 |
+| E2E | ✅ 121/121 |
+| Bruno seluruh koleksi | ✅ 150 request, 245/245 tes; log server 0 error |
+| `npm run start:dev` | ✅ Menyala, memulai ulang setelah file diubah, melaporkan error tipe, lalu pulih setelah diperbaiki |
+
+Database uji harus memakai locale bahasa, mis. `en-US`. Di locale `C`, dua e2e test urutan A–Z gagal karena huruf besar diurutkan lebih dulu; perilaku ini sudah dijelaskan di API Contract.
+
+### Batasan
+
+- Belum dijalankan di Linux. CI memeriksanya saat PR dibuat.
+- `overrides` hanya diperlukan selama Prisma dan NestJS CLI masih mengunci versi lama; pengecekannya dicatat di "Pekerjaan Tersisa".
+
+### Memperbarui versi yang sudah terpasang
+
+Setelah `git pull`, jalankan `npm install` di `backend/` dan di `frontend/`. Tidak ada migration baru.
+
+### Dokumen yang disesuaikan
+
+`backend/README.md` (§2, memeriksa celah di dependensi) dan dokumen ini. PRD, API Contract, dan jobdesk tidak berubah karena tidak ada perubahan fitur atau endpoint; `RIWAYAT-COMMIT.md` hanya memuat commit yang sudah ada di `main`.
+
+---
+
 ## Pekerjaan Tersisa
 
 Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/LIBRARY_PERSONAL/issues); tabel ini merangkumnya.
@@ -2141,6 +2208,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`7b7cc68`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` lewat PR #49 |
 | ~~Review dan merge PR #50 (perbaikan open redirect di halaman Masuk)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`236412e`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
 | ~~Review dan merge PR #51 (tanggal baca, cetak laporan, dan kelola akun; PRD v1.10 dan v1.11)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-24 (`a605005`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
+| Hapus baris `overrides` di `backend/package.json` yang tidak diperlukan lagi setiap kali Prisma atau NestJS CLI dinaikkan (2026-12-25) | — | Panji (Team Lead) | ⏳ Cara memeriksanya ada di `backend/README.md` §2 |
 | Opsional: uji hasil cetak laporan di Firefox dan Safari | — | Panji (Team Lead) | ⏳ Baru diuji di Microsoft Edge |
 | Opsional: tolak ganti password bila password sudah berubah sejak diperiksa (security review 2026-12-24) | — | Panji (Team Lead) | ⏳ Bukan celah; hanya terasa bila dua permintaan datang bersamaan |
 | Opsional: pelindung formula CSV untuk judul atau penulis yang memuat `;`, mis. `x;=1+1;y` (security review 2026-12-23) | — | Panji (Team Lead) | ⏳ Dampak kecil, hanya di Excel yang memakai `;` sebagai pemisah |
