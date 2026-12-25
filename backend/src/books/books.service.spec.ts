@@ -361,3 +361,93 @@ describe('BooksService.update dan remove', () => {
     await expect(service.remove(USER_ID, BOOK_ID)).rejects.toBe(error);
   });
 });
+
+describe('BooksService.updateMany dan removeMany', () => {
+  const IDS = ['book-1', 'book-2'];
+  const SELECTED = { userId: USER_ID, id: { in: IDS } };
+
+  function setupBulk() {
+    const updateMany = vi.fn().mockResolvedValue({ count: 2 });
+    const deleteMany = vi.fn().mockResolvedValue({ count: 2 });
+    const ensureExists = vi.fn().mockResolvedValue(undefined);
+    const service = new BooksService(
+      { book: { updateMany, deleteMany } } as never,
+      { ensureExists } as never,
+    );
+    return { service, updateMany, deleteMany, ensureExists };
+  }
+
+  it('updateMany: satu perintah untuk semua buku yang dipilih, dibatasi userId dari token', async () => {
+    const { service, updateMany } = setupBulk();
+
+    await expect(
+      service.updateMany(USER_ID, {
+        ids: IDS,
+        status: 'COMPLETED',
+        categoryId: 'cat-1',
+      }),
+    ).resolves.toEqual({ message: 'Buku berhasil diubah', updated: 2 });
+
+    expect(updateMany).toHaveBeenCalledTimes(1);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: SELECTED,
+      data: { status: 'COMPLETED', categoryId: 'cat-1' },
+    });
+  });
+
+  it('updateMany: status baru ikut menghapus tanggal yang tidak berlaku lagi', async () => {
+    const { service, updateMany } = setupBulk();
+
+    await service.updateMany(USER_ID, { ids: IDS, status: 'WANT_TO_READ' });
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: SELECTED,
+      data: { status: 'WANT_TO_READ', startedOn: null, finishedOn: null },
+    });
+  });
+
+  it('updateMany: hanya kategori → status dan tanggal tidak ikut ditulis', async () => {
+    const { service, updateMany } = setupBulk();
+
+    await service.updateMany(USER_ID, { ids: IDS, categoryId: null });
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: SELECTED,
+      data: { categoryId: null },
+    });
+  });
+
+  it('updateMany: categoryId divalidasi lewat CategoriesService sebelum ada buku yang diubah', async () => {
+    const { service, updateMany, ensureExists } = setupBulk();
+    ensureExists.mockRejectedValue(
+      new BadRequestException('Kategori tidak ditemukan'),
+    );
+
+    await expect(
+      service.updateMany(USER_ID, { ids: IDS, categoryId: 'cat-1' }),
+    ).rejects.toThrow('Kategori tidak ditemukan');
+    expect(ensureExists).toHaveBeenCalledWith('cat-1');
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('updateMany: tanpa status dan kategori → 400 tanpa menyentuh database', async () => {
+    const { service, updateMany } = setupBulk();
+
+    await expect(service.updateMany(USER_ID, { ids: IDS })).rejects.toThrow(
+      new BadRequestException('Tidak ada data yang diubah'),
+    );
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('removeMany: satu perintah untuk semua buku yang dipilih, dibatasi userId dari token', async () => {
+    const { service, deleteMany } = setupBulk();
+
+    await expect(service.removeMany(USER_ID, IDS)).resolves.toEqual({
+      message: 'Buku berhasil dihapus',
+      deleted: 2,
+    });
+
+    expect(deleteMany).toHaveBeenCalledTimes(1);
+    expect(deleteMany).toHaveBeenCalledWith({ where: SELECTED });
+  });
+});

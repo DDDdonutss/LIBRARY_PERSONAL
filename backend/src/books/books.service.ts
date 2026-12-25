@@ -18,6 +18,7 @@ import {
   parseBooksCsv,
   withoutDuplicates,
 } from './book-csv.js';
+import { BulkUpdateBooksDto } from './dto/bulk-update-books.dto.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
 import { OptionalBookFieldsDto } from './dto/optional-book-fields.dto.js';
 import {
@@ -28,6 +29,7 @@ import {
 import { UpdateBookDto } from './dto/update-book.dto.js';
 import {
   changeProgress,
+  datesClearedBy,
   findProgressProblems,
   NOT_STARTED,
   type ReadingProgress,
@@ -71,12 +73,24 @@ const BOOK_ORDER: Record<BookSort, Prisma.BookOrderByWithRelationInput[]> = {
 
 const BOOK_NOT_FOUND_MESSAGE = 'Buku tidak ditemukan';
 const NOTHING_TO_UPDATE_MESSAGE = 'Tidak ada data yang diubah';
+const BOOKS_UPDATED_MESSAGE = 'Buku berhasil diubah';
+const BOOKS_DELETED_MESSAGE = 'Buku berhasil dihapus';
 const IMPORT_DONE_MESSAGE = 'Impor selesai';
 
 export interface ImportResult {
   message: string;
   imported: number;
   skipped: number;
+}
+
+export interface BulkUpdateResult {
+  message: string;
+  updated: number;
+}
+
+export interface BulkDeleteResult {
+  message: string;
+  deleted: number;
 }
 
 const categoryNameCollator = new Intl.Collator('en');
@@ -270,7 +284,32 @@ export class BooksService {
       throw toBookNotFoundIfMissing(error);
     }
 
-    return { message: 'Buku berhasil dihapus', id };
+    return { message: BOOKS_DELETED_MESSAGE, id };
+  }
+
+  async updateMany(
+    userId: string,
+    { ids, status, categoryId }: BulkUpdateBooksDto,
+  ): Promise<BulkUpdateResult> {
+    if (status === undefined && categoryId === undefined) {
+      throw new BadRequestException(NOTHING_TO_UPDATE_MESSAGE);
+    }
+    if (categoryId) {
+      await this.categoriesService.ensureExists(categoryId);
+    }
+
+    const { count } = await this.prisma.book.updateMany({
+      where: ownedBy(userId, ids),
+      data: { status, categoryId, ...(status && datesClearedBy(status)) },
+    });
+    return { message: BOOKS_UPDATED_MESSAGE, updated: count };
+  }
+
+  async removeMany(userId: string, ids: string[]): Promise<BulkDeleteResult> {
+    const { count } = await this.prisma.book.deleteMany({
+      where: ownedBy(userId, ids),
+    });
+    return { message: BOOKS_DELETED_MESSAGE, deleted: count };
   }
 
   private async toCategoryStats(
@@ -370,6 +409,10 @@ function progressAfter(
     throw new BadRequestException(problems);
   }
   return progress;
+}
+
+function ownedBy(userId: string, ids: string[]): Prisma.BookWhereInput {
+  return { userId, id: { in: ids } };
 }
 
 function withinYear(year: number): Prisma.DateTimeNullableFilter {

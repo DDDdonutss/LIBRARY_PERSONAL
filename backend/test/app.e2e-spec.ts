@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -7,6 +8,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { getJwtExpiresIn } from '../src/auth/jwt.config.js';
 import { getAuthRateLimitPerMinute } from '../src/auth/rate-limit.config.js';
+import { MAX_BOOK_IDS } from '../src/books/dto/book-ids.dto.js';
 import { MAX_PAGE } from '../src/books/dto/query-books.dto.js';
 import { CategoriesService } from '../src/categories/categories.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -54,14 +56,17 @@ describe('Personal Library API (e2e)', () => {
     return { id: res.body.user.id, email, token: res.body.accessToken };
   }
 
-  async function addBooks(user: TestUser, books: object[]): Promise<void> {
+  async function addBooks(user: TestUser, books: object[]): Promise<string[]> {
+    const ids: string[] = [];
     for (const book of books) {
-      await api()
+      const res = await api()
         .post(`${API}/books`)
         .set('Authorization', bearer(user))
         .send(book)
         .expect(201);
+      ids.push(res.body.id);
     }
+    return ids;
   }
 
   async function listTitles(
@@ -1351,6 +1356,243 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
+  describe('Ubah dan hapus banyak buku sekaligus', () => {
+    const FINISHED = {
+      status: 'COMPLETED',
+      startedOn: '2026-01-03',
+      finishedOn: '2026-01-17',
+    };
+    let owner: TestUser;
+    let categoryId: string;
+    let dune: string;
+    let cosmos: string;
+    let emma: string;
+
+    const bulkUpdate = (user: TestUser, body: object) =>
+      api()
+        .post(`${API}/books/bulk-update`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const bulkDelete = (user: TestUser, body: object) =>
+      api()
+        .post(`${API}/books/bulk-delete`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const readBook = async (id: string) => {
+      const res = await api()
+        .get(`${API}/books/${id}`)
+        .set('Authorization', bearer(owner))
+        .expect(200);
+      return res.body;
+    };
+
+    const ownTitles = () => listTitles(owner, { sort: 'title' });
+
+    beforeEach(async () => {
+      owner = await registerUser('bulk');
+      [{ id: categoryId }] = await app.get(CategoriesService).findAll();
+      [dune, cosmos, emma] = await addBooks(owner, [
+        { title: 'Dune', author: 'Frank Herbert', rating: 5, ...FINISHED },
+        { title: 'Cosmos', author: 'Carl Sagan' },
+        { title: 'Emma', author: 'Jane Austen', categoryId, ...FINISHED },
+      ]);
+    });
+
+    it('bulk-update mengubah status dan kategori buku yang dipilih saja', async () => {
+      const res = await bulkUpdate(owner, {
+        ids: [dune, cosmos],
+        status: 'READING',
+        categoryId,
+      }).expect(200);
+
+      expect(res.body).toEqual({ message: 'Buku berhasil diubah', updated: 2 });
+      expect(await readBook(dune)).toMatchObject({
+        status: 'READING',
+        startedOn: '2026-01-03',
+        finishedOn: null,
+        rating: 5,
+        categoryId,
+      });
+      expect(await readBook(cosmos)).toMatchObject({
+        status: 'READING',
+        startedOn: null,
+        finishedOn: null,
+        categoryId,
+      });
+      expect(await readBook(emma)).toMatchObject(FINISHED);
+    });
+
+    it('bulk-update ke selesai dibaca tidak mengisi tanggal selesai dan tidak menimpa yang sudah ada', async () => {
+      await bulkUpdate(owner, {
+        ids: [dune, cosmos],
+        status: 'COMPLETED',
+      }).expect(200);
+
+      expect(await readBook(dune)).toMatchObject(FINISHED);
+      expect(await readBook(cosmos)).toMatchObject({
+        status: 'COMPLETED',
+        startedOn: null,
+        finishedOn: null,
+      });
+    });
+
+    it('bulk-update ke ingin dibaca menghapus kedua tanggal', async () => {
+      await bulkUpdate(owner, {
+        ids: [dune, emma],
+        status: 'WANT_TO_READ',
+      }).expect(200);
+
+      const cleared = {
+        status: 'WANT_TO_READ',
+        startedOn: null,
+        finishedOn: null,
+      };
+      expect(await readBook(dune)).toMatchObject(cleared);
+      expect(await readBook(emma)).toMatchObject(cleared);
+    });
+
+    it('bulk-update hanya kategori: status dan tanggal tetap, null mengosongkan kategori', async () => {
+      await bulkUpdate(owner, {
+        ids: [dune, emma],
+        categoryId: null,
+      }).expect(200);
+
+      expect(await readBook(emma)).toMatchObject({
+        ...FINISHED,
+        categoryId: null,
+        category: null,
+      });
+    });
+
+    it('bulk-update memperbarui waktu "terakhir diubah", bukan waktu ditambahkan', async () => {
+      const before = await readBook(cosmos);
+
+      await bulkUpdate(owner, { ids: [cosmos], status: 'READING' }).expect(200);
+
+      const after = await readBook(cosmos);
+      expect(after.createdAt).toBe(before.createdAt);
+      expect(Date.parse(after.updatedAt)).toBeGreaterThan(
+        Date.parse(before.updatedAt),
+      );
+    });
+
+    it('bulk-delete menghapus buku yang dipilih saja', async () => {
+      const res = await bulkDelete(owner, { ids: [dune, emma] }).expect(200);
+
+      expect(res.body).toEqual({
+        message: 'Buku berhasil dihapus',
+        deleted: 2,
+      });
+      expect(await ownTitles()).toEqual(['Cosmos']);
+    });
+
+    it('buku milik user lain tidak berubah, tidak terhapus, dan tidak dihitung', async () => {
+      const [other] = await addBooks(userB, [
+        { title: 'Milik B', author: 'Penulis B' },
+      ]);
+
+      const updated = await bulkUpdate(userB, {
+        ids: [dune, other],
+        status: 'READING',
+      }).expect(200);
+      const deleted = await bulkDelete(userB, { ids: [dune, other] }).expect(
+        200,
+      );
+
+      expect(updated.body.updated).toBe(1);
+      expect(deleted.body.deleted).toBe(1);
+      expect(await readBook(dune)).toMatchObject(FINISHED);
+    });
+
+    it('buku yang sudah tidak ada dilewati, dan id yang berulang dihitung sekali', async () => {
+      const ids = [dune, dune.toUpperCase(), dune, NIL_UUID];
+
+      const updated = await bulkUpdate(owner, {
+        ids,
+        status: 'READING',
+      }).expect(200);
+      const deleted = await bulkDelete(owner, { ids }).expect(200);
+      const again = await bulkDelete(owner, { ids }).expect(200);
+
+      expect(updated.body.updated).toBe(1);
+      expect(deleted.body.deleted).toBe(1);
+      expect(again.body.deleted).toBe(0);
+    });
+
+    it('5.000 id diterima dalam satu permintaan', async () => {
+      const ids = [
+        dune,
+        ...Array.from({ length: MAX_BOOK_IDS - 1 }, () => randomUUID()),
+      ];
+
+      const updated = await bulkUpdate(owner, {
+        ids,
+        status: 'READING',
+      }).expect(200);
+      const deleted = await bulkDelete(owner, { ids }).expect(200);
+
+      expect(updated.body.updated).toBe(1);
+      expect(deleted.body.deleted).toBe(1);
+      expect(await ownTitles()).toEqual(['Cosmos', 'Emma']);
+    });
+
+    it.each<[string, () => object, string]>([
+      ['ids tidak ada', () => ({}), 'ids should not be empty'],
+      ['ids kosong', () => ({ ids: [] }), 'ids should not be empty'],
+      [
+        'ids bukan UUID',
+        () => ({ ids: [dune, 'bukan-uuid'] }),
+        'each value in ids must be a UUID',
+      ],
+      [
+        'field tidak dikenal',
+        () => ({ ids: [dune], userId: userB.id }),
+        'property userId should not exist',
+      ],
+    ])(
+      '%s → 400 di kedua endpoint, tidak ada buku yang berubah',
+      async (_name, body, message) => {
+        const updated = await bulkUpdate(owner, {
+          status: 'READING',
+          ...body(),
+        }).expect(400);
+        const deleted = await bulkDelete(owner, body()).expect(400);
+
+        expect(updated.body.message).toContain(message);
+        expect(deleted.body.message).toContain(message);
+        expect(await readBook(dune)).toMatchObject(FINISHED);
+      },
+    );
+
+    it.each([
+      [{}, 'Tidak ada data yang diubah'],
+      [{ status: 'READING', categoryId: NIL_UUID }, 'Kategori tidak ditemukan'],
+    ])(
+      'bulk-update dengan %j → 400 dan tidak ada buku yang berubah',
+      async (changes, message) => {
+        const res = await bulkUpdate(owner, {
+          ids: [dune, cosmos],
+          ...changes,
+        }).expect(400);
+
+        expect(res.body.message).toBe(message);
+        expect(await readBook(dune)).toMatchObject(FINISHED);
+      },
+    );
+
+    it.each(['bulk-update', 'bulk-delete'])(
+      'POST /books/%s tanpa token → 401',
+      async (action) => {
+        await api()
+          .post(`${API}/books/${action}`)
+          .send({ ids: [dune] })
+          .expect(401);
+      },
+    );
+  });
+
   describe('Ekspor dan impor CSV', () => {
     let owner: TestUser;
 
@@ -1604,6 +1846,8 @@ describe('Personal Library API (e2e)', () => {
       ['GET', `/books/${NIL_UUID}`],
       ['POST', '/books'],
       ['POST', '/books/import'],
+      ['POST', '/books/bulk-update'],
+      ['POST', '/books/bulk-delete'],
       ['PATCH', `/books/${NIL_UUID}`],
       ['DELETE', `/books/${NIL_UUID}`],
     ];
