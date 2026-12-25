@@ -1,6 +1,9 @@
 export const inputClass =
   'mt-1 block w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm shadow-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus-soft disabled:bg-surface-muted';
 
+export const compactSelectClass =
+  'rounded-md border border-line-strong bg-surface px-2 py-1 text-sm disabled:bg-surface-muted';
+
 export const labelClass = 'block text-sm font-medium text-ink-soft';
 
 const buttonBase =

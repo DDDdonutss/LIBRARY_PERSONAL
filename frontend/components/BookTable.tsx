@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { RatingStars } from './RatingStars';
-import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
+import { BOOK_STATUSES, NO_CATEGORY_LABEL, STATUS_LABELS } from '@/lib/labels';
 import { readingDateSummary } from '@/lib/readingDates';
 import type { Book, BookStatus } from '@/lib/types';
+import { compactSelectClass } from '@/lib/ui';
 
 const COLUMNS = ['Judul', 'Penulis', 'Status', 'Kategori', 'Rating'];
 const NO_RATING = '–';
@@ -41,7 +42,7 @@ export function BookTable({ books, savingIds, onStatusChange }: BookTableProps) 
                   value={book.status}
                   disabled={savingIds.has(book.id)}
                   onChange={(event) => onStatusChange(book, event.target.value as BookStatus)}
-                  className="rounded-md border border-line-strong bg-surface px-2 py-1 text-sm disabled:bg-surface-muted"
+                  className={compactSelectClass}
                 >
                   {BOOK_STATUSES.map((status) => (
                     <option key={status} value={status}>
@@ -53,7 +54,7 @@ export function BookTable({ books, savingIds, onStatusChange }: BookTableProps) 
                   {readingDateSummary(book)}
                 </p>
               </td>
-              <td className="px-4 py-3 text-ink-soft">{book.category?.name ?? 'Tanpa kategori'}</td>
+              <td className="px-4 py-3 text-ink-soft">{book.category?.name ?? NO_CATEGORY_LABEL}</td>
               <td className="px-4 py-3 text-ink-faint">
                 {book.rating === null ? NO_RATING : <RatingStars rating={book.rating} />}
               </td>
