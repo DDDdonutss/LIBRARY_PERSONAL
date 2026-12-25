@@ -1,10 +1,10 @@
 # API Contract
 # Personal Library Management — Backend REST API
 
-**Status:** Lengkap untuk scope PRD v1.11 — diperbarui setiap kali endpoint berubah.
+**Status:** Lengkap untuk scope PRD v1.12 — diperbarui setiap kali endpoint berubah.
 **Pemilik:** Panji (Backend). Perubahan kontrak wajib diinformasikan ke Frontend Developer.
 
-Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 150 request / 245 tes) dan e2e test (`npm run test:e2e`, 121 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 199 tes) mencakup ganti nama, ganti password, dan hapus akun (§2.5–§2.7), aturan tanggal baca (§4.2), logika `GET /books/stats`, pencarian, filter tahun, dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
+Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 165 request / 274 tes) dan e2e test (`npm run test:e2e`, 133 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 263 tes) mencakup ganti nama, ganti password, dan hapus akun (§2.5–§2.7), aturan tanggal baca, rating, catatan, dan data terbitan (§4.2), logika `GET /books/stats`, pencarian, filter tahun, dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
 
 ---
 
@@ -27,6 +27,7 @@ Path di luar `/api/v1` tidak dilayani dan mengembalikan 404 berupa HTML bawaan E
 - Waktu (`createdAt`, `updatedAt`) dalam format ISO 8601 UTC, mis. `"2026-11-13T08:15:30.123Z"`.
 - Tanggal baca (`startedOn`, `finishedOn`) hanya berupa tanggal, tanpa jam dan zona waktu: `YYYY-MM-DD`, mis. `"2026-11-13"`. Tampilkan apa adanya; jangan diubah ke zona waktu lokal, karena bisa bergeser satu hari.
 - ID memakai UUID.
+- Karakter NUL (`\u0000`) dibuang dari nama, email, judul, penulis, catatan, `search`, dan isi CSV sebelum validasi, karena PostgreSQL tidak bisa menyimpannya.
 
 ### 1.3 Autentikasi
 
@@ -374,6 +375,11 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
   "status": "READING",
   "startedOn": "2026-11-13",
   "finishedOn": null,
+  "rating": 4,
+  "notes": "Contoh refactoring terbaik ada di bab 14.",
+  "publishedYear": 2008,
+  "pageCount": 464,
+  "isbn": "9780132350884",
   "categoryId": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
   "category": { "id": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", "name": "Science" },
   "createdAt": "2026-11-13T08:20:00.000Z",
@@ -386,6 +392,11 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
 | `status` | enum | `WANT_TO_READ` (ingin dibaca), `READING` (sedang dibaca), `COMPLETED` (selesai) |
 | `startedOn` | tanggal \| `null` | Tanggal mulai dibaca (`YYYY-MM-DD`), `null` bila belum diisi. Selalu `null` untuk `WANT_TO_READ` |
 | `finishedOn` | tanggal \| `null` | Tanggal selesai dibaca, `null` bila belum diisi. Hanya bisa terisi untuk `COMPLETED` |
+| `rating` | integer \| `null` | Rating 1–5, `null` bila belum diberi |
+| `notes` | string \| `null` | Catatan pribadi; bisa memuat baris baru (`\n`). Tampilkan sebagai teks biasa |
+| `publishedYear` | integer \| `null` | Tahun terbit |
+| `pageCount` | integer \| `null` | Jumlah halaman |
+| `isbn` | string \| `null` | 10 atau 13 karakter tanpa tanda hubung. Karakter terakhir ISBN-10 bisa berupa `X` |
 | `categoryId` | UUID \| `null` | `null` bila buku tanpa kategori |
 | `category` | object \| `null` | `{ id, name }` kategori, atau `null` |
 
@@ -400,6 +411,11 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
 | `status` | Opsional (default `WANT_TO_READ`) | Opsional | Salah satu nilai enum; bila dikirim tidak boleh `null` |
 | `startedOn` | Opsional | Opsional | Tanggal `YYYY-MM-DD` yang benar-benar ada, atau `null`. Hanya untuk `READING` dan `COMPLETED`; dari 1 Januari 1900 sampai hari ini |
 | `finishedOn` | Opsional | Opsional | Sama seperti `startedOn`, tetapi hanya untuk `COMPLETED` dan tidak boleh sebelum `startedOn` |
+| `rating` | Opsional | Opsional | Bilangan bulat 1–5, atau `null` |
+| `notes` | Opsional | Opsional | String, tidak kosong setelah spasi awal/akhir dihapus, maks. 2000 karakter, atau `null`. Baris baru di tengah dipertahankan |
+| `publishedYear` | Opsional | Opsional | Bilangan bulat 1000 sampai tahun depan, atau `null` |
+| `pageCount` | Opsional | Opsional | Bilangan bulat 1–99999, atau `null` |
+| `isbn` | Opsional | Opsional | String ISBN-10, atau ISBN-13 yang diawali 978 atau 979, dengan angka kontrol yang benar, atau `null`. Tanda hubung dan spasi dihapus |
 | `categoryId` | Opsional | Opsional | UUID kategori yang ada (dari `GET /categories`), atau `null` untuk tanpa kategori. String kosong `""` ditolak 400 (`categoryId must be a UUID`) |
 
 - Pada **create**, `status` boleh tidak dikirim (default `WANT_TO_READ`), tetapi `"status": null` ditolak 400 (`status must be one of the following values: WANT_TO_READ, READING, COMPLETED`).
@@ -421,6 +437,22 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
 | `Tanggal mulai harus antara 1 Januari 1900 dan hari ini` (juga `Tanggal selesai`) | Di luar rentang |
 | `Tanggal selesai tidak boleh sebelum tanggal mulai` | Urutan terbalik; tanggal yang sama boleh |
 
+**Rating, catatan, dan data terbitan**
+
+- Kelimanya tidak bergantung pada `status`. Mengubah `status` tidak pernah menghapusnya; kirim `null` untuk mengosongkannya.
+- `isbn` disimpan dalam bentuk yang dikirim: `"978-979-3062-79-2"` menjadi `"9789793062792"`, `"0-8044-2957-x"` menjadi `"080442957X"`, dan ISBN-10 tidak diubah menjadi ISBN-13. Dua buku boleh memiliki ISBN yang sama.
+- "Tahun depan" dihitung dari zona waktu paling awal di dunia (UTC+14), sama seperti tanggal baca.
+
+| Pesan 400 (`message` berupa array) | Penyebab |
+|---|---|
+| `rating must be an integer number` (juga `pageCount`) | Bukan bilangan bulat, mis. `4.5` atau `"5"`. Dua pesan batas di bawah bisa ikut muncul |
+| `rating must not be less than 1`, `rating must not be greater than 5` | Di luar 1–5 |
+| `pageCount must not be less than 1`, `pageCount must not be greater than 99999` | Di luar 1–99999 |
+| `publishedYear must be a year from 1000 to next year` | Bukan bilangan bulat, atau di luar rentang |
+| `notes should not be empty` | `""` atau hanya berisi spasi; kirim `null` |
+| `notes must be shorter than or equal to 2000 characters` | Terlalu panjang |
+| `isbn must be a valid ISBN-10 or ISBN-13` | Jumlah angka, awalan, atau angka kontrolnya salah; juga `""` dan angka tanpa tanda kutip |
+
 ### 4.3 `POST /books` 🔒
 
 ```json
@@ -429,6 +461,8 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
   "author": "Robert C. Martin",
   "status": "READING",
   "startedOn": "2026-11-13",
+  "rating": 4,
+  "isbn": "978-0-13-235088-4",
   "categoryId": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e"
 }
 ```
@@ -447,7 +481,7 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
 | `status` | enum | — | `WANT_TO_READ`, `READING`, atau `COMPLETED` |
 | `categoryId` | UUID | — | ID kategori |
 | `finishedYear` | integer | — | Tahun selesai dibaca, 1900–9999: hanya buku dengan `finishedOn` dari 1 Januari sampai 31 Desember tahun itu. Buku tanpa `finishedOn` tidak ikut |
-| `sort` | enum | `newest` | `newest` (terbaru dibuat lebih dulu), `title` (judul A–Z, lalu terbaru), `author` (penulis A–Z, lalu judul A–Z), atau `finished` (terakhir selesai dibaca lebih dulu, lalu terbaru dibuat; buku tanpa `finishedOn` paling akhir). Nilai lain ditolak 400 (`sort must be one of the following values: newest, title, author, finished`) |
+| `sort` | enum | `newest` | `newest` (terbaru dibuat lebih dulu), `title` (judul A–Z, lalu terbaru), `author` (penulis A–Z, lalu judul A–Z), `finished` (terakhir selesai dibaca lebih dulu, lalu terbaru dibuat; buku tanpa `finishedOn` paling akhir), atau `rating` (rating tertinggi lebih dulu, lalu terbaru dibuat; buku tanpa rating paling akhir). Nilai lain ditolak 400 (`sort must be one of the following values: newest, title, author, finished, rating`) |
 
 Contoh: `GET /books?page=1&limit=10&search=clean&status=READING&sort=title`
 
@@ -467,6 +501,11 @@ Urutan A–Z mengikuti collation database. Pada collation bawaan PostgreSQL (mis
       "status": "READING",
       "startedOn": "2026-11-13",
       "finishedOn": null,
+      "rating": 4,
+      "notes": "Contoh refactoring terbaik ada di bab 14.",
+      "publishedYear": 2008,
+      "pageCount": 464,
+      "isbn": "9780132350884",
       "categoryId": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
       "category": { "id": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", "name": "Science" },
       "createdAt": "2026-11-13T08:20:00.000Z",
@@ -496,6 +535,12 @@ Kirim hanya field yang ingin diubah. Contoh menandai buku selesai dibaca:
 
 ```json
 { "status": "COMPLETED", "finishedOn": "2026-11-20" }
+```
+
+Contoh memberi rating dan mengosongkan catatan:
+
+```json
+{ "rating": 5, "notes": null }
 ```
 
 **Response `200 OK`**: objek Book setelah diubah.
@@ -562,17 +607,18 @@ Mengunduh **seluruh** buku milik user (tanpa pagination dan filter) sebagai file
 | `Content-Disposition` | `attachment; filename="koleksi-buku.csv"` |
 
 ```csv
-Judul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah
-Clean Code,Robert C. Martin,Selesai dibaca,Technology,2026-11-13,2026-11-20,2026-11-13T08:20:00.000Z,2026-11-20T08:25:00.000Z
-'=1+1,"Penulis, Anonim",Ingin dibaca,,,,2026-11-14T09:00:00.000Z,2026-11-14T09:00:00.000Z
+Judul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Rating,Tahun terbit,Jumlah halaman,ISBN,Catatan,Ditambahkan,Terakhir diubah
+Clean Code,Robert C. Martin,Selesai dibaca,Technology,2026-11-13,2026-11-20,4,2008,464,978-0132350884,Contoh refactoring terbaik ada di bab 14.,2026-11-13T08:20:00.000Z,2026-11-20T08:25:00.000Z
+'=1+1,"Penulis, Anonim",Ingin dibaca,,,,,,,,,2026-11-14T09:00:00.000Z,2026-11-14T09:00:00.000Z
 ```
 
 - UTF-8 **dengan BOM** (agar huruf beraksen terbaca benar di Excel), pemisah koma, setiap baris diakhiri `\r\n` (termasuk baris terakhir).
 - Baris pertama selalu judul kolom; user tanpa buku menerima judul kolom saja.
 - Urutan: buku yang **paling lama** ditambahkan lebih dulu, sehingga impor ulang (§4.10) mempertahankan urutan koleksi.
-- `Status` memakai label Indonesia (`Ingin dibaca`, `Sedang dibaca`, `Selesai dibaca`). `Kategori` berisi nama kategori, kosong bila buku tanpa kategori. `Tanggal mulai` dan `Tanggal selesai` berupa `YYYY-MM-DD`, kosong bila belum diisi. `Ditambahkan` dan `Terakhir diubah` dalam ISO 8601 UTC.
-- Field yang memuat koma, tanda kutip, atau baris baru diapit tanda kutip; tanda kutip di dalamnya ditulis ganda (RFC 4180).
-- Judul atau penulis yang diawali `=`, `+`, `-`, atau `@` diberi awalan `'` agar spreadsheet tidak menjalankannya sebagai formula. Impor (§4.10) membuang awalan ini kembali.
+- `Status` memakai label Indonesia (`Ingin dibaca`, `Sedang dibaca`, `Selesai dibaca`). `Kategori` berisi nama kategori, kosong bila buku tanpa kategori. `Tanggal mulai` dan `Tanggal selesai` berupa `YYYY-MM-DD`. Tanggal, rating, catatan, dan data terbitan yang belum diisi dibiarkan kosong. `Ditambahkan` dan `Terakhir diubah` dalam ISO 8601 UTC.
+- `ISBN` ditulis dengan satu tanda hubung (`978-0132350884`, `080442957-X`). Tanpa tanda hubung, Excel mengubahnya menjadi angka: `9.78013E+12`, atau kehilangan nol di depannya.
+- Field yang memuat koma, tanda kutip, atau baris baru (mis. di `Catatan`) diapit tanda kutip; tanda kutip di dalamnya ditulis ganda (RFC 4180).
+- Judul, penulis, atau catatan yang diawali `=`, `+`, `-`, atau `@` diberi awalan `'` agar spreadsheet tidak menjalankannya sebagai formula. Impor (§4.10) membuang awalan ini kembali.
 - Excel dengan format regional yang memakai titik koma sebagai pemisah daftar (mis. Indonesia) menampilkan file ini dalam satu kolom bila dibuka dengan klik dua kali; buka lewat **Data → From Text/CSV**. Google Sheets dan LibreOffice mengenali pemisahnya.
 
 **Error**
@@ -595,7 +641,7 @@ Menambahkan banyak buku sekaligus dari isi file CSV. Frontend membaca file lalu 
 
 **Format file**
 
-- Baris 1 adalah judul kolom. Kolom `Judul` dan `Penulis` wajib ada (`Title` dan `Author` juga diterima); `Status`, `Kategori` (atau `Category`), `Tanggal mulai` (atau `Start date`), dan `Tanggal selesai` (atau `Finish date`) opsional. Nama kolom tidak peka huruf besar/kecil dan urutannya bebas; kolom lain (mis. `Ditambahkan` dari file ekspor, atau `Catatan`) diabaikan.
+- Baris 1 adalah judul kolom. Kolom `Judul` dan `Penulis` wajib ada (`Title` dan `Author` juga diterima); `Status`, `Kategori` (atau `Category`), `Tanggal mulai` (atau `Start date`), `Tanggal selesai` (atau `Finish date`), `Rating`, `Tahun terbit` (atau `Published year`), `Jumlah halaman` (atau `Page count`), `ISBN`, dan `Catatan` (atau `Notes`) opsional. Nama kolom tidak peka huruf besar/kecil dan urutannya bebas; kolom lain (mis. `Ditambahkan` dari file ekspor) diabaikan.
 - Pemisah `,` atau `;` dideteksi dari baris judul kolom (Excel dengan format regional Indonesia menyimpan CSV dengan `;`). BOM di awal diabaikan; akhir baris boleh `\r\n` atau `\n`.
 - Field boleh diapit tanda kutip (RFC 4180), mis. untuk memuat pemisah atau baris baru; `""` di dalamnya berarti satu tanda kutip.
 - `Status`: label Indonesia (`Ingin dibaca`, `Sedang dibaca`, `Selesai dibaca`) atau kode API (`WANT_TO_READ`, `READING`, `COMPLETED`), tidak peka huruf besar/kecil; kosong = `WANT_TO_READ`.
@@ -603,13 +649,15 @@ Menambahkan banyak buku sekaligus dari isi file CSV. Frontend membaca file lalu 
 - `Tanggal mulai` dan `Tanggal selesai`: `YYYY-MM-DD`, atau format spreadsheet `17/01/2026` dan `1/17/2026` (Excel mengubah tanggal ke format ini saat menyimpan ulang CSV). Kosong = tidak diisi, juga untuk buku `Selesai dibaca`.
   - Tanggal bergaris miring yang hanya punya satu arti (`17/01/2026`) dibaca langsung, dan urutan hari-bulannya dipakai untuk tanggal lain di file yang sama. `03/04/2026` di file yang juga memuat `25/04/2026` berarti 3 April.
   - Bila file tidak menunjukkan urutannya, atau menunjukkan dua urutan sekaligus, tanggal yang punya dua arti **ditolak** dan tidak ditebak.
-- Setiap baris divalidasi dengan aturan yang sama seperti `POST /books` (§4.2): spasi awal/akhir dihapus, judul wajib dan maks. 200 karakter, penulis wajib dan maks. 150 karakter, dan tanggal baca sesuai statusnya. Awalan `'` di depan `=`, `+`, `-`, atau `@` (dari ekspor §4.9) dibuang.
-- Baris kosong dilewati tanpa menggeser nomor baris. Maksimal **500 buku** per file.
+- `Rating`, `Tahun terbit`, dan `Jumlah halaman`: angka bulat tanpa pemisah ribuan; kosong = tidak diisi.
+- `ISBN`: dengan atau tanpa tanda hubung. Isi yang sudah diubah Excel menjadi angka (`9.78013E+12`) ditolak, karena angka aslinya sudah hilang; tulis ulang dengan tanda hubung.
+- Setiap baris divalidasi dengan aturan yang sama seperti `POST /books` (§4.2): spasi awal/akhir dihapus, judul wajib dan maks. 200 karakter, penulis wajib dan maks. 150 karakter, tanggal baca sesuai statusnya, dan batas rating, catatan, serta data terbitan. Awalan `'` di depan `=`, `+`, `-`, atau `@` (dari ekspor §4.9) dibuang.
+- Baris kosong dilewati tanpa menggeser nomor baris. Maksimal **500 buku** per file. File ekspor yang melewati batas ini, atau batas 1.000.000 karakter karena banyak catatan panjang, perlu dibagi sebelum diimpor.
 
 **Aturan simpan**
 
 - **Semua atau tidak sama sekali**: bila satu baris saja tidak valid, tidak ada buku yang disimpan.
-- Buku yang **judul dan penulisnya** sama (tidak peka huruf besar/kecil) dengan buku di koleksi user, atau dengan baris sebelumnya di file yang sama, **dilewati** dan dihitung di `skipped` (bukan error). Mengimpor ulang file ekspor sendiri tidak menggandakan koleksi.
+- Buku yang **judul dan penulisnya** sama (tidak peka huruf besar/kecil) dengan buku di koleksi user, atau dengan baris sebelumnya di file yang sama, **dilewati** dan dihitung di `skipped` (bukan error). Mengimpor ulang file ekspor sendiri tidak menggandakan koleksi. Impor juga **tidak memperbarui** buku yang sudah ada, walaupun rating atau catatannya di file berbeda.
 - Buku baru disimpan sesuai urutan baris: baris terakhir menjadi buku terbaru. `createdAt` adalah waktu impor; kolom `Ditambahkan` dan `Terakhir diubah` di file tidak dipakai.
 
 **Response `200 OK`** (juga bila tidak ada buku baru)
@@ -649,7 +697,7 @@ Contoh error baris:
 }
 ```
 
-Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 karakter`, `Penulis wajib diisi`, `Penulis maksimal 150 karakter`, `Status "<nilai>" tidak dikenal (pilih Ingin dibaca, Sedang dibaca, atau Selesai dibaca)`, `Kategori "<nilai>" tidak dikenal (pilih <daftar kategori>)`, `Tanggal mulai "<nilai>" tidak dikenal (tulis TTTT-BB-HH, misalnya 2026-01-17)`, `Tanggal mulai "03/04/2026" bisa berarti 2026-04-03 atau 2026-03-04 (tulis TTTT-BB-HH)` (keduanya juga untuk `Tanggal selesai`), dan empat pesan aturan tanggal berbahasa Indonesia di §4.2.
+Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 karakter`, `Penulis wajib diisi`, `Penulis maksimal 150 karakter`, `Status "<nilai>" tidak dikenal (pilih Ingin dibaca, Sedang dibaca, atau Selesai dibaca)`, `Kategori "<nilai>" tidak dikenal (pilih <daftar kategori>)`, `Tanggal mulai "<nilai>" tidak dikenal (tulis TTTT-BB-HH, misalnya 2026-01-17)`, `Tanggal mulai "03/04/2026" bisa berarti 2026-04-03 atau 2026-03-04 (tulis TTTT-BB-HH)` (keduanya juga untuk `Tanggal selesai`), `Rating "<nilai>" tidak valid (tulis angka 1 sampai 5)`, `Tahun terbit "<nilai>" tidak valid (tulis angka 1000 sampai 2027)` (batas atasnya tahun depan), `Jumlah halaman "<nilai>" tidak valid (tulis angka 1 sampai 99999)`, `ISBN "<nilai>" tidak valid (tulis lengkap dengan tanda hubung, misalnya 978-979-3062-79-2)`, `Catatan maksimal 2000 karakter`, dan empat pesan aturan tanggal berbahasa Indonesia di §4.2.
 
 ### 4.11 Error Endpoint Books
 
@@ -692,3 +740,4 @@ Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 ka
 | 2026-12-19 | Tidak ada perubahan endpoint. PRD v1.9 (FR-18, pilihan tema terang/gelap) hanya mengubah frontend; status dokumen kini mencakup PRD v1.9 |
 | 2026-12-24 | Tanggal baca (PRD v1.10, FR-19). Tidak ada endpoint baru. Setiap objek Book mendapat dua field baru, `startedOn` dan `finishedOn` (§4.1), yang boleh dikirim di `POST` dan `PATCH` (§4.2). `GET /books` mendapat parameter `finishedYear` dan nilai `sort=finished` (§4.4); `GET /books/stats` mendapat `finishedByYear` (§4.8); file ekspor mendapat kolom `Tanggal mulai` dan `Tanggal selesai` sebelum `Ditambahkan`, dan impor membacanya (§4.9, §4.10). **Perubahan perilaku:** `PATCH` yang mengubah `status` menghapus tanggal yang tidak lagi berlaku. Buku yang sudah ada mendapat `null` untuk kedua tanggal. Koleksi Bruno ditambah folder `09 Reading Dates` (130 request / 216 tes); jumlah tes diperbarui. Laporan cetak (FR-20) hanya di frontend |
 | 2026-12-24 | Kelola akun (PRD v1.11, FR-21 sampai FR-23). Tiga endpoint baru: `PATCH /auth/me` (§2.5), `POST /auth/change-password` (§2.6), dan `POST /auth/delete-account` (§2.7); dua yang terakhir ikut dibatasi per IP (§2.4). **Perubahan perilaku:** token yang diterbitkan sebelum password terakhir diganti dijawab 401 di semua endpoint 🔒 (§1.3). Token yang sudah ada saat pembaruan dipasang tetap berlaku. Bentuk response endpoint lain tidak berubah. Koleksi Bruno ditambah folder `10 Account` (150 request / 245 tes); jumlah tes diperbarui |
+| 2026-12-25 | Rating, catatan, dan data terbitan (PRD v1.12, FR-24 dan FR-25). Tidak ada endpoint baru. Setiap objek Book mendapat lima field baru, `rating`, `notes`, `publishedYear`, `pageCount`, dan `isbn` (§4.1), yang boleh dikirim di `POST` dan `PATCH` (§4.2). Buku yang sudah ada mendapat `null` untuk kelimanya. `GET /books` mendapat nilai `sort=rating` (§4.4). File ekspor mendapat kolom `Rating`, `Tahun terbit`, `Jumlah halaman`, `ISBN`, dan `Catatan` sebelum `Ditambahkan`, dan impor membacanya (§4.9, §4.10). **Perubahan perilaku:** kolom `Catatan` di file impor, yang sebelumnya diabaikan, kini disimpan sebagai catatan buku. Karakter NUL di teks kini dibuang; sebelumnya dijawab 500 (§1.2). Koleksi Bruno ditambah folder `11 Book Details` (165 request / 274 tes); jumlah tes diperbarui |

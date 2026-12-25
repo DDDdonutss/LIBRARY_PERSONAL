@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
 # Personal Library Management
 
-**Version:** 1.11  
-**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; v1.10 menambahkan tanggal baca dan laporan cetak; v1.11 menambahkan pengelolaan akun; kelimanya atas permintaan Team Lead)  
+**Version:** 1.12  
+**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; v1.10 menambahkan tanggal baca dan laporan cetak; v1.11 menambahkan pengelolaan akun; v1.12 menambahkan rating, catatan, dan data terbitan buku; keenamnya atas permintaan Team Lead)  
 **Project Type:** Full-Stack Web Application  
 **Architecture:** Monorepo  
 **Team Size:** 2 Developers
@@ -77,7 +77,7 @@ Pengguna umum yang ingin mengelola koleksi buku pribadi. Sistem mendukung banyak
 | FR-10 | Search | Pengguna dapat mencari berdasarkan judul atau penulis (ditambahkan v1.7: penulis) |
 | FR-11 | Filter | Pengguna dapat memfilter berdasarkan status, kategori, dan tahun selesai dibaca (ditambahkan v1.10: tahun) |
 | FR-12 | Pagination | Sistem menampilkan daftar buku secara bertahap |
-| FR-15 | Sort | Pengguna dapat mengurutkan daftar buku: terbaru (bawaan), judul A–Z, penulis A–Z, atau terakhir selesai dibaca (ditambahkan v1.7; terakhir selesai v1.10) |
+| FR-15 | Sort | Pengguna dapat mengurutkan daftar buku: terbaru (bawaan), judul A–Z, penulis A–Z, terakhir selesai dibaca, atau rating tertinggi (ditambahkan v1.7; terakhir selesai v1.10; rating v1.12) |
 | FR-16 | Export CSV | Pengguna dapat mengunduh seluruh koleksinya sebagai file CSV yang bisa dibuka di spreadsheet (ditambahkan v1.8) |
 | FR-17 | Import CSV | Pengguna dapat menambahkan banyak buku sekaligus dari file CSV; buku yang judul dan penulisnya sudah ada di koleksi dilewati (ditambahkan v1.8) |
 
@@ -143,7 +143,7 @@ Ketentuan tanggal baca:
 - Buku yang sudah selesai sebelum v1.10 tidak punya tanggal, sehingga "Selesai tahun ini" mulai dari 0 sampai tanggalnya diisi.
 
 Ketentuan laporan cetak:
-- Isinya daftar yang sedang ditampilkan (pencarian, filter, dan urutan), termasuk **semua halamannya**: judul, penulis, kategori, status, tanggal mulai, tanggal selesai, dan lama membaca, lalu jumlah buku per status dan totalnya.
+- Isinya daftar yang sedang ditampilkan (pencarian, filter, dan urutan), termasuk **semua halamannya**: judul, penulis, kategori, rating (v1.12), status, tanggal mulai, tanggal selesai, dan lama membaca, lalu jumlah buku per status dan totalnya.
 - Laporan tidak memuat harga. Nomor laporan (`PL-YYYYMMDD`) hanya penanda tanggal cetak dan tidak disimpan.
 - Kertas A4 dengan latar putih, juga saat aplikasi memakai tema gelap. Pencetakan memakai dialog cetak browser; tidak ada PDF yang dibuat di server.
 - Fitur cetak hanya di frontend; tidak ada endpoint khusus.
@@ -163,6 +163,22 @@ Ketentuan:
 - Menghapus akun membutuhkan password dan satu konfirmasi, lalu langsung permanen: tidak ada masa tunggu dan tidak bisa dibatalkan. Tombol "Ekspor CSV" ada di bagian yang sama agar koleksi bisa disimpan lebih dulu.
 - Setelah akun dihapus, email yang sama boleh didaftarkan lagi sebagai akun baru tanpa buku.
 - Email tidak bisa diganti dan "lupa password" belum tersedia, karena keduanya membutuhkan layanan email (§10).
+
+### 4.8 Rating, Catatan, dan Data Terbitan (ditambahkan v1.12)
+
+| ID | Requirement | Description |
+|---|---|---|
+| FR-24 | Rating and Notes | Pengguna dapat memberi rating 1 sampai 5 bintang dan menulis catatan pribadi untuk setiap buku |
+| FR-25 | Publication Details | Pengguna dapat mencatat tahun terbit, jumlah halaman, dan ISBN setiap buku |
+
+Ketentuan:
+- Semuanya opsional, bisa diisi saat menambah atau mengubah buku, dan bisa dikosongkan lagi.
+- Rating dan catatan tidak bergantung pada status membaca. Mengubah status tidak pernah menghapusnya.
+- Rating tampil sebagai bintang di daftar buku dan di halaman detail, dan daftar bisa diurutkan dari rating tertinggi. Catatan hanya tampil di halaman detail dan tidak ikut dicetak.
+- ISBN boleh ditulis dengan atau tanpa tanda hubung. Angka kontrolnya diperiksa, sehingga salah ketik ketahuan. Dua buku boleh memiliki ISBN yang sama.
+- Semuanya ikut diekspor dan diimpor lewat CSV.
+- Buku yang dicatat sebelum v1.12 tidak berubah; data barunya kosong.
+- Belum tersedia: filter dan rata-rata rating, pencarian berdasarkan catatan atau ISBN, dan pengisian data buku otomatis dari ISBN.
 
 ## 5. Book Status
 
@@ -198,6 +214,11 @@ Buku baru yang dibuat tanpa status otomatis berstatus `WANT_TO_READ`.
 | status | Enum | Status membaca |
 | startedOn | Date? | Tanggal mulai dibaca, nullable (v1.10) |
 | finishedOn | Date? | Tanggal selesai dibaca, nullable (v1.10) |
+| rating | Integer? | Rating 1–5, nullable (v1.12) |
+| notes | Text? | Catatan pribadi, nullable (v1.12) |
+| publishedYear | Integer? | Tahun terbit, nullable (v1.12) |
+| pageCount | Integer? | Jumlah halaman, nullable (v1.12) |
+| isbn | String? | ISBN-10 atau ISBN-13 tanpa tanda hubung, nullable (v1.12) |
 | userId | UUID | Pemilik buku |
 | categoryId | UUID? | Kategori, nullable |
 | createdAt | DateTime | Waktu pembuatan |
@@ -232,6 +253,7 @@ Buku baru yang dibuat tanpa status otomatis berstatus `WANT_TO_READ`.
 10. Setiap perubahan data harus tersimpan di PostgreSQL.
 11. Tanggal mulai hanya untuk buku yang sedang atau selesai dibaca; tanggal selesai hanya untuk buku yang selesai dibaca dan tidak boleh sebelum tanggal mulai (v1.10).
 12. Mengganti password dan menghapus akun wajib menyertakan password saat ini. Mengganti password mengakhiri semua sesi yang ada (v1.11).
+13. Rating, catatan, tahun terbit, jumlah halaman, dan ISBN bersifat opsional dan tidak bergantung pada status membaca (v1.12).
 
 ### Logout Rule
 Logout menggunakan pendekatan stateless:
@@ -248,7 +270,7 @@ Logout menggunakan pendekatan stateless:
 - Login, register, ganti password, dan hapus akun dibatasi jumlah percobaannya per IP (rate limiting; default 5 per menit, dihitung terpisah) untuk menghambat tebak password.
 - Mengganti password membuat semua token lama tidak berlaku, sehingga orang lain yang masih masuk di perangkat lain ikut keluar (v1.11).
 - Data buku diisolasi berdasarkan pengguna.
-- File ekspor CSV memberi awalan `'` pada judul atau penulis yang diawali `=`, `+`, `-`, atau `@`, agar spreadsheet tidak menjalankannya sebagai formula (v1.8).
+- File ekspor CSV memberi awalan `'` pada judul, penulis, atau catatan yang diawali `=`, `+`, `-`, atau `@`, agar spreadsheet tidak menjalankannya sebagai formula (v1.8; catatan v1.12).
 - Environment variables digunakan untuk konfigurasi rahasia.
 - File `.env` tidak boleh masuk repository.
 
@@ -272,13 +294,19 @@ Rincian yang ditetapkan saat implementasi:
 | Nama, judul, penulis | Spasi di awal/akhir dihapus sebelum validasi; tidak boleh kosong setelahnya (nama berisi spasi saja ditolak 400) |
 | Pagination | `page` 1 – 90071992547409 (default 1); `limit` 1–100 (default 10) |
 | Search | Pada judul **atau penulis**, tidak peka huruf besar/kecil, cocok sebagian; `%`, `_`, dan `\` dicari apa adanya (bukan wildcard) |
-| Sort | `newest` (bawaan, terbaru dibuat lebih dulu), `title` (judul A–Z), `author` (penulis A–Z, lalu judul A–Z), atau `finished` (terakhir selesai dibaca lebih dulu, buku tanpa tanggal selesai paling akhir); huruf besar/kecil tidak membedakan urutan pada collation bawaan PostgreSQL; nilai lain atau kosong ditolak (400) |
+| Sort | `newest` (bawaan, terbaru dibuat lebih dulu), `title` (judul A–Z), `author` (penulis A–Z, lalu judul A–Z), `finished` (terakhir selesai dibaca lebih dulu, buku tanpa tanggal selesai paling akhir), atau `rating` (rating tertinggi lebih dulu, buku tanpa rating paling akhir); huruf besar/kecil tidak membedakan urutan pada collation bawaan PostgreSQL; nilai lain atau kosong ditolak (400) |
 | Tanggal baca | `startedOn` dan `finishedOn` berupa tanggal tanpa jam (`YYYY-MM-DD`) atau `null`, dari 1 Januari 1900 sampai hari ini, dan sesuai status (§7 butir 11) |
+| Rating | Bilangan bulat 1–5, atau `null` |
+| Catatan | Maks. 2000 karakter. Spasi dan baris kosong di awal/akhir dihapus, baris baru di tengah dipertahankan. Teks kosong ditolak; `null` mengosongkannya |
+| Tahun terbit | Bilangan bulat 1000 sampai tahun depan, atau `null` |
+| Jumlah halaman | Bilangan bulat 1–99999, atau `null` |
+| ISBN | ISBN-10 atau ISBN-13 (diawali 978 atau 979) dengan angka kontrol yang benar, atau `null`; disimpan tanpa tanda hubung dan spasi, dalam bentuk yang diisi (ISBN-10 tidak diubah menjadi ISBN-13) |
+| Karakter NUL | Dibuang dari nama, email, judul, penulis, catatan, pencarian, dan isi CSV, karena PostgreSQL tidak bisa menyimpannya |
 | Filter tahun | `finishedYear` bilangan bulat 1900–9999; hanya buku yang selesai dibaca pada tahun itu |
 | `categoryId` | Harus UUID kategori yang ada, atau kosong/`null` |
 | Field tidak dikenal | Ditolak (400), termasuk `userId` dari frontend |
-| Ekspor CSV | Seluruh koleksi, buku paling lama dulu; kolom `Judul, Penulis, Status, Kategori, Tanggal mulai, Tanggal selesai, Ditambahkan, Terakhir diubah`; status berlabel Indonesia; UTF-8 dengan BOM, pemisah koma |
-| Impor CSV | Kolom wajib `Judul` dan `Penulis` (juga `Title`/`Author`); `Status` (label Indonesia atau kode), `Kategori` (nama), `Tanggal mulai`, dan `Tanggal selesai` opsional; kolom lain diabaikan; tanggal ditulis `YYYY-MM-DD` atau format spreadsheet (`17/01/2026`, `1/17/2026`), dan tanggal yang bisa berarti dua hari berbeda ditolak; pemisah `,` atau `;`; maks. 500 buku per file. Setiap baris divalidasi seperti tambah buku; satu baris salah membatalkan seluruh impor dan pesan error menyebut nomor barisnya. Buku dengan judul dan penulis sama (tidak peka huruf besar/kecil) dengan koleksi atau baris sebelumnya dilewati. Body request maks. 2 MB |
+| Ekspor CSV | Seluruh koleksi, buku paling lama dulu; kolom `Judul, Penulis, Status, Kategori, Tanggal mulai, Tanggal selesai, Rating, Tahun terbit, Jumlah halaman, ISBN, Catatan, Ditambahkan, Terakhir diubah`; status berlabel Indonesia; ISBN ditulis dengan satu tanda hubung agar tetap berupa teks di Excel; UTF-8 dengan BOM, pemisah koma |
+| Impor CSV | Kolom wajib `Judul` dan `Penulis` (juga `Title`/`Author`); `Status` (label Indonesia atau kode), `Kategori` (nama), `Tanggal mulai`, `Tanggal selesai`, `Rating`, `Tahun terbit`, `Jumlah halaman`, `ISBN`, dan `Catatan` opsional; kolom lain diabaikan; tanggal ditulis `YYYY-MM-DD` atau format spreadsheet (`17/01/2026`, `1/17/2026`), dan tanggal yang bisa berarti dua hari berbeda ditolak; pemisah `,` atau `;`; maks. 500 buku per file. Setiap baris divalidasi seperti tambah buku; satu baris salah membatalkan seluruh impor dan pesan error menyebut nomor barisnya. Buku dengan judul dan penulis sama (tidak peka huruf besar/kecil) dengan koleksi atau baris sebelumnya dilewati; impor tidak memperbarui buku yang sudah ada. Body request maks. 2 MB |
 
 ### 8.3 Data Persistence
 Data harus tersimpan secara persisten pada PostgreSQL.
@@ -348,14 +376,15 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 7. Pengguna dapat mengubah atau menghapus buku.
 8. Pengguna dapat mencari dan memfilter koleksi.
 9. Pengguna dapat memperbarui status membaca; tanggal mulai dan selesai terisi otomatis dan bisa dikoreksi.
-10. Pengguna dapat mengekspor koleksi ke file CSV dan mengimpor buku dari file CSV.
-11. Pengguna dapat mencetak daftar buku sebagai laporan atau menyimpannya sebagai PDF.
-12. Pengguna dapat mengganti nama dan password, atau menghapus akunnya, di halaman Akun.
-13. Pengguna logout dan frontend menghapus token.
+10. Pengguna dapat memberi rating, menulis catatan, dan mencatat tahun terbit, jumlah halaman, serta ISBN.
+11. Pengguna dapat mengekspor koleksi ke file CSV dan mengimpor buku dari file CSV.
+12. Pengguna dapat mencetak daftar buku sebagai laporan atau menyimpannya sebagai PDF.
+13. Pengguna dapat mengganti nama dan password, atau menghapus akunnya, di halaman Akun.
+14. Pengguna logout dan frontend menghapus token.
 
 ## 12. Definition of Done
 
-Status per 2026-12-24 (bukti: `docs/IMPLEMENTATION-LOG.md`):
+Status per 2026-12-25 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 
 - [x] Register berhasil.
 - [x] Login menghasilkan JWT.
@@ -373,6 +402,7 @@ Status per 2026-12-24 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 - [x] Tanggal mulai dan selesai baca tersimpan, bisa dikoreksi, dan dihitung per tahun. *(v1.10)*
 - [x] Daftar buku bisa dicetak sebagai laporan A4 atau disimpan sebagai PDF. *(v1.10)*
 - [x] Nama dan password bisa diganti, dan akun bisa dihapus beserta bukunya. *(v1.11)*
+- [x] Rating, catatan, tahun terbit, jumlah halaman, dan ISBN tersimpan, bisa dikosongkan lagi, dan ikut diekspor serta diimpor. *(v1.12)*
 - [x] Statistik koleksi tersedia (`GET /books/stats`) dan ditampilkan di halaman `/dashboard`.
 - [x] Logout menghapus token.
 - [x] Data tersimpan di PostgreSQL.
@@ -418,3 +448,4 @@ Pembagian lebih rinci terdapat dalam `JOBDESK-PANJI.md` dan dokumen jobdesk fron
 | 1.9 | 2026-12-19 | Fitur baru atas permintaan Team Lead: §4.5 FR-18 pilihan tema terang, gelap, atau mengikuti perangkat (frontend saja, tanpa perubahan API); §12 item DoD |
 | 1.10 | 2026-12-24 | Fitur baru atas permintaan Team Lead: §4.6 FR-19 tanggal mulai dan selesai baca, dan FR-20 laporan cetak bergaya invoice tanpa harga; FR-11 filter tahun selesai, FR-14 jumlah selesai tahun ini, FR-15 urutan terakhir selesai; §6.2 dua kolom baru; §7 butir 11; §8.2 aturan tanggal, filter tahun, dan CSV; §9 query parameter `finishedYear`; §10 batas riwayat membaca; §11 langkah alur; §12 dua item DoD |
 | 1.11 | 2026-12-24 | Fitur baru atas permintaan Team Lead: §4.7 FR-21 ganti nama, FR-22 ganti password, dan FR-23 hapus akun beserta bukunya; §6.1 `tokenVersion`; §6.4 hapus user; §7 butir 12 dan Logout Rule; §8.1 rate limiting untuk ganti password dan hapus akun, dan token lama tidak berlaku setelah password diganti; §8.2 aturan ganti password dan hapus akun; §9 tiga endpoint; §10 lupa password dan ganti email; §11 langkah alur; §12 item DoD |
+| 1.12 | 2026-12-25 | Fitur baru atas permintaan Team Lead: §4.8 FR-24 rating dan catatan, dan FR-25 tahun terbit, jumlah halaman, dan ISBN; FR-15 urutan rating tertinggi; §4.6 rating di laporan cetak; §6.2 lima kolom baru; §7 butir 13; §8.1 catatan ikut dilindungi dari formula; §8.2 aturan data baru, karakter NUL, dan kolom CSV; §11 langkah alur; §12 item DoD |

@@ -2,8 +2,8 @@
 # Backend, Database & Integration Developer
 
 **Project:** Personal Library Management  
-**Version:** 1.15  
-**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.15 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
+**Version:** 1.16  
+**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.16 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
 **Role:** Team Lead, Backend Developer, Database Developer, Integration Developer
 
 ---
@@ -68,8 +68,9 @@ Mengimplementasikan:
 - Filter kategori.
 - Filter tahun selesai dibaca.
 - Pagination.
-- Urutan daftar: terbaru, judul A–Z, penulis A–Z, terakhir selesai dibaca.
+- Urutan daftar: terbaru, judul A–Z, penulis A–Z, terakhir selesai dibaca, rating tertinggi.
 - Tanggal mulai dan selesai baca, sesuai status buku.
+- Rating, catatan, tahun terbit, jumlah halaman, dan ISBN.
 - Ekspor koleksi ke CSV dan impor buku dari CSV (buku yang sudah ada dilewati).
 - Statistik koleksi (total, per status, per kategori, selesai per tahun) untuk dashboard.
 
@@ -130,6 +131,11 @@ Tanggung jawab:
 - status
 - startedOn
 - finishedOn
+- rating
+- notes
+- publishedYear
+- pageCount
+- isbn
 - userId
 - categoryId
 - createdAt
@@ -152,7 +158,7 @@ Tanggung jawab:
 - Nama kategori unik.
 - UserId wajib.
 - CategoryId nullable.
-- StartedOn dan finishedOn nullable.
+- StartedOn, finishedOn, rating, notes, publishedYear, pageCount, dan isbn nullable.
 - Status menggunakan enum.
 - Foreign key harus valid.
 
@@ -164,7 +170,8 @@ Tanggung jawab:
 - Hapus kategori → `categoryId` buku menjadi `null` (`onDelete: SetNull`).
 - Index: `Book.userId`, `Book.categoryId`, dan `(userId, status)` untuk filter.
 - Tanggal baca bertipe `DATE` (`@db.Date`): tanpa jam, sehingga tidak bergeser di zona waktu lain. Aturan status dan urutannya diperiksa di service (`reading-progress.ts`), bukan di database.
-- Migration: `20261113060551_init` (awal), `20261223165400_add_reading_dates` (dua kolom tanggal baca; buku lama mendapat `null`), dan `20261223180500_add_token_version` (kolom `tokenVersion`; user lama mendapat 0, sehingga token yang sudah ada tetap berlaku).
+- `rating` dan `publishedYear` bertipe `SMALLINT`, `pageCount` bertipe `INTEGER`, sedangkan `notes` dan `isbn` bertipe `TEXT`. ISBN disimpan sebagai teks agar nol di depan dan huruf `X` tidak hilang. Batas nilainya diperiksa di DTO dan impor CSV, bukan di database.
+- Migration: `20261113060551_init` (awal), `20261223165400_add_reading_dates` (dua kolom tanggal baca; buku lama mendapat `null`), `20261223180500_add_token_version` (kolom `tokenVersion`; user lama mendapat 0, sehingga token yang sudah ada tetap berlaku), dan `20261225055800_add_book_details` (rating, catatan, dan data terbitan; buku lama mendapat `null`).
 
 ## 5. Backend Functional Requirements
 
@@ -248,7 +255,7 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 - status
 - categoryId
 - finishedYear
-- sort (`newest`, `title`, `author`, `finished`)
+- sort (`newest`, `title`, `author`, `finished`, `rating`)
 
 ### Error Handling
 Gunakan HTTP status yang sesuai:
@@ -268,10 +275,10 @@ Rancangan awal di versi 1.0 diikuti; struktur di bawah adalah hasil implementasi
 
 ```text
 backend/
-├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV, 09 Reading Dates, 10 Account
+├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV, 09 Reading Dates, 10 Account, 11 Book Details
 ├── prisma/
 │   ├── schema.prisma
-│   ├── migrations/              # 20261113060551_init, 20261223165400_add_reading_dates, 20261223180500_add_token_version
+│   ├── migrations/              # 20261113060551_init, 20261223165400_add_reading_dates, 20261223180500_add_token_version, 20261225055800_add_book_details
 │   └── seed.ts                  # Seed kategori global (npm run db:seed)
 ├── prisma7.config.ts            # Konfigurasi Prisma 7 (schema, migration, seed, DATABASE_URL)
 ├── test/
@@ -300,16 +307,19 @@ backend/
 │   │   ├── books.service.spec.ts  # Unit test statistik (npm test)
 │   │   ├── books.module.ts
 │   │   ├── reading-progress.ts  # Aturan status dan tanggal baca (+ spec)
+│   │   ├── book-limits.ts       # Batas judul, penulis, catatan, rating, tahun terbit, dan jumlah halaman
+│   │   ├── isbn.ts              # Merapikan, memeriksa, dan menulis ISBN (+ spec)
 │   │   ├── book-csv.ts          # Kolom, validasi baris, dan duplikat impor (+ spec)
 │   │   ├── csv/                 # csv.ts (RFC 4180), csv-date.ts (tanggal ISO dan spreadsheet) (+ spec)
-│   │   └── dto/                 # create-book, update-book, query-books (+ spec batas page)
+│   │   ├── dto/                 # optional-book-fields (dipakai create-book dan update-book), query-books (+ spec)
+│   │   └── validators/          # is-isbn.ts, is-published-year.ts
 │   ├── categories/
 │   │   ├── categories.controller.ts
 │   │   ├── categories.service.ts
 │   │   └── categories.module.ts
 │   ├── common/
 │   │   ├── dates/               # date-only.ts: tanggal tanpa jam (+ spec)
-│   │   ├── transforms/          # trim-string.ts (dipakai DTO auth dan books)
+│   │   ├── transforms/          # trim-string.ts: trim dan buang karakter NUL (dipakai DTO auth dan books, dan impor CSV) (+ spec)
 │   │   └── validators/          # is-optional-but-not-null.ts (boleh tidak dikirim, tidak boleh null), is-date-only.ts
 │   ├── prisma/
 │   │   ├── prisma.service.ts
@@ -423,7 +433,7 @@ Urutan pengerjaan aktual: Category API dikerjakan **sebelum** Book Management, k
 
 ## 11. Testing Checklist
 
-Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 150 request / 245 tes), e2e test (`npm run test:e2e`, 121 tes), dan unit test (`npm test`, 199 tes: `AuthService`, `AccountService`, `BooksService` termasuk pencarian dan urutan, nilai `sort` dan `finishedYear`, aturan tanggal baca, pembaca dan penulis CSV beserta tanggalnya, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
+Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 165 request / 274 tes), e2e test (`npm run test:e2e`, 133 tes), dan unit test (`npm test`, 263 tes: `AuthService`, `AccountService`, `BooksService` termasuk pencarian dan urutan, nilai `sort` dan `finishedYear`, aturan tanggal baca, aturan rating, catatan, dan data terbitan, pembaca dan penulis CSV beserta tanggalnya, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
 
 ### Authentication
 - [x] Register berhasil.
@@ -447,12 +457,14 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 150 request / 24
 - [x] Update berhasil.
 - [x] Delete berhasil.
 - [x] Search berhasil. *(judul atau penulis; `%`, `_`, `\` dicari apa adanya)*
-- [x] Sort berhasil. *(`newest`, `title`, `author`, `finished`; nilai lain → 400)*
+- [x] Sort berhasil. *(`newest`, `title`, `author`, `finished`, `rating`; nilai lain → 400)*
 - [x] Filter berhasil. *(status, kategori, dan tahun selesai termasuk 1 Januari dan 31 Desember)*
 - [x] Tanggal baca berhasil. *(tanpa jam; sesuai status; tidak terbalik, tidak di masa depan; diuji di zona waktu UTC-8, UTC, dan UTC+14)*
+- [x] Rating, catatan, tahun terbit, jumlah halaman, dan ISBN berhasil. *(opsional, `null` mengosongkan, tidak terhapus saat status berubah; ISBN salah ketik → 400)*
+- [x] Karakter NUL di teks dibuang. *(sebelumnya 500)*
 - [x] Pagination berhasil. *(termasuk batas atas `page`: di luar rentang → 400, bukan 500)*
 - [x] Statistik koleksi benar (per status, per kategori, selesai per tahun) dan hanya menghitung buku user sendiri.
-- [x] Ekspor CSV berhasil. *(UTF-8 dengan BOM, label status Indonesia, tanggal baca, buku paling lama dulu, judul berawalan `=` diamankan)*
+- [x] Ekspor CSV berhasil. *(UTF-8 dengan BOM, label status Indonesia, tanggal baca, rating, catatan, dan data terbitan, buku paling lama dulu, judul berawalan `=` diamankan, ISBN tetap utuh di Excel)*
 - [x] Impor CSV berhasil. *(koma atau titik koma; tanggal ISO atau format spreadsheet, yang bermakna ganda ditolak; buku yang sudah ada dilewati; satu baris salah → 400 dengan nomor baris dan tidak ada yang disimpan; 500 buku diterima; body > 2 MB → 413)*
 
 ### Data Ownership
@@ -536,3 +548,4 @@ Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9�
 | 1.13 | 2026-12-19 | Fitur ekspor dan impor CSV (PRD v1.8): §2D cakupan Book Management API; §7 response ekspor, request/response impor, status 200 dan 413; §8 folder Bruno `08 CSV`; §11 jumlah tes dan checklist ekspor, impor, serta kepemilikan data |
 | 1.14 | 2026-12-24 | Fitur tanggal baca (PRD v1.10): §2D cakupan Book Management API; §4 dua kolom dan migration baru; §7 query parameter `finishedYear` dan `sort=finished`; §8 file baru dan folder Bruno `09 Reading Dates`; §11 jumlah tes dan checklist tanggal baca |
 | 1.15 | 2026-12-24 | Fitur kelola akun (PRD v1.11): §2C tanggung jawab; §4 kolom `tokenVersion` dan migration baru; §5 BE-11 sampai BE-13; §6 token lama ditolak, password saat ini, dan rate limiting; §7 kontrak dan status 429; §8 file baru dan folder Bruno `10 Account`; §9 keterangan `AUTH_RATE_LIMIT_PER_MINUTE`; §11 jumlah tes dan checklist akun; §13 beberapa fitur dalam satu PR |
+| 1.16 | 2026-12-25 | Fitur rating, catatan, dan data terbitan (PRD v1.12): §2D cakupan Book Management API; §4 lima kolom dan migration baru; §7 `sort=rating`; §8 file baru dan folder Bruno `11 Book Details`; §11 jumlah tes dan checklist |
