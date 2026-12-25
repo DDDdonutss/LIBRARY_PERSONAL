@@ -2,7 +2,7 @@
 
 Penjelasan dalam bahasa Indonesia untuk setiap commit di branch `main`: apa yang diubah dan apa maksudnya. Judul commit asli tetap apa adanya (bahasa Inggris, format Conventional Commits). History tidak ditulis ulang, karena SHA commit dirujuk di [`IMPLEMENTATION-LOG.md`](IMPLEMENTATION-LOG.md), di halaman PR, dan di issue.
 
-**Cakupan:** 160 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`a605005`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/a605005de7e88d45739a6f9ab9a81f5133722b09) (merge PR #51, 2026-12-24). Commit sesudahnya dicatat pada pembaruan berikutnya.
+**Cakupan:** 166 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`11dc49c`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/11dc49c1c233f496f64f02d8f1fcbc646b1625b4) (merge PR #52, 2026-12-25). Commit sesudahnya dicatat pada pembaruan berikutnya.
 
 ## Cara Membaca
 
@@ -38,6 +38,7 @@ Teks dalam kurung setelah awalan menunjukkan bagian yang diubah, mis. `feat(auth
 | 19–23 Des 2026 | Ekspor dan impor CSV, mode gelap, dan catatan merge-nya | [#46](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/46)–[#49](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/49) |
 | 23 Des 2026 | Security review dan perbaikan open redirect di halaman Masuk | [#50](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/50) |
 | 23–24 Des 2026 | Tanggal baca, cetak laporan, dan kelola akun, beserta security review-nya | [#51](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/51) |
+| 24–25 Des 2026 | Pembaruan paket alat pengembangan yang ditandai `npm audit`, dan catatan merge PR #51 | [#52](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/52) |
 
 ## Detail per PR
 
@@ -491,3 +492,17 @@ Dua fitur dalam satu PR, masing-masing dikerjakan di branch sendiri: tanggal bac
 | [`65733bf`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/65733bfc9e41d36a702ac4c03c900d65b1832d72) | 2026-12-24 | docs: record account management and the combined branch (PRD v1.11) | Mencatat kelola akun di PRD v1.11, API Contract, README, dan jobdesk, serta penggabungan kedua branch di Implementation Log. |
 | [`411c6e5`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/411c6e5f826afd6d26a246322dab7ed5500454d1) | 2026-12-24 | docs: record PR #51 | Mencatat nomor PR #51 di Implementation Log dan jobdesk. |
 | [`4495f38`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/4495f384f66e3a58b9dbec50776398366050345a) | 2026-12-24 | docs: record the security review of PR #51 | Mencatat hasil security review PR #51 (tanpa temuan) di Implementation Log. |
+
+### PR [#52](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/52) — Pembaruan paket alat pengembangan
+
+Merge [`11dc49c`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/11dc49c1c233f496f64f02d8f1fcbc646b1625b4) · 2026-12-25 · branch `fix/npm-advisories`
+
+Menutup semua temuan `npm audit` di backend dan frontend, tanpa perubahan kode aplikasi.
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`9374269`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/9374269a9507838b0a27d12de5c45d84ec1e8159) | 2026-12-24 | docs: record the merge of PR #51 | Mencatat merge PR #51 di Implementation Log dan commit-commitnya di dokumen ini. |
+| [`3f75485`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/3f754852e49c2265eeb9d17acca0254e29100604) | 2026-12-24 | docs: record the removal of merged branches | Mencatat branch yang dihapus setelah merge, dan alasan satu branch dipertahankan, di Implementation Log. |
+| [`a122cb7`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/a122cb7b5f27edfbd67fa68c6dfccf6e5d2ff540) | 2026-12-25 | build(deps): update dev tool packages flagged by npm audit | `cross-spawn`, `effect`, `mysql2`, dan `minimatch`, yang dibawa Prisma, NestJS CLI, ESLint, dan typescript-eslint, dinaikkan ke versi yang sudah diperbaiki, sehingga `npm audit` menjadi 0. Backend memakai blok `overrides` karena Prisma dan NestJS CLI mengunci versi lama. |
+| [`c42acd8`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/c42acd8426a6eebe207beade1edab167d1a81cf6) | 2026-12-25 | docs: record the npm advisory fixes | Mencatat temuan, keputusan, dan pengujiannya di Implementation Log, serta cara memeriksa celah dan menghapus `overrides` di README backend. |
+| [`cafd92c`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/cafd92cacddaad63c18cf101dfc5824e9e7e10ce) | 2026-12-25 | docs: record PR #52 | Mencatat nomor PR #52 di Implementation Log dan mengoreksi keterangan temuan `minimatch` di frontend. |
