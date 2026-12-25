@@ -38,7 +38,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
 | 7 — API Testing | ✅ Completed (Bruno 150 request / 245 tes; e2e 121 tes; unit backend 199 tes; unit frontend 205 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#51 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) merged 2026-12-24 (PR #51), setelah security review tanpa temuan; demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#51 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) merged 2026-12-24 (PR #51), setelah security review tanpa temuan; paket alat pengembangan yang ditandai `npm audit` diperbarui di PR #52 (2026-12-25); demo belum) |
 
 ### Endpoint
 
@@ -103,7 +103,7 @@ Kolom S berlaku sampai PR #51, termasuk tambahan PRD v1.10 (tanggal baca, filter
 | 35 | `feature/reading-dates-and-print` | `24cad0c` | #51 | `a605005` | ✅ Merged 2026-12-24 lewat branch 37; tanggal baca dan cetak laporan (PRD v1.10) |
 | 36 | `feature/account-management` | `b8909ea` | #51 | `a605005` | ✅ Merged 2026-12-24 lewat branch 37; kelola akun (PRD v1.11) |
 | 37 | `feature/reading-dates-and-account` | `4495f38` | #51 | `a605005` | ✅ Merged 2026-12-24; satu PR untuk branch 35 dan 36 |
-| 38 | `fix/npm-advisories` | lihat branch | — | — | ⏳ PR belum dibuat; memperbarui paket alat pengembangan yang ditandai `npm audit`, dan membawa dua commit dokumen sesudah merge PR #51 |
+| 38 | `fix/npm-advisories` | lihat PR | #52 | — | ⏳ Di-merge setelah CI lulus; memperbarui paket alat pengembangan yang ditandai `npm audit`, dan membawa dua commit dokumen sesudah merge PR #51 |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge. Branch 28 dan 30–37 juga sudah tidak ada, di GitHub maupun lokal (yang terakhir dihapus pada 2026-12-24); setiap ujungnya ada di `main`. Branch 29 dipertahankan karena ujungnya di GitHub, `1f498e3` (merge PR #46), tidak ada di `main`, walaupun isinya sudah masuk lewat PR #48.
 
@@ -2126,8 +2126,10 @@ Bila dua permintaan ganti password datang bersamaan dan keduanya memuat password
 
 **Pelaksana:** Panji
 **Branch:** `fix/npm-advisories` (dari `main` `a605005` ditambah dua commit dokumen, `9374269` dan `3f75485`)
-**PR:** belum dibuat
-**Commit:** `a122cb7` `build(deps): update dev tool packages flagged by npm audit`
+**PR:** #52 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/52), base `main` — di-merge setelah CI lulus
+**Commit:**
+- `a122cb7` `build(deps): update dev tool packages flagged by npm audit`
+- `c42acd8` `docs: record the npm advisory fixes`
 
 ### Temuan
 
@@ -2138,7 +2140,7 @@ Bila dua permintaan ganti password datang bersamaan dan keduanya memuat password
 | `cross-spawn` | Prisma (backend), ESLint (frontend) | Penyisipan perintah di Windows (critical) | 7.0.6 | 7.1.2 |
 | `effect` | Prisma | Teks tertentu membuat proses macet, ReDoS (high) | 3.20.0 | 3.22.6 |
 | `mysql2` | Prisma | SQL injection pada mode MySQL `NO_BACKSLASH_ESCAPES` (high) | 3.24.4 | 3.27.0 |
-| `minimatch` | NestJS CLI (backend), typescript-eslint (frontend) | Pola tertentu memperlambat proses (high di backend, low di frontend) | 11.0.5 dan 11.0.9 | 11.0.15 |
+| `minimatch` | NestJS CLI (backend), typescript-eslint (frontend) | Pola tertentu memperlambat proses (high, backend); opsi tertentu mengacaukan cache pencocokan (low, frontend) | 11.0.5 dan 11.0.9 | 11.0.15 |
 
 Semuanya alat pengembangan. Dari 125 paket yang dimuat backend saat melayani request, tidak ada yang termasuk daftar ini, dan dependensi produksi frontend tidak ditandai sama sekali. Aplikasi yang berjalan tidak terpengaruh, sebelum maupun sesudah perubahan ini.
 
@@ -2175,7 +2177,7 @@ Database uji harus memakai locale bahasa, mis. `en-US`. Di locale `C`, dua e2e t
 
 ### Batasan
 
-- Belum dijalankan di Linux. CI memeriksanya saat PR dibuat.
+- Pengujian di atas dijalankan di Windows. Di Linux, instalasi, lint, unit test, dan build kedua aplikasi serta type check, format, dan e2e backend diperiksa CI di PR #52.
 - `overrides` hanya diperlukan selama Prisma dan NestJS CLI masih mengunci versi lama; pengecekannya dicatat di "Pekerjaan Tersisa".
 
 ### Memperbarui versi yang sudah terpasang
