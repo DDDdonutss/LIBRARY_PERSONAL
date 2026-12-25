@@ -8,7 +8,7 @@ import { SuccessAlert } from './SuccessAlert';
 import { errorMessages } from '@/lib/api';
 import { NO_CATEGORY, toBookInput, withEdits, type BookFormValues } from '@/lib/bookInput';
 import { localToday } from '@/lib/date';
-import { BOOK_STATUSES, DATE_LABELS, STATUS_LABELS } from '@/lib/labels';
+import { BOOK_STATUSES, DATE_LABELS, NO_CATEGORY_LABEL, STATUS_LABELS } from '@/lib/labels';
 import {
   DATE_FIELDS_BY_STATUS,
   EARLIEST_READING_DATE,
@@ -142,7 +142,7 @@ export function BookForm({
           className={inputClass}
         >
           <option value={NO_CATEGORY}>
-            {categories === null ? 'Memuat kategori…' : 'Tanpa kategori'}
+            {categories === null ? 'Memuat kategori…' : NO_CATEGORY_LABEL}
           </option>
           {categories?.map((category) => (
             <option key={category.id} value={category.id}>

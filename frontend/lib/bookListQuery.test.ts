@@ -68,6 +68,10 @@ describe('parseBookListQuery', () => {
     });
   });
 
+  it('categoryId=none berarti buku tanpa kategori', () => {
+    expect(parse('categoryId=none').categoryId).toBe('none');
+  });
+
   it.each(['newest', 'title', 'author', 'finished', 'rating'])('sort=%s dipakai', (sort) => {
     expect(parse(`sort=${sort}`).sort).toBe(sort);
   });

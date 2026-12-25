@@ -54,6 +54,12 @@ describe('describeFilters', () => {
     ).toEqual(['Sedang dibaca', 'Kategori Fiction', 'Pencarian "dune"']);
   });
 
+  it('menyebut filter buku tanpa kategori', () => {
+    expect(describeFilters({ ...WHOLE_COLLECTION, categoryId: 'none' }, [FICTION])).toEqual([
+      'Tanpa kategori',
+    ]);
+  });
+
   it('tahun selesai sudah berarti selesai dibaca, jadi statusnya tidak diulang', () => {
     expect(
       describeFilters({ ...WHOLE_COLLECTION, status: 'COMPLETED', finishedYear: '2026' }, []),

@@ -14,6 +14,8 @@ export const STATUS_LABELS: Record<BookStatus, string> = {
   COMPLETED: 'Selesai dibaca',
 };
 
+export const NO_CATEGORY_LABEL = 'Tanpa kategori';
+
 export const DATE_LABELS: Record<ReadingDateField, string> = {
   startedOn: 'Tanggal mulai',
   finishedOn: 'Tanggal selesai',

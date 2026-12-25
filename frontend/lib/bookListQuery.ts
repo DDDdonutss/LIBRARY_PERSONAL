@@ -9,6 +9,7 @@ const BOOK_REPORT_PATH = '/books/print';
 export const FIRST_PAGE = 1;
 export const MAX_PAGE = 90071992547409;
 export const DEFAULT_SORT: BookSort = 'newest';
+export const WITHOUT_CATEGORY = 'none';
 const MAX_SEARCH_LENGTH = 200;
 
 const WHOLE_NUMBER_PATTERN = /^\d+$/;
@@ -114,6 +115,7 @@ function parseStatus(value: string | null): BookStatus | '' {
 }
 
 function parseCategoryId(value: string | null): string {
+  if (value === WITHOUT_CATEGORY) return value;
   return value && UUID_PATTERN.test(value) ? value : '';
 }
 

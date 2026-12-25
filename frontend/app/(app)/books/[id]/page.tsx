@@ -14,7 +14,7 @@ import {
   type BookFormValues,
 } from '@/lib/bookInput';
 import { formatDate, formatDateTime } from '@/lib/format';
-import { DATE_LABELS, STATUS_LABELS } from '@/lib/labels';
+import { DATE_LABELS, NO_CATEGORY_LABEL, STATUS_LABELS } from '@/lib/labels';
 import { useRememberedBookListHref } from '@/lib/navigation';
 import { DATE_FIELDS_BY_STATUS, dateLossWarning } from '@/lib/readingDates';
 import type { Book } from '@/lib/types';
@@ -134,7 +134,7 @@ export default function BookDetailPage() {
       return { label: DATE_LABELS[field], value: date && formatDate(date) };
     }),
     { label: 'Rating', value: book.rating && <RatingStars rating={book.rating} /> },
-    { label: 'Kategori', value: book.category?.name ?? 'Tanpa kategori' },
+    { label: 'Kategori', value: book.category?.name ?? NO_CATEGORY_LABEL },
     { label: 'Tahun terbit', value: book.publishedYear },
     { label: 'Jumlah halaman', value: book.pageCount },
     { label: 'ISBN', value: book.isbn },
