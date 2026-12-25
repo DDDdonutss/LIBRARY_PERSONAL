@@ -35,20 +35,25 @@ model Category {
 }
 
 model Book {
-  id         String     @id @default(uuid()) @db.Uuid
-  title      String
-  author     String
-  status     BookStatus @default(WANT_TO_READ)
-  startedOn  DateTime?  @db.Date
-  finishedOn DateTime?  @db.Date
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  id            String     @id @default(uuid()) @db.Uuid
+  title         String
+  author        String
+  status        BookStatus @default(WANT_TO_READ)
+  startedOn     DateTime?  @db.Date
+  finishedOn    DateTime?  @db.Date
+  rating        Int?       @db.SmallInt
+  notes         String?
+  publishedYear Int?       @db.SmallInt
+  pageCount     Int?
+  isbn          String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
-  userId     String     @db.Uuid
-  categoryId String?    @db.Uuid
+  userId        String     @db.Uuid
+  categoryId    String?    @db.Uuid
 
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category   Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([categoryId])

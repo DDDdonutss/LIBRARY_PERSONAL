@@ -802,7 +802,7 @@ describe('Personal Library API (e2e)', () => {
         .expect(400);
 
       expect(res.body.message).toContain(
-        'sort must be one of the following values: newest, title, author, finished',
+        'sort must be one of the following values: newest, title, author, finished, rating',
       );
     });
   });
@@ -1078,6 +1078,149 @@ describe('Personal Library API (e2e)', () => {
         { year: 2024, count: 1 },
       ]);
       expect(res.body.byStatus.COMPLETED).toBe(4);
+    });
+  });
+
+  describe('Rating, catatan, dan detail buku', () => {
+    let reader: TestUser;
+
+    const DETAILS = {
+      rating: 5,
+      notes: 'Hadiah dari Ikal.\n\n- bab 3 paling lucu',
+      publishedYear: 2005,
+      pageCount: 529,
+      isbn: '9789793062792',
+    };
+    const NO_DETAILS = {
+      rating: null,
+      notes: null,
+      publishedYear: null,
+      pageCount: null,
+      isbn: null,
+    };
+
+    const createBook = (book: object) =>
+      api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(reader))
+        .send({ author: 'Andrea Hirata', ...book });
+
+    const updateBook = (id: string, changes: object, user = reader) =>
+      api()
+        .patch(`${API}/books/${id}`)
+        .set('Authorization', bearer(user))
+        .send(changes);
+
+    const readBook = async (id: string) => {
+      const res = await api()
+        .get(`${API}/books/${id}`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      return res.body;
+    };
+
+    const createDetailedBook = async (title: string) => {
+      const res = await createBook({ title, ...DETAILS }).expect(201);
+      return res.body.id as string;
+    };
+
+    beforeAll(async () => {
+      reader = await registerUser('details');
+    });
+
+    it('POST /books menyimpan semuanya dan mengembalikannya di semua endpoint', async () => {
+      const res = await createBook({
+        title: 'Laskar Pelangi',
+        ...DETAILS,
+        isbn: '978-979-3062-79-2',
+      }).expect(201);
+
+      expect(res.body).toMatchObject(DETAILS);
+      expect(await readBook(res.body.id)).toMatchObject(DETAILS);
+      const list = await api()
+        .get(`${API}/books?search=laskar`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      expect(list.body.data).toMatchObject([DETAILS]);
+    });
+
+    it('POST /books tanpa data tambahan → semuanya null', async () => {
+      const res = await createBook({ title: 'Tanpa detail' }).expect(201);
+
+      expect(res.body).toMatchObject(NO_DETAILS);
+    });
+
+    it('PATCH satu data tidak mengubah yang lain, null mengosongkannya', async () => {
+      const id = await createDetailedBook('Koreksi detail');
+
+      const rated = await updateBook(id, { rating: 3 }).expect(200);
+      expect(rated.body).toMatchObject({ ...DETAILS, rating: 3 });
+
+      const cleared = await updateBook(id, NO_DETAILS).expect(200);
+      expect(cleared.body).toMatchObject(NO_DETAILS);
+    });
+
+    it('mengembalikan status tidak menghapus rating dan catatan', async () => {
+      const id = await createDetailedBook('Baca ulang');
+      await updateBook(id, { status: 'COMPLETED' }).expect(200);
+
+      const res = await updateBook(id, { status: 'WANT_TO_READ' }).expect(200);
+
+      expect(res.body).toMatchObject(DETAILS);
+    });
+
+    it.each([
+      [{ rating: 6 }, 'rating must not be greater than 5'],
+      [{ notes: ' ' }, 'notes should not be empty'],
+      [
+        { publishedYear: 999 },
+        'publishedYear must be a year from 1000 to next year',
+      ],
+      [{ pageCount: 0 }, 'pageCount must not be less than 1'],
+      [
+        { isbn: '978-979-3062-79-3' },
+        'isbn must be a valid ISBN-10 or ISBN-13',
+      ],
+    ])('%j → 400 di POST dan PATCH', async (fields, message) => {
+      const id = await createDetailedBook('Tidak berubah');
+
+      const created = await createBook({ title: 'Ditolak', ...fields });
+      const updated = await updateBook(id, fields);
+
+      expect(created.status).toBe(400);
+      expect(created.body.message).toEqual([message]);
+      expect(updated.status).toBe(400);
+      expect(updated.body.message).toEqual([message]);
+      expect(await readBook(id)).toMatchObject(DETAILS);
+    });
+
+    it('PATCH rating buku milik user lain → 404', async () => {
+      const id = await createDetailedBook('Milik sendiri');
+
+      await updateBook(id, { rating: 1 }, userB).expect(404);
+
+      expect(await readBook(id)).toMatchObject(DETAILS);
+    });
+
+    it('sort=rating → tertinggi dulu, nilai yang sama terbaru dulu, buku tanpa rating paling akhir', async () => {
+      const user = await registerUser('ratings');
+      const ratings = { Lama: 4, Terbaik: 5, Kosong: null, Baru: 4, Buruk: 1 };
+      for (const [title, rating] of Object.entries(ratings)) {
+        await api()
+          .post(`${API}/books`)
+          .set('Authorization', bearer(user))
+          .send({ title, author: 'Penulis', rating })
+          .expect(201);
+      }
+
+      const res = await api()
+        .get(`${API}/books?sort=rating`)
+        .set('Authorization', bearer(user))
+        .expect(200);
+
+      expect(
+        res.body.data.map((book: { title: string }) => book.title),
+      ).toEqual(['Terbaik', 'Baru', 'Lama', 'Buruk', 'Kosong']);
     });
   });
 

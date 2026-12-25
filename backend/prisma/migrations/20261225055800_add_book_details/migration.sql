@@ -1,0 +1,6 @@
+ALTER TABLE "Book"
+ADD COLUMN "rating" SMALLINT,
+ADD COLUMN "notes" TEXT,
+ADD COLUMN "publishedYear" SMALLINT,
+ADD COLUMN "pageCount" INTEGER,
+ADD COLUMN "isbn" TEXT;

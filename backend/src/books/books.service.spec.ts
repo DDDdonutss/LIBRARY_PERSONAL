@@ -86,6 +86,14 @@ describe('BooksService.findAll', () => {
         { id: 'asc' },
       ],
     ],
+    [
+      'rating',
+      [
+        { rating: { sort: 'desc', nulls: 'last' } },
+        { createdAt: 'desc' },
+        { id: 'asc' },
+      ],
+    ],
   ] as const)('sort=%s → orderBy %j', async (sort, orderBy) => {
     const { service, findMany } = setupList();
 

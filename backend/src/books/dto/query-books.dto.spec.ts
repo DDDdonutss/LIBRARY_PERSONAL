@@ -35,7 +35,7 @@ describe('QueryBooksDto.sort', () => {
     expect(plainToInstance(QueryBooksDto, {}).sort).toBe('newest');
   });
 
-  it.each(['newest', 'title', 'author', 'finished'])(
+  it.each(['newest', 'title', 'author', 'finished', 'rating'])(
     'sort=%s diterima',
     async (sort) => {
       await expect(invalidProperties({ sort })).resolves.toEqual([]);

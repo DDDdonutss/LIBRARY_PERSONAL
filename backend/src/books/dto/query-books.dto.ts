@@ -21,7 +21,13 @@ export const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_PAGE_LIMIT);
 
 const LAST_FOUR_DIGIT_YEAR = 9999;
 
-export const BOOK_SORTS = ['newest', 'title', 'author', 'finished'] as const;
+export const BOOK_SORTS = [
+  'newest',
+  'title',
+  'author',
+  'finished',
+  'rating',
+] as const;
 export type BookSort = (typeof BOOK_SORTS)[number];
 
 export class QueryBooksDto {

@@ -19,6 +19,7 @@ import {
   withoutDuplicates,
 } from './book-csv.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
+import { OptionalBookFieldsDto } from './dto/optional-book-fields.dto.js';
 import { type BookSort, QueryBooksDto } from './dto/query-books.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
 import {
@@ -35,6 +36,11 @@ const bookSelect = {
   status: true,
   startedOn: true,
   finishedOn: true,
+  rating: true,
+  notes: true,
+  publishedYear: true,
+  pageCount: true,
+  isbn: true,
   categoryId: true,
   category: { select: { id: true, name: true } },
   createdAt: true,
@@ -49,6 +55,11 @@ const BOOK_ORDER: Record<BookSort, Prisma.BookOrderByWithRelationInput[]> = {
   author: [{ author: 'asc' }, { title: 'asc' }, { id: 'asc' }],
   finished: [
     { finishedOn: { sort: 'desc', nulls: 'last' } },
+    { createdAt: 'desc' },
+    { id: 'asc' },
+  ],
+  rating: [
+    { rating: { sort: 'desc', nulls: 'last' } },
     { createdAt: 'desc' },
     { id: 'asc' },
   ],
@@ -100,6 +111,7 @@ export class BooksService {
         title: dto.title,
         author: dto.author,
         ...toProgressData(progress),
+        ...toDetailsData(dto),
         categoryId: dto.categoryId ?? null,
         userId,
       },
@@ -176,6 +188,11 @@ export class BooksService {
         status: true,
         startedOn: true,
         finishedOn: true,
+        rating: true,
+        notes: true,
+        publishedYear: true,
+        pageCount: true,
+        isbn: true,
         category: { select: { name: true } },
         createdAt: true,
         updatedAt: true,
@@ -238,7 +255,7 @@ export class BooksService {
     try {
       const book = await this.prisma.book.update({
         where: { id, userId },
-        data: { title, author, categoryId, ...progress },
+        data: { title, author, categoryId, ...toDetailsData(dto), ...progress },
         select: bookSelect,
       });
       return toBook(book);
@@ -329,6 +346,16 @@ function toProgressData({ status, startedOn, finishedOn }: ReadingProgress) {
     startedOn: startedOn ? fromDateOnly(startedOn) : null,
     finishedOn: finishedOn ? fromDateOnly(finishedOn) : null,
   };
+}
+
+function toDetailsData({
+  rating,
+  notes,
+  publishedYear,
+  pageCount,
+  isbn,
+}: OptionalBookFieldsDto) {
+  return { rating, notes, publishedYear, pageCount, isbn };
 }
 
 function changesProgress(dto: UpdateBookDto): boolean {
