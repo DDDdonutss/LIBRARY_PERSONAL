@@ -20,7 +20,11 @@ import {
 } from './book-csv.js';
 import { CreateBookDto } from './dto/create-book.dto.js';
 import { OptionalBookFieldsDto } from './dto/optional-book-fields.dto.js';
-import { type BookSort, QueryBooksDto } from './dto/query-books.dto.js';
+import {
+  type BookSort,
+  QueryBooksDto,
+  WITHOUT_CATEGORY,
+} from './dto/query-books.dto.js';
 import { UpdateBookDto } from './dto/update-book.dto.js';
 import {
   changeProgress,
@@ -121,16 +125,8 @@ export class BooksService {
   }
 
   async findAll(userId: string, query: QueryBooksDto) {
-    const { page, limit, search, status, categoryId, finishedYear, sort } =
-      query;
-
-    const where: Prisma.BookWhereInput = {
-      userId,
-      ...(search && { OR: matchTitleOrAuthor(search) }),
-      ...(status && { status }),
-      ...(categoryId && { categoryId }),
-      ...(finishedYear && { finishedOn: withinYear(finishedYear) }),
-    };
+    const { page, limit, sort } = query;
+    const where = matchQuery(userId, query);
 
     const [books, total] = await this.prisma.$transaction([
       this.prisma.book.findMany({
@@ -399,6 +395,30 @@ function compareCategoryStats(a: CategoryStat, b: CategoryStat): number {
     return Number(a.categoryId === null) - Number(b.categoryId === null);
   }
   return categoryNameCollator.compare(a.name, b.name);
+}
+
+function matchQuery(
+  userId: string,
+  { search, title, author, status, categoryId, finishedYear }: QueryBooksDto,
+): Prisma.BookWhereInput {
+  return {
+    userId,
+    ...(search && { OR: matchTitleOrAuthor(search) }),
+    ...(title && { title: sameText(title) }),
+    ...(author && { author: sameText(author) }),
+    ...(status && { status }),
+    ...(categoryId && {
+      categoryId: categoryId === WITHOUT_CATEGORY ? null : categoryId,
+    }),
+    ...(finishedYear && { finishedOn: withinYear(finishedYear) }),
+  };
+}
+
+function sameText(text: string): Prisma.StringFilter {
+  return {
+    equals: escapeLikePattern(text),
+    mode: Prisma.QueryMode.insensitive,
+  };
 }
 
 function matchTitleOrAuthor(search: string): Prisma.BookWhereInput[] {

@@ -74,6 +74,35 @@ describe('BooksService.findAll', () => {
     expect(count).toHaveBeenCalledWith({ where });
   });
 
+  it('title dan author mencocokkan seluruh teks, sebagai teks literal', async () => {
+    const { service, findMany } = setupList();
+
+    await service.findAll(
+      USER_ID,
+      listQuery({ title: '50%_off', author: 'C\\D' }),
+    );
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: USER_ID,
+          title: { equals: '50\\%\\_off', mode: 'insensitive' },
+          author: { equals: 'C\\\\D', mode: 'insensitive' },
+        },
+      }),
+    );
+  });
+
+  it('categoryId=none hanya memuat buku tanpa kategori', async () => {
+    const { service, findMany, count } = setupList();
+
+    await service.findAll(USER_ID, listQuery({ categoryId: 'none' }));
+
+    const where = { userId: USER_ID, categoryId: null };
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    expect(count).toHaveBeenCalledWith({ where });
+  });
+
   it.each([
     ['newest', [{ createdAt: 'desc' }, { id: 'asc' }]],
     ['title', [{ title: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }]],

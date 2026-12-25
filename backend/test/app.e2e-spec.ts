@@ -831,6 +831,115 @@ describe('Personal Library API (e2e)', () => {
     });
   });
 
+  describe('Buku tanpa kategori dan buku yang sama', () => {
+    let reader: TestUser;
+
+    const titlesFor = (query: Record<string, string>) =>
+      listTitles(reader, { sort: 'title', ...query });
+
+    const getBooks = (query: Record<string, string>) =>
+      api()
+        .get(`${API}/books`)
+        .query(query)
+        .set('Authorization', bearer(reader));
+
+    beforeAll(async () => {
+      reader = await registerUser('same');
+      const [category] = await app.get(CategoriesService).findAll();
+      await addBooks(reader, [
+        { title: 'Dune', author: 'Frank Herbert', categoryId: category.id },
+        { title: 'Children of Dune', author: 'Frank Herbert' },
+        { title: 'Dune', author: 'Brian Herbert', status: 'READING' },
+        { title: '100% Wolf', author: 'Jayne Lyons' },
+        { title: '100 Hari di Wolf', author: 'Jayne Lyons' },
+      ]);
+    });
+
+    it('categoryId=none → hanya buku tanpa kategori, jumlahnya sama dengan statistik', async () => {
+      const res = await getBooks({ categoryId: 'none', limit: '1' }).expect(
+        200,
+      );
+      const stats = await api()
+        .get(`${API}/books/stats`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+
+      expect(res.body.data[0].category).toBeNull();
+      expect(res.body.meta.total).toBe(4);
+      expect(stats.body.byCategory).toContainEqual({
+        categoryId: null,
+        name: null,
+        count: 4,
+      });
+    });
+
+    it('categoryId=none digabung dengan pencarian dan status', async () => {
+      expect(await titlesFor({ categoryId: 'none', search: 'dune' })).toEqual([
+        'Children of Dune',
+        'Dune',
+      ]);
+      expect(
+        await titlesFor({ categoryId: 'none', status: 'READING' }),
+      ).toEqual(['Dune']);
+    });
+
+    it.each(['', 'NONE', 'bukan-uuid'])(
+      'categoryId=%j → 400',
+      async (categoryId) => {
+        const res = await getBooks({ categoryId }).expect(400);
+
+        expect(res.body.message).toEqual(['categoryId must be a UUID']);
+      },
+    );
+
+    it('title dan author → buku yang sama, huruf besar/kecil dan spasi di tepi diabaikan', async () => {
+      const res = await getBooks({
+        title: ' dune ',
+        author: 'FRANK HERBERT',
+      }).expect(200);
+
+      expect(res.body.meta.total).toBe(1);
+      expect(res.body.data[0]).toMatchObject({
+        title: 'Dune',
+        author: 'Frank Herbert',
+      });
+    });
+
+    it('sebagian judul atau penulis tidak dianggap buku yang sama', async () => {
+      expect(
+        await titlesFor({ title: 'Dun', author: 'Frank Herbert' }),
+      ).toEqual([]);
+      expect(await titlesFor({ title: 'Dune', author: 'Herbert' })).toEqual([]);
+    });
+
+    it.each([
+      ['100% Wolf', ['100% Wolf']],
+      ['100_ Wolf', []],
+    ])(
+      'title=%s dicocokkan sebagai teks biasa, bukan pola',
+      async (title, titles) => {
+        expect(await titlesFor({ title, author: 'Jayne Lyons' })).toEqual(
+          titles,
+        );
+      },
+    );
+
+    it('buku milik user lain tidak dianggap buku yang sama', async () => {
+      expect(
+        await listTitles(userB, { title: 'Dune', author: 'Frank Herbert' }),
+      ).toEqual([]);
+    });
+
+    it('title kosong → 400, bukan seluruh koleksi', async () => {
+      const res = await getBooks({
+        title: '  ',
+        author: 'Frank Herbert',
+      }).expect(400);
+
+      expect(res.body.message).toEqual(['title should not be empty']);
+    });
+  });
+
   describe('Tanggal baca', () => {
     let reader: TestUser;
 
