@@ -2,7 +2,7 @@
 
 Penjelasan dalam bahasa Indonesia untuk setiap commit di branch `main`: apa yang diubah dan apa maksudnya. Judul commit asli tetap apa adanya (bahasa Inggris, format Conventional Commits). History tidak ditulis ulang, karena SHA commit dirujuk di [`IMPLEMENTATION-LOG.md`](IMPLEMENTATION-LOG.md), di halaman PR, dan di issue.
 
-**Cakupan:** 137 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`236412e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/236412eab0fe4a95ac19f7078bf17a7de84e6db0) (merge PR #50, 2026-12-23). Commit sesudahnya dicatat pada pembaruan berikutnya.
+**Cakupan:** 160 commit di `main`, dari [`0f942d6`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/0f942d6397dd2abfa17b37b0142e83904e5fe70e) (2026-11-13) sampai [`a605005`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/a605005de7e88d45739a6f9ab9a81f5133722b09) (merge PR #51, 2026-12-24). Commit sesudahnya dicatat pada pembaruan berikutnya.
 
 ## Cara Membaca
 
@@ -37,6 +37,7 @@ Teks dalam kurung setelah awalan menunjukkan bagian yang diubah, mis. `feat(auth
 | 19 Des 2026 | Audit dan perbaikan, kode tanpa komentar, tes dan CI frontend, urutan dan pencarian penulis | [#45](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/45) |
 | 19–23 Des 2026 | Ekspor dan impor CSV, mode gelap, dan catatan merge-nya | [#46](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/46)–[#49](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/49) |
 | 23 Des 2026 | Security review dan perbaikan open redirect di halaman Masuk | [#50](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/50) |
+| 23–24 Des 2026 | Tanggal baca, cetak laporan, dan kelola akun, beserta security review-nya | [#51](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/51) |
 
 ## Detail per PR
 
@@ -459,3 +460,34 @@ Menutup satu celah (MEDIUM) yang ditemukan security review `main`.
 | [`164871e`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/164871eca626ead04b38a1c5a948b33a88db22d3) | 2026-12-23 | fix(frontend): keep the login redirect inside the app | Alamat tujuan setelah masuk (`next`) dibaca dengan parser URL browser dan ditolak bila keluar dari aplikasi, sehingga tautan ke halaman Masuk tidak bisa lagi membawa pengguna ke situs lain. |
 | [`d8b0658`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/d8b06583c5f6c06f0b52ba54bbe89a3483db3a53) | 2026-12-23 | docs: record the security review and the login redirect fix | Mencatat hasil security review dan perbaikannya di Implementation Log dan README frontend, serta commit PR #49 di dokumen ini. |
 | [`e617741`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/e617741e0671cf186c0a653f49f08f8f8c03a684) | 2026-12-23 | docs: record PR #50 | Mencatat nomor PR #50 di Implementation Log. |
+
+### PR [#51](https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/51) — Tanggal baca, cetak laporan, dan kelola akun
+
+Merge [`a605005`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/a605005de7e88d45739a6f9ab9a81f5133722b09) · 2026-12-24 · branch `feature/reading-dates-and-account`
+
+Dua fitur dalam satu PR, masing-masing dikerjakan di branch sendiri: tanggal baca dan cetak laporan (`feature/reading-dates-and-print`), serta kelola akun (`feature/account-management`).
+
+| Commit | Tanggal | Judul asli | Maksud perubahan |
+|---|---|---|---|
+| [`e9a380b`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/e9a380b0293b3bd2dc3b001191dce425267778ad) | 2026-12-23 | feat(backend): record when a book was started and finished | Dua kolom tanggal baru di tabel `Book` (migration `20261223165400_add_reading_dates`), dikirim API sebagai `startedOn` dan `finishedOn`. Tanggal harus cocok dengan status: bila buku dikembalikan ke status sebelumnya, tanggal yang tidak berlaku lagi dihapus. |
+| [`02e4b01`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/02e4b01e490b5177b413eb9fce740d95d59efeb0) | 2026-12-23 | feat(backend): filter, sort, and count books by finish date | `GET /books` menerima `finishedYear` dan `sort=finished` (terbaru dulu, buku tanpa tanggal selesai di akhir). `GET /books/stats` menambahkan jumlah buku selesai per tahun. |
+| [`4bbea3f`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/4bbea3f9ff1ba2c45201399ec0b90e9fd16563d5) | 2026-12-24 | feat(backend): include reading dates in CSV export and import | File ekspor mendapat kolom Tanggal mulai dan Tanggal selesai. Impor menerima `YYYY-MM-DD` dan tanggal bergaris miring dari Excel; tanggal yang bisa berarti dua hari ditolak beserta nomor barisnya, bukan ditebak. |
+| [`2c314c4`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/2c314c4569385fb90dc524ea1da84e567e4f5b5d) | 2026-12-24 | feat(frontend): show, fill in, and edit reading dates | Status "Sedang dibaca" atau "Selesai dibaca" mengisi tanggal hari ini bila belum ada. Kedua tanggal bisa diubah di halaman detail, dan aplikasi bertanya dulu bila perubahan status akan menghapus tanggal. |
+| [`21b9e9f`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/21b9e9f7377fe2d41c87c679b49828595a25e7ed) | 2026-12-24 | feat(frontend): filter by finish year and show books finished this year | Filter "Tahun selesai" dan urutan "Terakhir selesai" di daftar buku, serta jumlah buku yang selesai tahun ini di dashboard. |
+| [`6ea4a78`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/6ea4a78274b1c83689fa8f1d75d8a20661dbe2bb) | 2026-12-24 | feat(frontend): print the book list as an invoice-style report | Tombol "Cetak" membuka laporan berbentuk invoice (tanpa harga) dari buku yang cocok dengan pencarian, filter, dan urutan saat itu, untuk dicetak atau disimpan sebagai PDF. |
+| [`81aa32c`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/81aa32c4999a6beaf7bc5f662ae00bb56a8ae22b) | 2026-12-24 | test(api): cover reading dates in Bruno | Folder Bruno `09 Reading Dates` (17 request) dan penyesuaian enam request yang sudah ada. |
+| [`caa4ba2`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/caa4ba2e7fc3902d657f83eb687d0334806ad40f) | 2026-12-24 | docs: record the merge of PR #50 | Mencatat merge PR #50 di Implementation Log dan commit-commitnya di dokumen ini. |
+| [`4a3c2a5`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/4a3c2a5bf1c7aaefb779f3a1506a46cd37078943) | 2026-12-24 | docs: record reading dates and the printable report (PRD v1.10) | Mencatat tanggal baca dan laporan cetak di PRD v1.10, API Contract, README, jobdesk, dan Implementation Log. |
+| [`a5aafac`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/a5aafac55d9131d06145a0deb33c0ab1968f7512) | 2026-12-24 | test: cover clearing dates, the 1900 limit, and undated finished books | Empat tes tambahan untuk aturan yang belum dijaga tes, mis. menghapus salah satu tanggal, batas tahun 1900, dan buku selesai tanpa tanggal. |
+| [`24cad0c`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/24cad0cbe89e3c6746751da0e34ba6f629a24b04) | 2026-12-24 | docs: record the mutation check of the reading date rules | Mencatat uji mutasi aturan tanggal dan jumlah tes terbaru. |
+| [`dafa301`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/dafa30152baf5faaa1f62031f32b94d20dfac0ab) | 2026-12-24 | feat(backend): let users rename, change password, and delete their account | Endpoint `PATCH /auth/me`, `POST /auth/change-password`, dan `POST /auth/delete-account`. Kolom `tokenVersion` (migration `20261223180500_add_token_version`) membuat semua token lama ditolak setelah password diganti. |
+| [`582ab95`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/582ab9595a8d966bc5f8f67d2342d1bc0a817cce) | 2026-12-24 | feat(frontend): add an account page for name, password, and deletion | Halaman Akun: ganti nama, ganti password (lalu masuk kembali), dan hapus akun beserta bukunya setelah memasukkan password. |
+| [`fb68336`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/fb68336e71261744c9f6264eea301f9b8f396805) | 2026-12-24 | test(api): cover account management in the Bruno collection | Folder Bruno `10 Account` (20 request). |
+| [`b8909ea`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/b8909eab5caa0b515f0a1670b61b01f53c80a3a0) | 2026-12-24 | test(backend): accept a new password of exactly 72 bytes | Satu tes untuk batas atas password: tepat 72 byte masih diterima. |
+| [`c8e985d`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/c8e985d1bb4b37eb9e4caa487ec8701af8a13118) | 2026-12-24 | Merge branch 'feature/reading-dates-and-print' into feature/reading-dates-and-account | Membawa tanggal baca dan cetak laporan ke branch gabungan. |
+| [`9576671`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/957667140e93890b24269d946126624210bae680) | 2026-12-24 | Merge branch 'feature/account-management' into feature/reading-dates-and-account | Membawa kelola akun ke branch gabungan. Konflik di empat file frontend diselesaikan dengan mempertahankan tambahan dari kedua fitur. |
+| [`0454753`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/04547532339cbf9dfabfcc023a02f06a37913bcb) | 2026-12-24 | refactor(frontend): read the report owner from the signed-in layout | Laporan cetak memakai data pengguna yang sudah dimuat layout, sehingga nama baru langsung tampil dan profil tidak diminta dua kali. |
+| [`d09d5d0`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/d09d5d00aa46988e63fb67bbce2369edf2a5244d) | 2026-12-24 | fix(frontend): wrap long names and book titles instead of widening the page | Nama dan judul panjang tanpa spasi dilipat, tidak lagi menggeser halaman ke samping. |
+| [`65733bf`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/65733bfc9e41d36a702ac4c03c900d65b1832d72) | 2026-12-24 | docs: record account management and the combined branch (PRD v1.11) | Mencatat kelola akun di PRD v1.11, API Contract, README, dan jobdesk, serta penggabungan kedua branch di Implementation Log. |
+| [`411c6e5`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/411c6e5f826afd6d26a246322dab7ed5500454d1) | 2026-12-24 | docs: record PR #51 | Mencatat nomor PR #51 di Implementation Log dan jobdesk. |
+| [`4495f38`](https://github.com/DDDdonutss/LIBRARY_PERSONAL/commit/4495f384f66e3a58b9dbec50776398366050345a) | 2026-12-24 | docs: record the security review of PR #51 | Mencatat hasil security review PR #51 (tanpa temuan) di Implementation Log. |

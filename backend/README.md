@@ -88,6 +88,16 @@ npm run start:dev
 
 Tanpa `npm run db:migrate`, login, daftar akun, dan semua request buku menjawab 500 karena kolom barunya belum ada di database.
 
+**Memeriksa celah di dependensi**
+
+```bash
+npm audit   # 0 celah per 2026-12-25
+```
+
+Blok `overrides` di `package.json` menaikkan tiga paket yang versinya dikunci alat pengembangan: `effect` dan `mysql2` (dibawa Prisma) serta `minimatch` (dibawa NestJS CLI). Setelah Prisma atau NestJS CLI dinaikkan, hapus baris yang terkait, lalu jalankan `npm install` dan `npm audit`. Bila hasilnya tetap 0, baris itu tidak diperlukan lagi.
+
+Jangan jalankan `npm audit fix --force`: perintah itu bisa menaikkan Prisma ke versi mayor berikutnya, yang belum diuji dengan aplikasi ini.
+
 ## 3. Script
 
 | Script | Fungsi |
