@@ -1,0 +1,47 @@
+meta {
+  name: Create - with all details
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{detailsToken}}
+}
+
+body:json {
+  {
+    "title": "Laskar Pelangi",
+    "author": "Andrea Hirata",
+    "rating": 5,
+    "notes": "  Hadiah dari Ikal.\n- bab 3 paling lucu ",
+    "publishedYear": 2005,
+    "pageCount": 529,
+    "isbn": "978-979-3062-79-2"
+  }
+}
+
+script:post-response {
+  bru.setVar("detailsBookId", res.body.id);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("semua data tersimpan, ISBN tanpa tanda hubung, dan baris baru catatan dipertahankan", function () {
+    expect(res.body).to.include({
+      rating: 5,
+      notes: "Hadiah dari Ikal.\n- bab 3 paling lucu",
+      publishedYear: 2005,
+      pageCount: 529,
+      isbn: "9789793062792",
+    });
+  });
+}

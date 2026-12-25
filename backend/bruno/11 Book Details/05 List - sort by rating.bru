@@ -1,0 +1,25 @@
+meta {
+  name: List - sort by rating
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/books?sort=rating
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{detailsToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("rating tertinggi dulu, buku tanpa rating paling akhir", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["Laskar Pelangi", "Kamus Lama", "Bumi Manusia"]);
+  });
+}

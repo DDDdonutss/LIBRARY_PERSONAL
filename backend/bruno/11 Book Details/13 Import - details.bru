@@ -1,0 +1,31 @@
+meta {
+  name: Import - details
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/books/import
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{detailsToken}}
+}
+
+body:json {
+  {
+    "csv": "Judul;Penulis;Rating;Tahun terbit;Jumlah halaman;ISBN;Catatan\r\nSapiens;Yuval Noah Harari;4;2011;443;978-0-06-231609-7;\"'- baca ulang\nbab 2\""
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("buku masuk", function () {
+    expect(res.body).to.deep.equal({ message: "Impor selesai", imported: 1, skipped: 0 });
+  });
+}

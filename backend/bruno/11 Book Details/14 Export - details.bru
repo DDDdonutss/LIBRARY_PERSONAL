@@ -1,0 +1,27 @@
+meta {
+  name: Export - details
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/books/export
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{detailsToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("ISBN ditulis dengan tanda hubung agar tetap teks di Excel, dan catatan berawalan \"-\" diamankan", function () {
+    const lines = String(res.body).split("\r\n");
+    expect(lines.find((line) => line.startsWith("Sapiens"))).to.include(",4,2011,443,978-0062316097,\"'- baca ulang\nbab 2\",");
+    expect(lines.find((line) => line.startsWith("Kamus Lama"))).to.include(",2,,,080442957-X,,");
+  });
+}
