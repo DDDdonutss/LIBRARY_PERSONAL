@@ -1262,6 +1262,11 @@ describe('Personal Library API (e2e)', () => {
           author: 'Carl Sagan',
           status: 'READING',
           startedOn: '2026-02-10',
+          rating: 4,
+          notes: '- bab 1\n- bab 2',
+          publishedYear: 1980,
+          pageCount: 365,
+          isbn: '0394502949',
           categoryId: scienceCategoryId,
         },
         { title: '=1+1', author: 'Penulis, Anonim' },
@@ -1284,12 +1289,14 @@ describe('Personal Library API (e2e)', () => {
         'attachment; filename="koleksi-buku.csv"',
       );
       expect(lines[0]).toBe(
-        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
+        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Rating,Tahun terbit,Jumlah halaman,ISBN,Catatan,Ditambahkan,Terakhir diubah',
       );
       expect(lines[1]).toMatch(
-        /^Cosmos,Carl Sagan,Sedang dibaca,Science,2026-02-10,,2/,
+        /^Cosmos,Carl Sagan,Sedang dibaca,Science,2026-02-10,,4,1980,365,039450294-9,"'- bab 1\n- bab 2",2/,
       );
-      expect(lines[2]).toMatch(/^'=1\+1,"Penulis, Anonim",Ingin dibaca,,,,2/);
+      expect(lines[2]).toMatch(
+        /^'=1\+1,"Penulis, Anonim",Ingin dibaca,,,,,,,,,2/,
+      );
       expect(lines.slice(3)).toEqual(['']);
     });
 
@@ -1297,7 +1304,7 @@ describe('Personal Library API (e2e)', () => {
       const stranger = await registerUser('csv-stranger');
 
       expect((await exportedText(stranger)).split('\r\n')).toEqual([
-        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
+        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Rating,Tahun terbit,Jumlah halaman,ISBN,Catatan,Ditambahkan,Terakhir diubah',
         '',
       ]);
     });
@@ -1345,7 +1352,7 @@ describe('Personal Library API (e2e)', () => {
       });
     });
 
-    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=", tanggal baca, dan urutan barisnya', async () => {
+    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=", tanggal baca, detail buku, dan urutan barisnya', async () => {
       const copy = await registerUser('csv-copy');
 
       const res = await importCsv(copy, await exportedText(owner)).expect(200);
@@ -1373,6 +1380,11 @@ describe('Personal Library API (e2e)', () => {
           status: 'READING',
           startedOn: '2026-02-10',
           finishedOn: null,
+          rating: 4,
+          notes: '- bab 1\n- bab 2',
+          publishedYear: 1980,
+          pageCount: 365,
+          isbn: '0394502949',
         },
       ]);
     });

@@ -5,12 +5,24 @@ import {
   parseBooksCsv,
   withoutDuplicates,
 } from './book-csv.js';
-import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from './book-limits.js';
+import {
+  MAX_AUTHOR_LENGTH,
+  MAX_NOTES_LENGTH,
+  MAX_TITLE_LENGTH,
+} from './book-limits.js';
 import { NOT_STARTED } from './reading-progress.js';
 
 const SCIENCE = { id: 'cat-science', name: 'Science' };
 const FICTION = { id: 'cat-fiction', name: 'Fiction' };
 const CATEGORIES = [SCIENCE, FICTION];
+
+const NO_DETAILS = {
+  rating: null,
+  notes: null,
+  publishedYear: null,
+  pageCount: null,
+  isbn: null,
+};
 
 const csvOf = (...lines: string[]) => lines.join('\r\n');
 
@@ -23,6 +35,11 @@ describe('booksToCsv', () => {
         status: 'COMPLETED',
         startedOn: new Date('2026-01-03'),
         finishedOn: new Date('2026-01-17'),
+        rating: 5,
+        notes: '- bab 1\n- "bagus"',
+        publishedYear: 1980,
+        pageCount: 365,
+        isbn: '0394502949',
         category: { name: 'Science' },
         createdAt: new Date('2026-12-01T08:00:00.000Z'),
         updatedAt: new Date('2026-12-02T09:30:00.000Z'),
@@ -33,6 +50,7 @@ describe('booksToCsv', () => {
         status: 'WANT_TO_READ',
         startedOn: null,
         finishedOn: null,
+        ...NO_DETAILS,
         category: null,
         createdAt: new Date('2026-12-03T10:00:00.000Z'),
         updatedAt: new Date('2026-12-03T10:00:00.000Z'),
@@ -42,9 +60,9 @@ describe('booksToCsv', () => {
     expect(csv).toBe(
       '\uFEFF' +
         csvOf(
-          'Judul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
-          'Cosmos,Carl Sagan,Selesai dibaca,Science,2026-01-03,2026-01-17,2026-12-01T08:00:00.000Z,2026-12-02T09:30:00.000Z',
-          '\'=1+1,"Penulis, Anonim",Ingin dibaca,,,,2026-12-03T10:00:00.000Z,2026-12-03T10:00:00.000Z',
+          'Judul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Rating,Tahun terbit,Jumlah halaman,ISBN,Catatan,Ditambahkan,Terakhir diubah',
+          'Cosmos,Carl Sagan,Selesai dibaca,Science,2026-01-03,2026-01-17,5,1980,365,039450294-9,"\'- bab 1\n- ""bagus""",2026-12-01T08:00:00.000Z,2026-12-02T09:30:00.000Z',
+          '\'=1+1,"Penulis, Anonim",Ingin dibaca,,,,,,,,,2026-12-03T10:00:00.000Z,2026-12-03T10:00:00.000Z',
         ) +
         '\r\n',
     );
@@ -72,6 +90,7 @@ describe('parseBooksCsv', () => {
           status: 'READING',
           startedOn: '2026-01-03',
           finishedOn: null,
+          ...NO_DETAILS,
           categoryId: SCIENCE.id,
         },
         {
@@ -80,12 +99,14 @@ describe('parseBooksCsv', () => {
           status: 'COMPLETED',
           startedOn: '2026-01-03',
           finishedOn: '2026-01-17',
+          ...NO_DETAILS,
           categoryId: null,
         },
         {
           title: '=1+1',
           author: 'Anonim',
           ...NOT_STARTED,
+          ...NO_DETAILS,
           categoryId: FICTION.id,
         },
       ],
@@ -95,8 +116,8 @@ describe('parseBooksCsv', () => {
   it('menerima judul kolom berbahasa Inggris dalam urutan bebas dan mengabaikan kolom lain', () => {
     const result = parseBooksCsv(
       csvOf(
-        'Catatan;Finish Date;Author;Start Date;Title;Status',
-        'favorit;2026-01-17;Andrea Hirata;2026-01-03;Laskar Pelangi;COMPLETED',
+        'Lokasi;Finish Date;Author;Start Date;Title;Status;Notes;Rating;ISBN;Page Count;Published Year',
+        'rak 2;2026-01-17;Andrea Hirata;2026-01-03;Laskar Pelangi;COMPLETED;favorit;5;979-3062-79-7;529;2005',
       ),
       CATEGORIES,
     );
@@ -110,6 +131,11 @@ describe('parseBooksCsv', () => {
           status: 'COMPLETED',
           startedOn: '2026-01-03',
           finishedOn: '2026-01-17',
+          rating: 5,
+          notes: 'favorit',
+          publishedYear: 2005,
+          pageCount: 529,
+          isbn: '9793062797',
           categoryId: null,
         },
       ],
@@ -217,7 +243,81 @@ describe('parseBooksCsv', () => {
 
     expect(result).toEqual({
       ok: true,
-      books: [{ title, author, ...NOT_STARTED, categoryId: null }],
+      books: [
+        { title, author, ...NOT_STARTED, ...NO_DETAILS, categoryId: null },
+      ],
+    });
+  });
+
+  it('membaca kembali rating, catatan, dan detail buku dari file ekspor tanpa mengubahnya', () => {
+    const details = {
+      rating: 4,
+      notes: '=1+1; "kutip", koma\n\n- baris ketiga',
+      publishedYear: 1999,
+      pageCount: 99_999,
+      isbn: '080442957X',
+    };
+    const csv = booksToCsv([
+      {
+        title: 'Cosmos',
+        author: 'Carl Sagan',
+        status: 'WANT_TO_READ',
+        startedOn: null,
+        finishedOn: null,
+        ...details,
+        category: null,
+        createdAt: new Date('2026-12-01T08:00:00.000Z'),
+        updatedAt: new Date('2026-12-01T08:00:00.000Z'),
+      },
+    ]);
+
+    expect(parseBooksCsv(csv, CATEGORIES)).toMatchObject({
+      ok: true,
+      books: [details],
+    });
+  });
+
+  it('menolak rating, tahun, jumlah halaman, dan ISBN yang tidak valid, termasuk yang diubah Excel', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-25T09:00:00.000Z') });
+
+    const result = parseBooksCsv(
+      csvOf(
+        'Judul,Penulis,Rating,Tahun terbit,Jumlah halaman,ISBN',
+        'Dune,Frank Herbert,8,2028,0,9.78979E+12',
+        'Emma,Jane Austen,4.5,dua ribu,100000,306406152',
+      ),
+      CATEGORIES,
+    );
+    vi.useRealTimers();
+
+    const isbnHint =
+      'tidak valid (tulis lengkap dengan tanda hubung, misalnya 978-979-3062-79-2)';
+    expect(result).toEqual({
+      ok: false,
+      errors: [
+        'Baris 2: Rating "8" tidak valid (tulis angka 1 sampai 5)',
+        'Baris 2: Tahun terbit "2028" tidak valid (tulis angka 1000 sampai 2027)',
+        'Baris 2: Jumlah halaman "0" tidak valid (tulis angka 1 sampai 99999)',
+        `Baris 2: ISBN "9.78979E+12" ${isbnHint}`,
+        'Baris 3: Rating "4.5" tidak valid (tulis angka 1 sampai 5)',
+        'Baris 3: Tahun terbit "dua ribu" tidak valid (tulis angka 1000 sampai 2027)',
+        'Baris 3: Jumlah halaman "100000" tidak valid (tulis angka 1 sampai 99999)',
+        `Baris 3: ISBN "306406152" ${isbnHint}`,
+      ],
+    });
+  });
+
+  it('membatasi panjang catatan seperti POST /books', () => {
+    const parseNotes = (notes: string) =>
+      parseBooksCsv(
+        csvOf('Judul,Penulis,Catatan', `Dune,Frank Herbert,${notes}`),
+        CATEGORIES,
+      );
+
+    expect(parseNotes('a'.repeat(MAX_NOTES_LENGTH)).ok).toBe(true);
+    expect(parseNotes('a'.repeat(MAX_NOTES_LENGTH + 1))).toEqual({
+      ok: false,
+      errors: ['Baris 2: Catatan maksimal 2000 karakter'],
     });
   });
 
