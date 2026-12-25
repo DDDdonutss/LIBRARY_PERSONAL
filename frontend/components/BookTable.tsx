@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import { RatingStars } from './RatingStars';
 import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
 import { readingDateSummary } from '@/lib/readingDates';
 import type { Book, BookStatus } from '@/lib/types';
 
-const COLUMNS = ['Judul', 'Penulis', 'Status', 'Kategori'];
+const COLUMNS = ['Judul', 'Penulis', 'Status', 'Kategori', 'Rating'];
+const NO_RATING = '–';
 
 interface BookTableProps {
   books: Book[];
@@ -52,6 +54,9 @@ export function BookTable({ books, savingIds, onStatusChange }: BookTableProps) 
                 </p>
               </td>
               <td className="px-4 py-3 text-ink-soft">{book.category?.name ?? 'Tanpa kategori'}</td>
+              <td className="px-4 py-3 text-ink-faint">
+                {book.rating === null ? NO_RATING : <RatingStars rating={book.rating} />}
+              </td>
             </tr>
           ))}
         </tbody>

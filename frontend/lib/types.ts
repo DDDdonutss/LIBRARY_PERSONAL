@@ -1,6 +1,6 @@
 export type BookStatus = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 
-export type BookSort = 'newest' | 'title' | 'author' | 'finished';
+export type BookSort = 'newest' | 'title' | 'author' | 'finished' | 'rating';
 
 export type IsoDate = string;
 
