@@ -1,0 +1,25 @@
+meta {
+  name: List - blank title rejected
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/books?title=%20&author=Frank%20Herbert
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("judul kosong tidak diabaikan", function () {
+    expect(res.body.message).to.deep.equal(["title should not be empty"]);
+  });
+}

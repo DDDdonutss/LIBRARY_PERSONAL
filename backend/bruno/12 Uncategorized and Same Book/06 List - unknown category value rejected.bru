@@ -1,0 +1,25 @@
+meta {
+  name: List - unknown category value rejected
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/books?categoryId=kosong
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("hanya UUID atau none yang diterima", function () {
+    expect(res.body.message).to.deep.equal(["categoryId must be a UUID"]);
+  });
+}

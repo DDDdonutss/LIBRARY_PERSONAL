@@ -1,0 +1,28 @@
+meta {
+  name: Create - without a category
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+body:json {
+  {
+    "title": "100% Wolf",
+    "author": "Jayne Lyons"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
