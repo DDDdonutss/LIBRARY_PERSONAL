@@ -54,6 +54,28 @@ describe('Personal Library API (e2e)', () => {
     return { id: res.body.user.id, email, token: res.body.accessToken };
   }
 
+  async function addBooks(user: TestUser, books: object[]): Promise<void> {
+    for (const book of books) {
+      await api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(user))
+        .send(book)
+        .expect(201);
+    }
+  }
+
+  async function listTitles(
+    user: TestUser,
+    query: Record<string, string>,
+  ): Promise<string[]> {
+    const res = await api()
+      .get(`${API}/books`)
+      .query(query)
+      .set('Authorization', bearer(user))
+      .expect(200);
+    return res.body.data.map((book: { title: string }) => book.title);
+  }
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -676,22 +698,12 @@ describe('Personal Library API (e2e)', () => {
     it('search memperlakukan %, _, dan \\ sebagai karakter biasa', async () => {
       const user = await registerUser('search');
       const titles = ['100% Organic', 'snake_case Guide', 'AC\\DC', 'Plain'];
-      for (const title of titles) {
-        await api()
-          .post(`${API}/books`)
-          .set('Authorization', bearer(user))
-          .send({ title, author: 'A' })
-          .expect(201);
-      }
+      await addBooks(
+        user,
+        titles.map((title) => ({ title, author: 'A' })),
+      );
 
-      const titlesFor = async (search: string) => {
-        const res = await api()
-          .get(`${API}/books`)
-          .query({ search })
-          .set('Authorization', bearer(user))
-          .expect(200);
-        return res.body.data.map((book: { title: string }) => book.title);
-      };
+      const titlesFor = (search: string) => listTitles(user, { search });
 
       expect(await titlesFor('%')).toEqual(['100% Organic']);
       expect(await titlesFor('_')).toEqual(['snake_case Guide']);
@@ -754,31 +766,18 @@ describe('Personal Library API (e2e)', () => {
   describe('Urutan dan pencarian penulis', () => {
     let reader: TestUser;
 
-    const titlesFor = async (query: Record<string, string>) => {
-      const res = await api()
-        .get(`${API}/books`)
-        .query(query)
-        .set('Authorization', bearer(reader))
-        .expect(200);
-      return res.body.data.map((book: { title: string }) => book.title);
-    };
+    const titlesFor = (query: Record<string, string>) =>
+      listTitles(reader, query);
 
     beforeAll(async () => {
       reader = await registerUser('sort');
-      const books = [
+      await addBooks(reader, [
         { title: 'Cosmos', author: 'carl Sagan' },
         { title: 'Dune', author: 'Frank Herbert', status: 'COMPLETED' },
         { title: 'atomic Habits', author: 'James Clear' },
         { title: 'Bumi Manusia', author: 'Pramoedya Ananta Toer' },
         { title: 'Children of Dune', author: 'Frank Herbert' },
-      ];
-      for (const book of books) {
-        await api()
-          .post(`${API}/books`)
-          .set('Authorization', bearer(reader))
-          .send(book)
-          .expect(201);
-      }
+      ]);
     });
 
     it('sort=title → judul A–Z tanpa membedakan huruf besar/kecil', async () => {
@@ -1026,10 +1025,8 @@ describe('Personal Library API (e2e)', () => {
     const get = (path: string) =>
       api().get(`${API}${path}`).set('Authorization', bearer(reader));
 
-    const titlesFor = async (queryString: string) => {
-      const res = await get(`/books?${queryString}`).expect(200);
-      return res.body.data.map((book: { title: string }) => book.title);
-    };
+    const titlesFor = (query: Record<string, string>) =>
+      listTitles(reader, query);
 
     beforeAll(async () => {
       reader = await registerUser('years');
@@ -1052,17 +1049,14 @@ describe('Personal Library API (e2e)', () => {
           startedOn: '2025-06-01',
         },
       ];
-      for (const book of books) {
-        await api()
-          .post(`${API}/books`)
-          .set('Authorization', bearer(reader))
-          .send({ author: 'Penulis', ...book })
-          .expect(201);
-      }
+      await addBooks(
+        reader,
+        books.map((book) => ({ author: 'Penulis', ...book })),
+      );
     });
 
     it('sort=finished → terakhir selesai dulu, buku tanpa tanggal selesai paling akhir', async () => {
-      expect(await titlesFor('sort=finished')).toEqual([
+      expect(await titlesFor({ sort: 'finished' })).toEqual([
         'Akhir 2025',
         'Awal 2025',
         'Akhir 2024',
@@ -1072,11 +1066,10 @@ describe('Personal Library API (e2e)', () => {
     });
 
     it('finishedYear hanya memuat buku yang selesai dari 1 Januari sampai 31 Desember tahun itu', async () => {
-      expect(await titlesFor('finishedYear=2025&sort=finished')).toEqual([
-        'Akhir 2025',
-        'Awal 2025',
-      ]);
-      expect(await titlesFor('finishedYear=2023')).toEqual([]);
+      expect(
+        await titlesFor({ finishedYear: '2025', sort: 'finished' }),
+      ).toEqual(['Akhir 2025', 'Awal 2025']);
+      expect(await titlesFor({ finishedYear: '2023' })).toEqual([]);
     });
 
     it('finishedYear digabung dengan filter lain dan pagination', async () => {
@@ -1230,22 +1223,22 @@ describe('Personal Library API (e2e)', () => {
     it('sort=rating → tertinggi dulu, nilai yang sama terbaru dulu, buku tanpa rating paling akhir', async () => {
       const user = await registerUser('ratings');
       const ratings = { Lama: 4, Terbaik: 5, Kosong: null, Baru: 4, Buruk: 1 };
-      for (const [title, rating] of Object.entries(ratings)) {
-        await api()
-          .post(`${API}/books`)
-          .set('Authorization', bearer(user))
-          .send({ title, author: 'Penulis', rating })
-          .expect(201);
-      }
+      await addBooks(
+        user,
+        Object.entries(ratings).map(([title, rating]) => ({
+          title,
+          author: 'Penulis',
+          rating,
+        })),
+      );
 
-      const res = await api()
-        .get(`${API}/books?sort=rating`)
-        .set('Authorization', bearer(user))
-        .expect(200);
-
-      expect(
-        res.body.data.map((book: { title: string }) => book.title),
-      ).toEqual(['Terbaik', 'Baru', 'Lama', 'Buruk', 'Kosong']);
+      expect(await listTitles(user, { sort: 'rating' })).toEqual([
+        'Terbaik',
+        'Baru',
+        'Lama',
+        'Buruk',
+        'Kosong',
+      ]);
     });
   });
 
