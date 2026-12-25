@@ -111,7 +111,7 @@ Jangan jalankan `npm audit fix --force`: perintah itu bisa menaikkan Prisma ke v
 | `npm run lint` | Lint dengan oxlint (`src/`, `test/`, `prisma/`) |
 | `npm run format` | Format kode dengan Prettier (`src/`, `test/`, `prisma/`, dan file konfigurasi `*.ts` di folder `backend/`) |
 | `npm run format:check` | Cek format yang sama tanpa mengubah file (dipakai CI) |
-| `npm test` | Unit test (Vitest, tanpa database, 263 tes): `AuthService` (register, login, user saat ini), `AccountService` (ganti nama, ganti password, hapus akun), `BooksService` (pencarian judul atau penulis, urutan, filter tahun, statistik, pemetaan error update/hapus), nilai `sort` dan `finishedYear`, aturan status dan tanggal baca, aturan rating, catatan, tahun terbit, jumlah halaman, dan ISBN, perapian teks, pembaca tanggal ISO dan spreadsheet, pembaca dan penulis CSV beserta pemetaan kolom, validasi baris, dan duplikat impor, konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
+| `npm test` | Unit test (Vitest, tanpa database, 274 tes): `AuthService` (register, login, user saat ini), `AccountService` (ganti nama, ganti password, hapus akun), `BooksService` (pencarian judul atau penulis, judul dan penulis yang sama, buku tanpa kategori, urutan, filter tahun, statistik, pemetaan error update/hapus), nilai `sort`, `title`, `author`, `categoryId`, dan `finishedYear`, aturan status dan tanggal baca, aturan rating, catatan, tahun terbit, jumlah halaman, dan ISBN, perapian teks, pembaca tanggal ISO dan spreadsheet, pembaca dan penulis CSV beserta pemetaan kolom, validasi baris, dan duplikat impor, konfigurasi `JWT_SECRET`, `JWT_EXPIRES_IN`, dan `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, batas `page`, dan pemetaan error Prisma (`src/**/*.spec.ts`) |
 | `npm run test:e2e` | E2E test: seluruh API terhadap database dari `.env` (lihat §5) |
 
 Saat mengembangkan schema, buat migration baru dengan `npx prisma migrate dev --name <nama_perubahan>`.
@@ -130,7 +130,7 @@ Base URL: `http://localhost:3001/api/v1`. 🔒 = membutuhkan header `Authorizati
 | POST | `/auth/delete-account` 🔒 | Hapus akun beserta seluruh bukunya dengan `{ currentPassword }` |
 | GET | `/categories` 🔒 | Daftar kategori global |
 | POST | `/books` 🔒 | Tambah buku |
-| GET | `/books` 🔒 | Daftar buku milik user (`page`, `limit`, `search` judul atau penulis, `status`, `categoryId`, `finishedYear`, `sort` = `newest`/`title`/`author`/`finished`/`rating`) |
+| GET | `/books` 🔒 | Daftar buku milik user (`page`, `limit`, `search` judul atau penulis, `title` dan `author` yang sama seluruhnya, `status`, `categoryId` atau `none` untuk tanpa kategori, `finishedYear`, `sort` = `newest`/`title`/`author`/`finished`/`rating`) |
 | GET | `/books/stats` 🔒 | Ringkasan untuk dashboard: total, jumlah per status, jumlah per kategori, jumlah selesai per tahun |
 | GET | `/books/export` 🔒 | Seluruh koleksi sebagai file CSV (UTF-8 dengan BOM) |
 | POST | `/books/import` 🔒 | Tambah banyak buku dari isi CSV `{ csv }`; buku yang sudah ada dilewati |
@@ -148,7 +148,7 @@ Logout dilakukan di frontend dengan menghapus token (stateless, tanpa endpoint).
 npm run test:e2e
 ```
 
-Menjalankan 133 test (auth, kelola akun, kategori, buku, urutan dan pencarian penulis, tanggal baca, filter tahun selesai, rating, catatan, dan data terbitan, statistik, ekspor dan impor CSV termasuk impor 500 buku dan batas body 2 MB, kepemilikan data, hardening input, token kedaluwarsa, milik user yang sudah dihapus, diterbitkan sebelum password diganti, atau ditandatangani algoritma selain HS256, register paralel, rate limiting beserta header `Retry-After` yang terbaca browser, dan tanpa header `X-Powered-By`) terhadap aplikasi lengkap dengan konfigurasi yang sama seperti `main.ts`. Server **tidak** perlu dijalankan terlebih dahulu.
+Menjalankan 144 test (auth, kelola akun, kategori, buku, urutan dan pencarian penulis, buku tanpa kategori dan buku yang sama, tanggal baca, filter tahun selesai, rating, catatan, dan data terbitan, statistik, ekspor dan impor CSV termasuk impor 500 buku dan batas body 2 MB, kepemilikan data, hardening input, token kedaluwarsa, milik user yang sudah dihapus, diterbitkan sebelum password diganti, atau ditandatangani algoritma selain HS256, register paralel, rate limiting beserta header `Retry-After` yang terbaca browser, dan tanpa header `X-Powered-By`) terhadap aplikasi lengkap dengan konfigurasi yang sama seperti `main.ts`. Server **tidak** perlu dijalankan terlebih dahulu.
 
 - Prasyarat: `.env` terisi, migration diterapkan, dan kategori sudah di-seed.
 - Test memakai database dari `DATABASE_URL`. Test membuat user uji sendiri (`e2e.*@example.com`) lalu **menghapus hanya user tersebut** di akhir; data lain tidak disentuh.
@@ -159,7 +159,7 @@ Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) berjalan pada
 
 ### Bruno (manual atau CLI)
 
-Koleksi Bruno ada di [`bruno/`](./bruno): 165 request dan 274 tes untuk auth, kategori, buku, kepemilikan data, statistik, hardening input (termasuk parameter query kosong, `categoryId` null atau string kosong, dan field asing pada `PATCH`), urutan dan pencarian penulis, ekspor dan impor CSV, tanggal baca, kelola akun, serta rating, catatan, dan data terbitan. Folder `05 Stats`, `06 Hardening`, `07 Sort and Search`, `08 CSV`, `09 Reading Dates`, `10 Account`, dan `11 Book Details` mandiri dan bisa dijalankan sendiri (mis. `npx @usebruno/cli run "05 Stats" --env local`).
+Koleksi Bruno ada di [`bruno/`](./bruno): 179 request dan 297 tes untuk auth, kategori, buku, kepemilikan data, statistik, hardening input (termasuk parameter query kosong, `categoryId` null atau string kosong, dan field asing pada `PATCH`), urutan dan pencarian penulis, ekspor dan impor CSV, tanggal baca, kelola akun, rating, catatan, dan data terbitan, serta buku tanpa kategori dan buku yang sama. Folder `05 Stats`, `06 Hardening`, `07 Sort and Search`, `08 CSV`, `09 Reading Dates`, `10 Account`, `11 Book Details`, dan `12 Uncategorized and Same Book` mandiri dan bisa dijalankan sendiri (mis. `npx @usebruno/cli run "05 Stats" --env local`).
 
 Dengan backend berjalan dan kategori sudah di-seed:
 
@@ -172,7 +172,7 @@ Hasil yang diharapkan: `Status ✓ PASS`. Koleksi dapat dijalankan berulang (ema
 
 Catatan: setiap run membuat user dan buku uji baru di database.
 
-Koleksi lengkap mengirim 18 request register dan 9 request login dalam beberapa detik, melebihi batas default `AUTH_RATE_LIMIT_PER_MINUTE` (5 per menit per IP) sehingga sebagian akan mendapat 429. Saat menjalankan koleksi lengkap, jalankan backend dengan batas lebih longgar, mis. `AUTH_RATE_LIMIT_PER_MINUTE=50` di `.env` lokal. Rate limiting sendiri diuji oleh e2e test.
+Koleksi lengkap mengirim 20 request register dan 9 request login dalam beberapa detik, melebihi batas default `AUTH_RATE_LIMIT_PER_MINUTE` (5 per menit per IP) sehingga sebagian akan mendapat 429. Saat menjalankan koleksi lengkap, jalankan backend dengan batas lebih longgar, mis. `AUTH_RATE_LIMIT_PER_MINUTE=50` di `.env` lokal. Rate limiting sendiri diuji oleh e2e test.
 
 ## 6. Struktur Proyek
 

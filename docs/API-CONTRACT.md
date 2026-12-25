@@ -1,10 +1,10 @@
 # API Contract
 # Personal Library Management — Backend REST API
 
-**Status:** Lengkap untuk scope PRD v1.12 — diperbarui setiap kali endpoint berubah.
+**Status:** Lengkap untuk scope PRD v1.13 — diperbarui setiap kali endpoint berubah.
 **Pemilik:** Panji (Backend). Perubahan kontrak wajib diinformasikan ke Frontend Developer.
 
-Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 165 request / 274 tes) dan e2e test (`npm run test:e2e`, 133 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 263 tes) mencakup ganti nama, ganti password, dan hapus akun (§2.5–§2.7), aturan tanggal baca, rating, catatan, dan data terbitan (§4.2), logika `GET /books/stats`, pencarian, filter tahun, dan urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
+Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 179 request / 297 tes) dan e2e test (`npm run test:e2e`, 144 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 274 tes) mencakup ganti nama, ganti password, dan hapus akun (§2.5–§2.7), aturan tanggal baca, rating, catatan, dan data terbitan (§4.2), logika `GET /books/stats`, pencarian, filter tahun, kategori, judul, dan penulis, serta urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
 
 ---
 
@@ -478,14 +478,18 @@ Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), s
 | `page` | integer | `1` | 1 – 90071992547409; di luar rentang → 400 |
 | `limit` | integer | `10` | 1–100 |
 | `search` | string | — | Cari di **judul atau penulis**, tidak peka huruf besar/kecil, cocok sebagian (`clean` cocok dengan "Clean Code", `martin` cocok dengan "Robert C. Martin"). Karakter `%`, `_`, dan `\` dicari apa adanya (bukan wildcard). Maks. 200 karakter |
+| `title` | string | — | Judul yang **sama seluruhnya**, tidak peka huruf besar/kecil. Spasi awal/akhir dihapus; teks kosong ditolak 400 (`title should not be empty`). Karakter `%`, `_`, dan `\` dicocokkan apa adanya. Maks. 200 karakter |
+| `author` | string | — | Sama seperti `title`, untuk penulis. Maks. 150 karakter |
 | `status` | enum | — | `WANT_TO_READ`, `READING`, atau `COMPLETED` |
-| `categoryId` | UUID | — | ID kategori |
+| `categoryId` | UUID atau `none` | — | ID kategori, atau `none` untuk buku **tanpa kategori**. Nilai lain ditolak 400 (`categoryId must be a UUID`) |
 | `finishedYear` | integer | — | Tahun selesai dibaca, 1900–9999: hanya buku dengan `finishedOn` dari 1 Januari sampai 31 Desember tahun itu. Buku tanpa `finishedOn` tidak ikut |
 | `sort` | enum | `newest` | `newest` (terbaru dibuat lebih dulu), `title` (judul A–Z, lalu terbaru), `author` (penulis A–Z, lalu judul A–Z), `finished` (terakhir selesai dibaca lebih dulu, lalu terbaru dibuat; buku tanpa `finishedOn` paling akhir), atau `rating` (rating tertinggi lebih dulu, lalu terbaru dibuat; buku tanpa rating paling akhir). Nilai lain ditolak 400 (`sort must be one of the following values: newest, title, author, finished, rating`) |
 
 Contoh: `GET /books?page=1&limit=10&search=clean&status=READING&sort=title`
 
-Parameter yang tidak dipakai **jangan dikirim**. Parameter yang dikirim tanpa nilai (`status=`, `categoryId=`, `finishedYear=`, `page=`, `limit=`, `sort=`) ditolak 400 dengan pesan validasi per parameter; hanya `search=` kosong yang diabaikan (semua buku ditampilkan).
+Contoh memeriksa apakah sebuah buku sudah ada di koleksi: `GET /books?title=Clean%20Code&author=Robert%20C.%20Martin`. Bila `meta.total` bernilai `0`, buku itu belum ada. `POST /books` dan `PATCH /books/:id` **tidak menolak** buku dengan judul dan penulis yang sama; frontend yang memperingatkan pengguna sebelum menyimpannya (PRD §4.9).
+
+Parameter yang tidak dipakai **jangan dikirim**. Parameter yang dikirim tanpa nilai (`title=`, `author=`, `status=`, `categoryId=`, `finishedYear=`, `page=`, `limit=`, `sort=`) ditolak 400 dengan pesan validasi per parameter; hanya `search=` kosong yang diabaikan (semua buku ditampilkan).
 
 Urutan A–Z mengikuti collation database. Pada collation bawaan PostgreSQL (mis. `English_United States.1252` di Windows atau `en_US.utf8` di Docker), huruf besar/kecil tidak membedakan urutan: "atomic Habits" muncul sebelum "Bumi Manusia".
 
@@ -580,7 +584,7 @@ Ringkasan koleksi user yang sedang login, untuk halaman dashboard. Dihitung lang
 |---|---|---|
 | `total` | integer | Jumlah seluruh buku milik user |
 | `byStatus` | object | **Selalu** memuat ketiga status (`WANT_TO_READ`, `READING`, `COMPLETED`); bernilai `0` bila tidak ada buku dengan status itu |
-| `byCategory` | array | Hanya kategori yang mempunyai buku; kategori tanpa buku tidak muncul. `categoryId` dan `name` **selalu sama-sama terisi atau sama-sama `null`**; entri `null` = buku tanpa kategori (paling banyak satu entri, hanya muncul bila ada). Urutan: `count` terbesar dulu; bila `count` sama, kategori bernama diurutkan `name` A–Z dan entri tanpa kategori paling akhir |
+| `byCategory` | array | Hanya kategori yang mempunyai buku; kategori tanpa buku tidak muncul. `categoryId` dan `name` **selalu sama-sama terisi atau sama-sama `null`**; entri `null` = buku tanpa kategori (paling banyak satu entri, hanya muncul bila ada), yang daftarnya ada di `GET /books?categoryId=none`. Urutan: `count` terbesar dulu; bila `count` sama, kategori bernama diurutkan `name` A–Z dan entri tanpa kategori paling akhir |
 | `finishedByYear` | array | Jumlah buku per tahun `finishedOn`, tahun terbaru lebih dulu. Hanya tahun yang mempunyai buku; buku `COMPLETED` tanpa tanggal selesai tidak dihitung, sehingga jumlahnya bisa lebih kecil dari `byStatus.COMPLETED` |
 
 - Jumlah seluruh `count` di `byCategory` dan jumlah seluruh nilai `byStatus` keduanya **selalu** sama dengan `total`: semua angka dihitung dari satu query, sehingga tetap konsisten meski buku ditambah/dihapus bersamaan.
@@ -741,3 +745,4 @@ Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 ka
 | 2026-12-24 | Tanggal baca (PRD v1.10, FR-19). Tidak ada endpoint baru. Setiap objek Book mendapat dua field baru, `startedOn` dan `finishedOn` (§4.1), yang boleh dikirim di `POST` dan `PATCH` (§4.2). `GET /books` mendapat parameter `finishedYear` dan nilai `sort=finished` (§4.4); `GET /books/stats` mendapat `finishedByYear` (§4.8); file ekspor mendapat kolom `Tanggal mulai` dan `Tanggal selesai` sebelum `Ditambahkan`, dan impor membacanya (§4.9, §4.10). **Perubahan perilaku:** `PATCH` yang mengubah `status` menghapus tanggal yang tidak lagi berlaku. Buku yang sudah ada mendapat `null` untuk kedua tanggal. Koleksi Bruno ditambah folder `09 Reading Dates` (130 request / 216 tes); jumlah tes diperbarui. Laporan cetak (FR-20) hanya di frontend |
 | 2026-12-24 | Kelola akun (PRD v1.11, FR-21 sampai FR-23). Tiga endpoint baru: `PATCH /auth/me` (§2.5), `POST /auth/change-password` (§2.6), dan `POST /auth/delete-account` (§2.7); dua yang terakhir ikut dibatasi per IP (§2.4). **Perubahan perilaku:** token yang diterbitkan sebelum password terakhir diganti dijawab 401 di semua endpoint 🔒 (§1.3). Token yang sudah ada saat pembaruan dipasang tetap berlaku. Bentuk response endpoint lain tidak berubah. Koleksi Bruno ditambah folder `10 Account` (150 request / 245 tes); jumlah tes diperbarui |
 | 2026-12-25 | Rating, catatan, dan data terbitan (PRD v1.12, FR-24 dan FR-25). Tidak ada endpoint baru. Setiap objek Book mendapat lima field baru, `rating`, `notes`, `publishedYear`, `pageCount`, dan `isbn` (§4.1), yang boleh dikirim di `POST` dan `PATCH` (§4.2). Buku yang sudah ada mendapat `null` untuk kelimanya. `GET /books` mendapat nilai `sort=rating` (§4.4). File ekspor mendapat kolom `Rating`, `Tahun terbit`, `Jumlah halaman`, `ISBN`, dan `Catatan` sebelum `Ditambahkan`, dan impor membacanya (§4.9, §4.10). **Perubahan perilaku:** kolom `Catatan` di file impor, yang sebelumnya diabaikan, kini disimpan sebagai catatan buku. Karakter NUL di teks kini dibuang; sebelumnya dijawab 500 (§1.2). Koleksi Bruno ditambah folder `11 Book Details` (165 request / 274 tes); jumlah tes diperbarui |
+| 2026-12-25 | Daftar lebih praktis (PRD v1.13, FR-26 dan FR-27). Tidak ada endpoint baru, dan bentuk response tidak berubah. `GET /books` mendapat parameter `title` dan `author`, yang dicocokkan seluruhnya, dan `categoryId` menerima `none` untuk buku tanpa kategori (§4.4). Koleksi Bruno ditambah folder `12 Uncategorized and Same Book` (179 request / 297 tes); jumlah tes diperbarui. Jumlah buku per halaman (FR-27) memakai `limit` yang sudah ada |

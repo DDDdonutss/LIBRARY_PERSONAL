@@ -2,8 +2,8 @@
 # Backend, Database & Integration Developer
 
 **Project:** Personal Library Management  
-**Version:** 1.16  
-**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.16 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
+**Version:** 1.17  
+**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.17 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
 **Role:** Team Lead, Backend Developer, Database Developer, Integration Developer
 
 ---
@@ -65,7 +65,8 @@ Mengimplementasikan:
 - Delete Book.
 - Search berdasarkan judul atau penulis.
 - Filter status.
-- Filter kategori.
+- Filter kategori, termasuk buku tanpa kategori.
+- Filter judul dan penulis yang sama seluruhnya, untuk peringatan buku ganda.
 - Filter tahun selesai dibaca.
 - Pagination.
 - Urutan daftar: terbaru, judul A–Z, penulis A–Z, terakhir selesai dibaca, rating tertinggi.
@@ -252,8 +253,9 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 - page
 - limit
 - search (judul atau penulis)
+- title dan author (sama seluruhnya)
 - status
-- categoryId
+- categoryId (UUID, atau `none` untuk tanpa kategori)
 - finishedYear
 - sort (`newest`, `title`, `author`, `finished`, `rating`)
 
@@ -275,7 +277,7 @@ Rancangan awal di versi 1.0 diikuti; struktur di bawah adalah hasil implementasi
 
 ```text
 backend/
-├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV, 09 Reading Dates, 10 Account, 11 Book Details
+├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV, 09 Reading Dates, 10 Account, 11 Book Details, 12 Uncategorized and Same Book
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/              # 20261113060551_init, 20261223165400_add_reading_dates, 20261223180500_add_token_version, 20261225055800_add_book_details
@@ -433,7 +435,7 @@ Urutan pengerjaan aktual: Category API dikerjakan **sebelum** Book Management, k
 
 ## 11. Testing Checklist
 
-Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 165 request / 274 tes), e2e test (`npm run test:e2e`, 133 tes), dan unit test (`npm test`, 263 tes: `AuthService`, `AccountService`, `BooksService` termasuk pencarian dan urutan, nilai `sort` dan `finishedYear`, aturan tanggal baca, aturan rating, catatan, dan data terbitan, pembaca dan penulis CSV beserta tanggalnya, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
+Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 179 request / 297 tes), e2e test (`npm run test:e2e`, 144 tes), dan unit test (`npm test`, 274 tes: `AuthService`, `AccountService`, `BooksService` termasuk pencarian dan urutan, nilai `sort`, `title`, `author`, `categoryId`, dan `finishedYear`, aturan tanggal baca, aturan rating, catatan, dan data terbitan, pembaca dan penulis CSV beserta tanggalnya, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
 
 ### Authentication
 - [x] Register berhasil.
@@ -458,7 +460,7 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 165 request / 27
 - [x] Delete berhasil.
 - [x] Search berhasil. *(judul atau penulis; `%`, `_`, `\` dicari apa adanya)*
 - [x] Sort berhasil. *(`newest`, `title`, `author`, `finished`, `rating`; nilai lain → 400)*
-- [x] Filter berhasil. *(status, kategori, dan tahun selesai termasuk 1 Januari dan 31 Desember)*
+- [x] Filter berhasil. *(status, kategori, tanpa kategori, judul dan penulis yang sama, dan tahun selesai termasuk 1 Januari dan 31 Desember)*
 - [x] Tanggal baca berhasil. *(tanpa jam; sesuai status; tidak terbalik, tidak di masa depan; diuji di zona waktu UTC-8, UTC, dan UTC+14)*
 - [x] Rating, catatan, tahun terbit, jumlah halaman, dan ISBN berhasil. *(opsional, `null` mengosongkan, tidak terhapus saat status berubah; ISBN salah ketik → 400)*
 - [x] Karakter NUL di teks dibuang. *(sebelumnya 500)*
@@ -549,3 +551,4 @@ Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9�
 | 1.14 | 2026-12-24 | Fitur tanggal baca (PRD v1.10): §2D cakupan Book Management API; §4 dua kolom dan migration baru; §7 query parameter `finishedYear` dan `sort=finished`; §8 file baru dan folder Bruno `09 Reading Dates`; §11 jumlah tes dan checklist tanggal baca |
 | 1.15 | 2026-12-24 | Fitur kelola akun (PRD v1.11): §2C tanggung jawab; §4 kolom `tokenVersion` dan migration baru; §5 BE-11 sampai BE-13; §6 token lama ditolak, password saat ini, dan rate limiting; §7 kontrak dan status 429; §8 file baru dan folder Bruno `10 Account`; §9 keterangan `AUTH_RATE_LIMIT_PER_MINUTE`; §11 jumlah tes dan checklist akun; §13 beberapa fitur dalam satu PR |
 | 1.16 | 2026-12-25 | Fitur rating, catatan, dan data terbitan (PRD v1.12): §2D cakupan Book Management API; §4 lima kolom dan migration baru; §7 `sort=rating`; §8 file baru dan folder Bruno `11 Book Details`; §11 jumlah tes dan checklist |
+| 1.17 | 2026-12-25 | Fitur daftar lebih praktis (PRD v1.13): §2D filter tanpa kategori serta judul dan penulis yang sama; §7 query parameter `title`, `author`, dan `categoryId=none`; §8 folder Bruno `12 Uncategorized and Same Book`; §11 jumlah tes dan checklist |

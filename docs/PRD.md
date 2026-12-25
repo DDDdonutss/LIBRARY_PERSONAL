@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
 # Personal Library Management
 
-**Version:** 1.12  
-**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; v1.10 menambahkan tanggal baca dan laporan cetak; v1.11 menambahkan pengelolaan akun; v1.12 menambahkan rating, catatan, dan data terbitan buku; keenamnya atas permintaan Team Lead)  
+**Version:** 1.13  
+**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; v1.10 menambahkan tanggal baca dan laporan cetak; v1.11 menambahkan pengelolaan akun; v1.12 menambahkan rating, catatan, dan data terbitan buku; v1.13 membuat daftar buku dan dashboard lebih praktis, dan memperingatkan buku ganda; ketujuhnya atas permintaan Team Lead)  
 **Project Type:** Full-Stack Web Application  
 **Architecture:** Monorepo  
 **Team Size:** 2 Developers
@@ -75,7 +75,7 @@ Pengguna umum yang ingin mengelola koleksi buku pribadi. Sistem mendukung banyak
 | FR-08 | Update Book | Pengguna dapat mengubah informasi buku |
 | FR-09 | Delete Book | Pengguna dapat menghapus buku |
 | FR-10 | Search | Pengguna dapat mencari berdasarkan judul atau penulis (ditambahkan v1.7: penulis) |
-| FR-11 | Filter | Pengguna dapat memfilter berdasarkan status, kategori, dan tahun selesai dibaca (ditambahkan v1.10: tahun) |
+| FR-11 | Filter | Pengguna dapat memfilter berdasarkan status, kategori atau tanpa kategori, dan tahun selesai dibaca (ditambahkan v1.10: tahun; v1.13: tanpa kategori) |
 | FR-12 | Pagination | Sistem menampilkan daftar buku secara bertahap |
 | FR-15 | Sort | Pengguna dapat mengurutkan daftar buku: terbaru (bawaan), judul A–Z, penulis A–Z, terakhir selesai dibaca, atau rating tertinggi (ditambahkan v1.7; terakhir selesai v1.10; rating v1.12) |
 | FR-16 | Export CSV | Pengguna dapat mengunduh seluruh koleksinya sebagai file CSV yang bisa dibuka di spreadsheet (ditambahkan v1.8) |
@@ -109,7 +109,7 @@ Tidak ada kategori kustom maupun fitur pengelolaan kategori pada scope saat ini.
 
 | ID | Requirement | Description |
 |---|---|---|
-| FR-14 | Book Statistics | Pengguna dapat melihat ringkasan koleksinya: total buku, jumlah per status membaca, jumlah per kategori, dan jumlah yang selesai dibaca tahun ini (ditambahkan v1.10: tahun ini) |
+| FR-14 | Book Statistics | Pengguna dapat melihat ringkasan koleksinya: total buku, jumlah per status membaca, jumlah per kategori, dan jumlah yang selesai dibaca tahun ini, lalu membuka daftar buku di balik setiap angkanya (ditambahkan v1.10: tahun ini; v1.13: membuka daftar) |
 
 Ketentuan:
 - Ringkasan hanya menghitung buku milik pengguna yang login.
@@ -139,7 +139,7 @@ Ketentuan tanggal baca:
 - Mengubah status menjadi "Sedang dibaca" mengisi tanggal mulai dengan hari ini, dan menjadi "Selesai dibaca" mengisi tanggal selesai dengan hari ini. Tanggal yang sudah terisi tidak ditimpa. Keduanya bisa dikoreksi atau dikosongkan di halaman detail.
 - Untuk buku yang baru ditambahkan atau diimpor, tanggal boleh diisi tetapi **tidak** diisi otomatis, karena buku itu bisa saja sudah lama selesai dibaca.
 - Mengembalikan status ("Selesai" ke "Sedang", atau ke "Ingin dibaca") menghapus tanggal yang tidak lagi berlaku. Aplikasi menyebutkan tanggal yang akan hilang dan meminta konfirmasi lebih dulu.
-- Dashboard menampilkan "Selesai tahun ini", yang membuka daftar buku tersebut.
+- Dashboard menampilkan "Selesai tahun ini".
 - Buku yang sudah selesai sebelum v1.10 tidak punya tanggal, sehingga "Selesai tahun ini" mulai dari 0 sampai tanggalnya diisi.
 
 Ketentuan laporan cetak:
@@ -179,6 +179,25 @@ Ketentuan:
 - Semuanya ikut diekspor dan diimpor lewat CSV.
 - Buku yang dicatat sebelum v1.12 tidak berubah; data barunya kosong.
 - Belum tersedia: filter dan rata-rata rating, pencarian berdasarkan catatan atau ISBN, dan pengisian data buku otomatis dari ISBN.
+
+### 4.9 Daftar Lebih Praktis dan Buku Ganda (ditambahkan v1.13)
+
+| ID | Requirement | Description |
+|---|---|---|
+| FR-26 | Duplicate Warning | Pengguna diperingatkan sebelum menyimpan buku yang judul dan penulisnya sudah ada di koleksinya |
+| FR-27 | Books per Page | Pengguna dapat memilih jumlah buku per halaman: 10 (bawaan), 25, 50, atau 100 |
+
+Ketentuan buku ganda:
+- Buku dianggap sama bila judul **dan** penulisnya sama, tanpa membedakan huruf besar/kecil dan spasi di awal/akhir. Aturannya sama dengan impor CSV (FR-17). ISBN tidak dibandingkan.
+- Peringatan muncul di form setelah judul dan penulis diketik, beserta status buku yang sudah ada dan tautan untuk membukanya. Saat disimpan, aplikasi meminta konfirmasi.
+- Aplikasi memperingatkan, tetapi tidak melarang, karena seseorang bisa memiliki dua buku yang sama. API juga menerimanya.
+- Saat mengubah buku, pengguna hanya diperingatkan bila judul atau penulisnya diganti, bukan saat hanya huruf besar/kecil atau data lain yang berubah.
+- Belum tersedia: mencari atau menggabungkan buku ganda yang sudah tersimpan.
+
+Ketentuan daftar dan dashboard:
+- Jumlah buku per halaman diingat di browser, seperti tema (§4.5), sehingga tidak ikut ke perangkat lain. Mengubahnya kembali ke halaman 1.
+- Filter kategori memiliki pilihan "Tanpa kategori", yang juga berlaku di laporan cetak.
+- Setiap angka dan setiap kategori di dashboard, termasuk "Tanpa kategori", membuka daftar berisi buku yang dihitungnya.
 
 ## 5. Book Status
 
@@ -303,7 +322,9 @@ Rincian yang ditetapkan saat implementasi:
 | ISBN | ISBN-10 atau ISBN-13 (diawali 978 atau 979) dengan angka kontrol yang benar, atau `null`; disimpan tanpa tanda hubung dan spasi, dalam bentuk yang diisi (ISBN-10 tidak diubah menjadi ISBN-13) |
 | Karakter NUL | Dibuang dari nama, email, judul, penulis, catatan, pencarian, dan isi CSV, karena PostgreSQL tidak bisa menyimpannya |
 | Filter tahun | `finishedYear` bilangan bulat 1900–9999; hanya buku yang selesai dibaca pada tahun itu |
-| `categoryId` | Harus UUID kategori yang ada, atau kosong/`null` |
+| Filter kategori | `categoryId` berupa UUID, atau `none` untuk buku tanpa kategori; nilai lain ditolak (400) |
+| Filter judul dan penulis | `title` dan `author` dicocokkan seluruhnya (bukan sebagian seperti Search), tidak peka huruf besar/kecil; spasi di awal/akhir dihapus; tidak boleh kosong; maks. 200 dan 150 karakter; `%`, `_`, dan `\` dicocokkan apa adanya |
+| `categoryId` buku | Harus UUID kategori yang ada, atau kosong/`null` |
 | Field tidak dikenal | Ditolak (400), termasuk `userId` dari frontend |
 | Ekspor CSV | Seluruh koleksi, buku paling lama dulu; kolom `Judul, Penulis, Status, Kategori, Tanggal mulai, Tanggal selesai, Rating, Tahun terbit, Jumlah halaman, ISBN, Catatan, Ditambahkan, Terakhir diubah`; status berlabel Indonesia; ISBN ditulis dengan satu tanda hubung agar tetap berupa teks di Excel; UTF-8 dengan BOM, pemisah koma |
 | Impor CSV | Kolom wajib `Judul` dan `Penulis` (juga `Title`/`Author`); `Status` (label Indonesia atau kode), `Kategori` (nama), `Tanggal mulai`, `Tanggal selesai`, `Rating`, `Tahun terbit`, `Jumlah halaman`, `ISBN`, dan `Catatan` opsional; kolom lain diabaikan; tanggal ditulis `YYYY-MM-DD` atau format spreadsheet (`17/01/2026`, `1/17/2026`), dan tanggal yang bisa berarti dua hari berbeda ditolak; pemisah `,` atau `;`; maks. 500 buku per file. Setiap baris divalidasi seperti tambah buku; satu baris salah membatalkan seluruh impor dan pesan error menyebut nomor barisnya. Buku dengan judul dan penulis sama (tidak peka huruf besar/kecil) dengan koleksi atau baris sebelumnya dilewati; impor tidak memperbarui buku yang sudah ada. Body request maks. 2 MB |
@@ -342,6 +363,8 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 - `page`
 - `limit`
 - `search`
+- `title`
+- `author`
 - `status`
 - `categoryId`
 - `finishedYear`
@@ -372,9 +395,9 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 3. Pengguna login.
 4. Frontend mengakses endpoint privat menggunakan JWT.
 5. Pengguna melihat daftar buku dan ringkasan koleksi (dashboard).
-6. Pengguna dapat menambahkan buku.
+6. Pengguna dapat menambahkan buku, dan diperingatkan bila buku itu sudah ada di koleksinya.
 7. Pengguna dapat mengubah atau menghapus buku.
-8. Pengguna dapat mencari dan memfilter koleksi.
+8. Pengguna dapat mencari dan memfilter koleksi, juga dengan memilih angka di dashboard.
 9. Pengguna dapat memperbarui status membaca; tanggal mulai dan selesai terisi otomatis dan bisa dikoreksi.
 10. Pengguna dapat memberi rating, menulis catatan, dan mencatat tahun terbit, jumlah halaman, serta ISBN.
 11. Pengguna dapat mengekspor koleksi ke file CSV dan mengimpor buku dari file CSV.
@@ -403,6 +426,7 @@ Status per 2026-12-25 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 - [x] Daftar buku bisa dicetak sebagai laporan A4 atau disimpan sebagai PDF. *(v1.10)*
 - [x] Nama dan password bisa diganti, dan akun bisa dihapus beserta bukunya. *(v1.11)*
 - [x] Rating, catatan, tahun terbit, jumlah halaman, dan ISBN tersimpan, bisa dikosongkan lagi, dan ikut diekspor serta diimpor. *(v1.12)*
+- [x] Filter tanpa kategori, jumlah buku per halaman, angka dashboard yang membuka daftarnya, dan peringatan buku ganda berjalan. *(v1.13)*
 - [x] Statistik koleksi tersedia (`GET /books/stats`) dan ditampilkan di halaman `/dashboard`.
 - [x] Logout menghapus token.
 - [x] Data tersimpan di PostgreSQL.
@@ -449,3 +473,4 @@ Pembagian lebih rinci terdapat dalam `JOBDESK-PANJI.md` dan dokumen jobdesk fron
 | 1.10 | 2026-12-24 | Fitur baru atas permintaan Team Lead: §4.6 FR-19 tanggal mulai dan selesai baca, dan FR-20 laporan cetak bergaya invoice tanpa harga; FR-11 filter tahun selesai, FR-14 jumlah selesai tahun ini, FR-15 urutan terakhir selesai; §6.2 dua kolom baru; §7 butir 11; §8.2 aturan tanggal, filter tahun, dan CSV; §9 query parameter `finishedYear`; §10 batas riwayat membaca; §11 langkah alur; §12 dua item DoD |
 | 1.11 | 2026-12-24 | Fitur baru atas permintaan Team Lead: §4.7 FR-21 ganti nama, FR-22 ganti password, dan FR-23 hapus akun beserta bukunya; §6.1 `tokenVersion`; §6.4 hapus user; §7 butir 12 dan Logout Rule; §8.1 rate limiting untuk ganti password dan hapus akun, dan token lama tidak berlaku setelah password diganti; §8.2 aturan ganti password dan hapus akun; §9 tiga endpoint; §10 lupa password dan ganti email; §11 langkah alur; §12 item DoD |
 | 1.12 | 2026-12-25 | Fitur baru atas permintaan Team Lead: §4.8 FR-24 rating dan catatan, dan FR-25 tahun terbit, jumlah halaman, dan ISBN; FR-15 urutan rating tertinggi; §4.6 rating di laporan cetak; §6.2 lima kolom baru; §7 butir 13; §8.1 catatan ikut dilindungi dari formula; §8.2 aturan data baru, karakter NUL, dan kolom CSV; §11 langkah alur; §12 item DoD |
+| 1.13 | 2026-12-25 | Fitur baru atas permintaan Team Lead: §4.9 FR-26 peringatan buku ganda dan FR-27 jumlah buku per halaman; FR-11 filter tanpa kategori; FR-14 angka dashboard membuka daftar bukunya; §8.2 aturan filter kategori, judul, dan penulis; §9 query parameter `title` dan `author`; §11 langkah alur; §12 item DoD |
