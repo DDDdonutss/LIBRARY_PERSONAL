@@ -10,7 +10,7 @@ import { BookTable } from '@/components/BookTable';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { Pagination } from '@/components/Pagination';
 import { SuccessAlert } from '@/components/SuccessAlert';
-import { errorMessages, getBooks, updateBook } from '@/lib/api';
+import { errorMessages, updateBook } from '@/lib/api';
 import { statusChange } from '@/lib/bookInput';
 import {
   bookListHref,
@@ -26,17 +26,12 @@ import { readBooksPerPage, saveBooksPerPage, type BooksPerPage } from '@/lib/boo
 import { localToday } from '@/lib/date';
 import { rememberBookListHref } from '@/lib/navigation';
 import { dateLossWarning } from '@/lib/readingDates';
-import type { Book, BookList, BookStatus } from '@/lib/types';
+import type { Book, BookStatus } from '@/lib/types';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/ui';
 import { useBookCsv } from '@/lib/useBookCsv';
+import { useBookList } from '@/lib/useBookList';
 import { useCategories } from '@/lib/useCategories';
 import { useFinishedYears } from '@/lib/useFinishedYears';
-
-interface ListState {
-  href: string;
-  list?: BookList;
-  errors?: string[];
-}
 
 const loadingMessage = <p className="text-sm text-ink-muted">Memuat…</p>;
 
@@ -59,36 +54,15 @@ function BookListView() {
   const { categories } = useCategories();
   const [booksPerPage, setBooksPerPage] = useState(readBooksPerPage);
 
-  const [listState, setListState] = useState<ListState | null>(null);
-  const [reloadCount, setReloadCount] = useState(0);
+  const { list, errors, reloadCount, reload, replaceBook } = useBookList(query, booksPerPage);
   const finishedYears = useFinishedYears(query.finishedYear, reloadCount);
   const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [statusErrors, setStatusErrors] = useState<string[]>([]);
-  const csv = useBookCsv(() => setReloadCount((count) => count + 1));
+  const csv = useBookCsv(reload);
 
   useEffect(() => {
     rememberBookListHref(href);
   }, [href]);
-
-  useEffect(() => {
-    let active = true;
-    const requestedHref = bookListHref(query);
-    getBooks(query, booksPerPage)
-      .then((list) => {
-        if (!active) return;
-        if (isPastLastPage(list, query.page)) {
-          router.replace(bookListHref({ ...query, page: list.meta.totalPages }));
-          return;
-        }
-        setListState({ href: requestedHref, list });
-      })
-      .catch((error: unknown) => {
-        if (active) setListState({ href: requestedHref, errors: errorMessages(error) });
-      });
-    return () => {
-      active = false;
-    };
-  }, [query, booksPerPage, reloadCount, router]);
 
   function showList(changes: Partial<BookListQuery>) {
     router.push(bookListHref({ ...query, page: FIRST_PAGE, ...changes }), { scroll: false });
@@ -111,12 +85,8 @@ function BookListView() {
     setStatusErrors([]);
     try {
       const updated = await updateBook(book.id, statusChange(book, status, localToday()));
-      setListState((current) =>
-        current?.list ? { ...current, list: replaceBook(current.list, updated) } : current,
-      );
-      if (isListStale(query, book, updated)) {
-        setReloadCount((count) => count + 1);
-      }
+      replaceBook(updated);
+      if (isListStale(query, book, updated)) reload();
     } catch (error) {
       setStatusErrors(errorMessages(error));
     } finally {
@@ -124,14 +94,13 @@ function BookListView() {
     }
   }
 
-  const current = listState?.href === href ? listState : null;
-  const total = current?.list?.meta.total;
+  const total = list?.meta.total;
 
   function renderList() {
-    if (!current) return loadingMessage;
-    if (!current.list) return <ErrorAlert messages={current.errors ?? []} />;
+    if (errors) return <ErrorAlert messages={errors} />;
+    if (!list) return loadingMessage;
 
-    const { data, meta } = current.list;
+    const { data, meta } = list;
 
     if (meta.total === 0) {
       return hasActiveFilters(query) ? (
@@ -205,14 +174,6 @@ function BookListView() {
       </div>
     </div>
   );
-}
-
-function isPastLastPage(list: BookList, page: number): boolean {
-  return list.data.length === 0 && list.meta.totalPages > 0 && page > list.meta.totalPages;
-}
-
-function replaceBook(list: BookList, updated: Book): BookList {
-  return { ...list, data: list.data.map((book) => (book.id === updated.id ? updated : book)) };
 }
 
 function withoutId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
