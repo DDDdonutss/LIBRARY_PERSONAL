@@ -8,6 +8,8 @@ import type {
   BookList,
   BookStats,
   BookStatus,
+  BulkDeleteResult,
+  BulkUpdateResult,
   Category,
   DeleteBookResponse,
   ImportResult,
@@ -217,6 +219,8 @@ export interface BookInput {
   categoryId: string | null;
 }
 
+export type BulkChanges = Partial<Pick<BookInput, 'status' | 'categoryId'>>;
+
 export function getBooks(query: BookListQuery, limit?: number) {
   const params = bookListSearchParams(query);
   if (limit) params.set('limit', String(limit));
@@ -261,6 +265,17 @@ export function deleteBook(id: string) {
   return apiFetch<DeleteBookResponse>(`/books/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+}
+
+export function updateBooks(ids: string[], changes: BulkChanges) {
+  return apiFetch<BulkUpdateResult>('/books/bulk-update', {
+    method: 'POST',
+    body: { ids, ...changes },
+  });
+}
+
+export function deleteBooks(ids: string[]) {
+  return apiFetch<BulkDeleteResult>('/books/bulk-delete', { method: 'POST', body: { ids } });
 }
 
 export function getStats() {

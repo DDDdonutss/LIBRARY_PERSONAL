@@ -61,6 +61,16 @@ export interface DeleteBookResponse {
   id: string;
 }
 
+export interface BulkUpdateResult {
+  message: string;
+  updated: number;
+}
+
+export interface BulkDeleteResult {
+  message: string;
+  deleted: number;
+}
+
 export interface ImportResult {
   message: string;
   imported: number;

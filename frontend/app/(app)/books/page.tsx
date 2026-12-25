@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { startTransition, Suspense, useEffect, useMemo, useState } from 'react';
 import { BookCsvButtons } from '@/components/BookCsvButtons';
 import { BookFilters } from '@/components/BookFilters';
-import { BooksPerPageSelect } from '@/components/BooksPerPageSelect';
+import { BookListToolbar } from '@/components/BookListToolbar';
 import { BookTable } from '@/components/BookTable';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { Pagination } from '@/components/Pagination';
@@ -22,6 +22,12 @@ import {
   withoutFilters,
   type BookListQuery,
 } from '@/lib/bookListQuery';
+import {
+  EMPTY_SELECTION,
+  toggleBook,
+  togglePage,
+  type SelectionChange,
+} from '@/lib/bookSelection';
 import { readBooksPerPage, saveBooksPerPage, type BooksPerPage } from '@/lib/booksPerPage';
 import { localToday } from '@/lib/date';
 import { rememberBookListHref } from '@/lib/navigation';
@@ -54,17 +60,47 @@ function BookListView() {
   const { categories } = useCategories();
   const [booksPerPage, setBooksPerPage] = useState(readBooksPerPage);
 
-  const { list, errors, reloadCount, reload, replaceBook } = useBookList(query, booksPerPage);
+  const {
+    list,
+    errors,
+    selection,
+    reloadCount,
+    reload,
+    replaceBook,
+    changeSelection,
+    selectWholeList,
+  } = useBookList(query, booksPerPage);
   const finishedYears = useFinishedYears(query.finishedYear, reloadCount);
+  const [bulkResult, setBulkResult] = useState('');
   const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [statusErrors, setStatusErrors] = useState<string[]>([]);
-  const csv = useBookCsv(reload);
+  const csv = useBookCsv(() => reloadWithResult(''));
 
   useEffect(() => {
     rememberBookListHref(href);
   }, [href]);
 
+  function reloadWithResult(result: string) {
+    setBulkResult(result);
+    reload();
+  }
+
+  function select(change: SelectionChange) {
+    setBulkResult('');
+    changeSelection(change);
+  }
+
+  function clearSelection() {
+    changeSelection(() => EMPTY_SELECTION);
+  }
+
+  function showBulkResult(result: string) {
+    clearSelection();
+    reloadWithResult(result);
+  }
+
   function showList(changes: Partial<BookListQuery>) {
+    setBulkResult('');
     router.push(bookListHref({ ...query, page: FIRST_PAGE, ...changes }), { scroll: false });
   }
 
@@ -83,6 +119,7 @@ function BookListView() {
 
     setSavingIds((ids) => new Set(ids).add(book.id));
     setStatusErrors([]);
+    setBulkResult('');
     try {
       const updated = await updateBook(book.id, statusChange(book, status, localToday()));
       replaceBook(updated);
@@ -119,7 +156,10 @@ function BookListView() {
       <>
         <BookTable
           books={data}
+          selection={selection}
           savingIds={savingIds}
+          onToggleBook={(book) => select((selected) => toggleBook(selected, book))}
+          onTogglePage={() => select((selected) => togglePage(selected, data))}
           onStatusChange={(book, status) => void changeStatus(book, status)}
         />
         <Pagination
@@ -158,17 +198,24 @@ function BookListView() {
         categories={categories}
         finishedYears={finishedYears}
         onChange={showList}
-        onReset={() => router.push(bookListHref(withoutFilters(query)), { scroll: false })}
+        onReset={() => showList(withoutFilters(query))}
       />
 
       <ErrorAlert messages={statusErrors} />
 
       <div className="space-y-4">
-        {total !== 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-ink-muted">{total && `${total} buku`}</p>
-            <BooksPerPageSelect value={booksPerPage} onChange={changeBooksPerPage} />
-          </div>
+        {(total !== 0 || bulkResult) && (
+          <BookListToolbar
+            list={list}
+            selection={selection}
+            result={bulkResult}
+            categories={categories}
+            booksPerPage={booksPerPage}
+            onBooksPerPageChange={changeBooksPerPage}
+            onSelectWholeList={selectWholeList}
+            onClearSelection={clearSelection}
+            onBooksChanged={showBulkResult}
+          />
         )}
         {renderList()}
       </div>

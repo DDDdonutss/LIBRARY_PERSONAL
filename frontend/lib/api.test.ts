@@ -4,11 +4,13 @@ import {
   apiFetch,
   changePassword,
   deleteAccount,
+  deleteBooks,
   exportBooksCsv,
   findSameBooks,
   getAllBooks,
   getBooks,
   importBooksCsv,
+  updateBooks,
   updateProfile,
 } from './api';
 import { WHOLE_COLLECTION } from './bookListQuery';
@@ -310,6 +312,36 @@ describe('findSameBooks', () => {
       `${API_URL}/books?title=Clean+Code&author=Robert+C.+Martin`,
     );
     expect(books).toEqual([{ id: 'book-1', title: 'Clean Code' }]);
+  });
+});
+
+describe('Banyak buku sekaligus', () => {
+  const IDS = ['book-1', 'book-2'];
+
+  it('updateBooks mengirim id yang dipilih beserta perubahannya saja', async () => {
+    stubSignedInBrowser();
+    const result = { message: 'Buku berhasil diubah', updated: 2 };
+    const fetchMock = stubFetch(jsonResponse(200, result));
+
+    await expect(updateBooks(IDS, { categoryId: null })).resolves.toEqual(result);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${API_URL}/books/bulk-update`);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({ ids: IDS, categoryId: null });
+  });
+
+  it('deleteBooks mengirim id yang dipilih', async () => {
+    stubSignedInBrowser();
+    const result = { message: 'Buku berhasil dihapus', deleted: 2 };
+    const fetchMock = stubFetch(jsonResponse(200, result));
+
+    await expect(deleteBooks(IDS)).resolves.toEqual(result);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${API_URL}/books/bulk-delete`);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({ ids: IDS });
   });
 });
 
