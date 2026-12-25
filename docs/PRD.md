@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
 # Personal Library Management
 
-**Version:** 1.13  
-**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; v1.10 menambahkan tanggal baca dan laporan cetak; v1.11 menambahkan pengelolaan akun; v1.12 menambahkan rating, catatan, dan data terbitan buku; v1.13 membuat daftar buku dan dashboard lebih praktis, dan memperingatkan buku ganda; ketujuhnya atas permintaan Team Lead)  
+**Version:** 1.14  
+**Status:** Final — Baseline Pengembangan (v1.1 menambahkan keputusan implementasi backend; v1.2 memperbaiki aturan validasi nama dan memasukkan statistik dashboard sederhana ke scope atas permintaan mentor; v1.3 memfinalkan daftar kategori dan akses `GET /categories`; v1.4–v1.5 merinci aturan validasi hasil hardening backend tanpa mengubah scope; v1.6 menambahkan rate limiting login/register; v1.7 menambahkan urutan daftar buku dan pencarian berdasarkan penulis; v1.8 menambahkan ekspor dan impor CSV; v1.9 menambahkan pilihan tema terang atau gelap; v1.10 menambahkan tanggal baca dan laporan cetak; v1.11 menambahkan pengelolaan akun; v1.12 menambahkan rating, catatan, dan data terbitan buku; v1.13 membuat daftar buku dan dashboard lebih praktis, dan memperingatkan buku ganda; v1.14 menambahkan perubahan dan penghapusan banyak buku sekaligus; kedelapannya atas permintaan Team Lead)  
 **Project Type:** Full-Stack Web Application  
 **Architecture:** Monorepo  
 **Team Size:** 2 Developers
@@ -136,7 +136,7 @@ Ketentuan:
 | FR-20 | Print Report | Pengguna dapat mencetak daftar buku sebagai laporan bergaya invoice, atau menyimpannya sebagai PDF |
 
 Ketentuan tanggal baca:
-- Mengubah status menjadi "Sedang dibaca" mengisi tanggal mulai dengan hari ini, dan menjadi "Selesai dibaca" mengisi tanggal selesai dengan hari ini. Tanggal yang sudah terisi tidak ditimpa. Keduanya bisa dikoreksi atau dikosongkan di halaman detail.
+- Mengubah status menjadi "Sedang dibaca" mengisi tanggal mulai dengan hari ini, dan menjadi "Selesai dibaca" mengisi tanggal selesai dengan hari ini. Tanggal yang sudah terisi tidak ditimpa. Keduanya bisa dikoreksi atau dikosongkan di halaman detail. Mengubah status banyak buku sekaligus tidak mengisi tanggal (§4.10).
 - Untuk buku yang baru ditambahkan atau diimpor, tanggal boleh diisi tetapi **tidak** diisi otomatis, karena buku itu bisa saja sudah lama selesai dibaca.
 - Mengembalikan status ("Selesai" ke "Sedang", atau ke "Ingin dibaca") menghapus tanggal yang tidak lagi berlaku. Aplikasi menyebutkan tanggal yang akan hilang dan meminta konfirmasi lebih dulu.
 - Dashboard menampilkan "Selesai tahun ini".
@@ -198,6 +198,27 @@ Ketentuan daftar dan dashboard:
 - Jumlah buku per halaman diingat di browser, seperti tema (§4.5), sehingga tidak ikut ke perangkat lain. Mengubahnya kembali ke halaman 1.
 - Filter kategori memiliki pilihan "Tanpa kategori", yang juga berlaku di laporan cetak.
 - Setiap angka dan setiap kategori di dashboard, termasuk "Tanpa kategori", membuka daftar berisi buku yang dihitungnya.
+
+### 4.10 Ubah dan Hapus Banyak Buku Sekaligus (ditambahkan v1.14)
+
+| ID | Requirement | Description |
+|---|---|---|
+| FR-28 | Bulk Update | Pengguna dapat mengubah status, kategori, atau keduanya untuk banyak buku sekaligus |
+| FR-29 | Bulk Delete | Pengguna dapat menghapus banyak buku sekaligus |
+
+Ketentuan memilih buku:
+- Buku dipilih dengan kotak centang di daftar, satu per satu atau satu halaman sekaligus. Setelah satu halaman dipilih, aplikasi menawarkan "Pilih semua", yaitu semua buku yang cocok dengan pencarian dan filter, termasuk di halaman lain. Paling banyak 5.000 buku sekali pilih.
+- Pilihan dikosongkan setiap kali daftarnya berganti (halaman, pencarian, filter, urutan, atau jumlah per halaman), supaya buku yang tidak lagi terlihat tidak ikut berubah atau terhapus tanpa disadari.
+
+Ketentuan mengubah:
+- Yang bisa diubah sekaligus hanya status dan kategori, termasuk mengosongkan kategori.
+- Status baru menghapus tanggal baca yang tidak lagi berlaku (§7 butir 11). Sebelum disimpan, aplikasi menyebutkan berapa buku yang akan kehilangan tanggalnya.
+- Berbeda dengan mengubah satu buku (§4.6), tanggal **tidak** diisi otomatis. Banyak buku biasanya diubah sekaligus untuk merapikan koleksi lama atau hasil impor, sehingga tanggal hari ini akan membuat "Selesai tahun ini" keliru. Aplikasi menyebutkan berapa buku yang tanggalnya tetap kosong.
+
+Ketentuan menghapus:
+- Aplikasi meminta konfirmasi yang menyebutkan jumlah bukunya. Buku yang dihapus tidak bisa dikembalikan, sehingga aplikasi mengingatkan untuk mengekspor CSV lebih dulu.
+
+Untuk keduanya, permintaan yang gagal tidak mengubah satu buku pun. Buku yang sudah tidak ada, mis. karena dihapus di tab lain, dilewati dan jumlahnya disebutkan.
 
 ## 5. Book Status
 
@@ -325,6 +346,7 @@ Rincian yang ditetapkan saat implementasi:
 | Filter kategori | `categoryId` berupa UUID, atau `none` untuk buku tanpa kategori; nilai lain ditolak (400) |
 | Filter judul dan penulis | `title` dan `author` dicocokkan seluruhnya (bukan sebagian seperti Search), tidak peka huruf besar/kecil; spasi di awal/akhir dihapus; tidak boleh kosong; maks. 200 dan 150 karakter; `%`, `_`, dan `\` dicocokkan apa adanya |
 | `categoryId` buku | Harus UUID kategori yang ada, atau kosong/`null` |
+| Ubah dan hapus banyak buku | `ids` berisi 1–5.000 UUID, dan ID yang berulang dihitung sekali; buku yang tidak ada atau milik pengguna lain dilewati, bukan ditolak. Ubah menerima `status`, `categoryId` (UUID atau `null`), atau keduanya; tanpa keduanya ditolak (400) |
 | Field tidak dikenal | Ditolak (400), termasuk `userId` dari frontend |
 | Ekspor CSV | Seluruh koleksi, buku paling lama dulu; kolom `Judul, Penulis, Status, Kategori, Tanggal mulai, Tanggal selesai, Rating, Tahun terbit, Jumlah halaman, ISBN, Catatan, Ditambahkan, Terakhir diubah`; status berlabel Indonesia; ISBN ditulis dengan satu tanda hubung agar tetap berupa teks di Excel; UTF-8 dengan BOM, pemisah koma |
 | Impor CSV | Kolom wajib `Judul` dan `Penulis` (juga `Title`/`Author`); `Status` (label Indonesia atau kode), `Kategori` (nama), `Tanggal mulai`, `Tanggal selesai`, `Rating`, `Tahun terbit`, `Jumlah halaman`, `ISBN`, dan `Catatan` opsional; kolom lain diabaikan; tanggal ditulis `YYYY-MM-DD` atau format spreadsheet (`17/01/2026`, `1/17/2026`), dan tanggal yang bisa berarti dua hari berbeda ditolak; pemisah `,` atau `;`; maks. 500 buku per file. Setiap baris divalidasi seperti tambah buku; satu baris salah membatalkan seluruh impor dan pesan error menyebut nomor barisnya. Buku dengan judul dan penulis sama (tidak peka huruf besar/kecil) dengan koleksi atau baris sebelumnya dilewati; impor tidak memperbarui buku yang sudah ada. Body request maks. 2 MB |
@@ -352,6 +374,8 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 - `GET /books/stats`
 - `GET /books/export`
 - `POST /books/import`
+- `POST /books/bulk-update`
+- `POST /books/bulk-delete`
 - `GET /books/:id`
 - `PATCH /books/:id`
 - `DELETE /books/:id`
@@ -396,7 +420,7 @@ Detail request, response, dan error setiap endpoint ada di `docs/API-CONTRACT.md
 4. Frontend mengakses endpoint privat menggunakan JWT.
 5. Pengguna melihat daftar buku dan ringkasan koleksi (dashboard).
 6. Pengguna dapat menambahkan buku, dan diperingatkan bila buku itu sudah ada di koleksinya.
-7. Pengguna dapat mengubah atau menghapus buku.
+7. Pengguna dapat mengubah atau menghapus buku, satu per satu atau banyak sekaligus.
 8. Pengguna dapat mencari dan memfilter koleksi, juga dengan memilih angka di dashboard.
 9. Pengguna dapat memperbarui status membaca; tanggal mulai dan selesai terisi otomatis dan bisa dikoreksi.
 10. Pengguna dapat memberi rating, menulis catatan, dan mencatat tahun terbit, jumlah halaman, serta ISBN.
@@ -427,6 +451,7 @@ Status per 2026-12-25 (bukti: `docs/IMPLEMENTATION-LOG.md`):
 - [x] Nama dan password bisa diganti, dan akun bisa dihapus beserta bukunya. *(v1.11)*
 - [x] Rating, catatan, tahun terbit, jumlah halaman, dan ISBN tersimpan, bisa dikosongkan lagi, dan ikut diekspor serta diimpor. *(v1.12)*
 - [x] Filter tanpa kategori, jumlah buku per halaman, angka dashboard yang membuka daftarnya, dan peringatan buku ganda berjalan. *(v1.13)*
+- [x] Status dan kategori banyak buku bisa diubah sekaligus, dan banyak buku bisa dihapus sekaligus. *(v1.14)*
 - [x] Statistik koleksi tersedia (`GET /books/stats`) dan ditampilkan di halaman `/dashboard`.
 - [x] Logout menghapus token.
 - [x] Data tersimpan di PostgreSQL.
@@ -474,3 +499,4 @@ Pembagian lebih rinci terdapat dalam `JOBDESK-PANJI.md` dan dokumen jobdesk fron
 | 1.11 | 2026-12-24 | Fitur baru atas permintaan Team Lead: §4.7 FR-21 ganti nama, FR-22 ganti password, dan FR-23 hapus akun beserta bukunya; §6.1 `tokenVersion`; §6.4 hapus user; §7 butir 12 dan Logout Rule; §8.1 rate limiting untuk ganti password dan hapus akun, dan token lama tidak berlaku setelah password diganti; §8.2 aturan ganti password dan hapus akun; §9 tiga endpoint; §10 lupa password dan ganti email; §11 langkah alur; §12 item DoD |
 | 1.12 | 2026-12-25 | Fitur baru atas permintaan Team Lead: §4.8 FR-24 rating dan catatan, dan FR-25 tahun terbit, jumlah halaman, dan ISBN; FR-15 urutan rating tertinggi; §4.6 rating di laporan cetak; §6.2 lima kolom baru; §7 butir 13; §8.1 catatan ikut dilindungi dari formula; §8.2 aturan data baru, karakter NUL, dan kolom CSV; §11 langkah alur; §12 item DoD |
 | 1.13 | 2026-12-25 | Fitur baru atas permintaan Team Lead: §4.9 FR-26 peringatan buku ganda dan FR-27 jumlah buku per halaman; FR-11 filter tanpa kategori; FR-14 angka dashboard membuka daftar bukunya; §8.2 aturan filter kategori, judul, dan penulis; §9 query parameter `title` dan `author`; §11 langkah alur; §12 item DoD |
+| 1.14 | 2026-12-25 | Fitur baru atas permintaan Team Lead: §4.10 FR-28 ubah dan FR-29 hapus banyak buku sekaligus; §4.6 pengecualian pengisian tanggal otomatis; §8.2 aturan `ids`; §9 dua endpoint; §11 langkah alur; §12 item DoD |

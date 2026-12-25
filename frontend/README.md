@@ -1,6 +1,6 @@
 # Personal Library Management — Frontend
 
-Website Next.js untuk Personal Library Management: daftar akun, masuk, kelola koleksi buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status, tanggal baca, rating, catatan, dan data terbitan, ekspor dan impor CSV, cetak laporan, peringatan buku ganda), dashboard ringkasan, dan halaman akun (ganti nama, ganti password, hapus akun), dengan tema terang, gelap, atau mengikuti tema perangkat. Semua data diambil dari backend REST API di folder `backend/`.
+Website Next.js untuk Personal Library Management: daftar akun, masuk, kelola koleksi buku (cari judul atau penulis, filter, urutkan, pindah halaman, ubah status, ubah dan hapus banyak buku sekaligus, tanggal baca, rating, catatan, dan data terbitan, ekspor dan impor CSV, cetak laporan, peringatan buku ganda), dashboard ringkasan, dan halaman akun (ganti nama, ganti password, hapus akun), dengan tema terang, gelap, atau mengikuti tema perangkat. Semua data diambil dari backend REST API di folder `backend/`.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · ESLint
 
@@ -45,7 +45,7 @@ Buka **`http://localhost:3000`** (bukan `127.0.0.1:3000`).
 | `npm run build` | Build produksi, termasuk pemeriksaan TypeScript |
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | ESLint (aturan Next.js, React Hooks, dan TypeScript) |
-| `npm test` | Unit test Vitest untuk fungsi di `lib/` (271 tes) |
+| `npm test` | Unit test Vitest untuk fungsi di `lib/` (295 tes) |
 
 ## 4. Halaman
 
@@ -54,7 +54,7 @@ Buka **`http://localhost:3000`** (bukan `127.0.0.1:3000`).
 | `/` | Mengarahkan ke `/books` atau `/login` | — |
 | `/register` | Daftar akun; setelah berhasil langsung masuk. Pengguna yang sudah masuk diarahkan ke `/books` | Tidak |
 | `/login` | Masuk; setelah berhasil kembali ke halaman asal (`?next=`). Pengguna yang sudah masuk langsung diarahkan | Tidak |
-| `/books` | Daftar buku: cari judul atau penulis, filter status, kategori (termasuk "Tanpa kategori"), dan tahun selesai, urutkan (Terbaru, Judul A–Z, Penulis A–Z, Terakhir selesai, Rating tertinggi), pindah halaman, pilih jumlah buku per halaman, ganti status. Pencarian, filter, urutan, dan halaman tersimpan di alamat, mis. `/books?status=READING&sort=title&page=2`. "Hapus filter" mengosongkan pencarian dan filter, tetapi urutan tetap. Tombol "Ekspor CSV", "Impor CSV", dan "Cetak" (lihat di bawah) | Ya |
+| `/books` | Daftar buku: cari judul atau penulis, filter status, kategori (termasuk "Tanpa kategori"), dan tahun selesai, urutkan (Terbaru, Judul A–Z, Penulis A–Z, Terakhir selesai, Rating tertinggi), pindah halaman, pilih jumlah buku per halaman, ganti status, ubah atau hapus banyak buku sekaligus. Pencarian, filter, urutan, dan halaman tersimpan di alamat, mis. `/books?status=READING&sort=title&page=2`. "Hapus filter" mengosongkan pencarian dan filter, tetapi urutan tetap. Tombol "Ekspor CSV", "Impor CSV", dan "Cetak" (lihat di bawah) | Ya |
 | `/books/new` | Tambah buku; tanggal baca, rating, catatan, dan data terbitan opsional. Memperingatkan bila bukunya sudah ada | Ya |
 | `/books/[id]` | Detail, ubah, dan hapus buku | Ya |
 | `/books/print` | Pratinjau laporan dari daftar yang sedang ditampilkan. Memakai parameter alamat yang sama dengan `/books`, mis. `/books/print?finishedYear=2026` | Ya |
@@ -90,6 +90,14 @@ Setiap halaman punya judul tab sendiri, mis. "Daftar Buku · Personal Library".
 
 - Pilihannya 10 (bawaan), 25, 50, atau 100, di kanan atas tabel. Mengubahnya kembali ke halaman 1.
 - Pilihan disimpan di `localStorage` dengan kunci `booksPerPage`, bukan di alamat. Karena itu pilihannya tetap berlaku saat daftar dibuka dari menu atau dashboard, setelah dimuat ulang, dan setelah keluar, tetapi tidak ikut ke perangkat lain.
+
+### Ubah dan hapus banyak buku
+
+- Centang buku di Daftar Buku, atau centang kotak di judul kolom untuk satu halaman penuh. Bilah di atas tabel menampilkan jumlahnya beserta tombol "Ubah", "Hapus", dan "Batal", dan tetap terlihat saat daftar digulir.
+- Setelah satu halaman penuh dipilih muncul "Pilih semua 250 buku", yang memilih semua buku yang cocok dengan pencarian dan filter, termasuk di halaman lain. Bila daftarnya berisi lebih dari 5.000 buku, persempit dulu dengan filter.
+- "Ubah" membuka dialog untuk status dan kategori. Yang dibiarkan "Tidak diubah" tetap seperti semula. Dialog menyebutkan berapa buku yang akan kehilangan tanggal bacanya, dan berapa yang tanggalnya tetap kosong: berbeda dengan mengganti status satu buku, tanggal hari ini **tidak** diisi otomatis.
+- "Hapus" meminta konfirmasi. Buku yang dihapus tidak bisa dikembalikan, jadi ekspor CSV lebih dulu bila perlu.
+- Pilihan dikosongkan setiap kali daftarnya dimuat ulang: saat halaman, pencarian, filter, urutan, atau jumlah per halaman berganti, setelah impor CSV, dan saat sebuah buku tidak lagi cocok dengan filter karena statusnya diganti.
 
 ### Cetak laporan
 
@@ -137,6 +145,7 @@ frontend/
 │       ├── books/         # Daftar (page.tsx), tambah (new/), detail-ubah-hapus ([id]/), laporan cetak (print/)
 │       └── dashboard/     # Ringkasan dari GET /books/stats
 ├── components/            # AppHeader, AuthCard, BookForm, BookFilters, BookTable, BookReport, Pagination,
+│                          # BookListToolbar (jumlah buku, pilihan, dan hasilnya), SelectionCheckbox, BulkActions, BulkEditDialog,
 │                          # BooksPerPageSelect, StatCard (angka di dashboard), BackToBookListLink, BookCsvButtons,
 │                          # ErrorAlert, SuccessAlert, WarningAlert, SameBookWarning (buku yang sudah ada),
 │                          # InputField (label + isian + petunjuk), PasswordField, RatingField, RatingStars, StarIcon,
@@ -148,6 +157,9 @@ frontend/
 │   ├── currentUser.ts     # User yang sedang masuk, dibagikan layout (app) ke halaman di dalamnya
 │   ├── useSubmission.ts   # Pengiriman form: pesan error dan status sedang mengirim
 │   ├── bookListQuery.ts   # Pencarian, filter, dan halaman daftar buku ↔ alamat (URL)
+│   ├── useBookList.ts     # Memuat daftar buku sesuai alamat, beserta buku yang dipilih
+│   ├── bookSelection.ts   # Memilih dan membatalkan pilihan: satu buku, satu halaman, seluruh daftar
+│   ├── bulkEdit.ts        # Ubah dan hapus banyak buku: body request, keterangan tanggal, konfirmasi, ringkasan hasil
 │   ├── bookInput.ts       # Isian form buku ↔ body request (trim, "Tanpa kategori" = null, perubahan status)
 │   ├── booksPerPage.ts    # Pilihan jumlah buku per halaman dan penyimpanannya di browser
 │   ├── sameBook.ts        # Kapan dua buku dianggap sama, dan konfirmasi sebelum menyimpan buku ganda
@@ -194,6 +206,8 @@ frontend/
 - "Tanpa kategori" ditulis `none` hanya di alamat dan di filter `GET /books`. Di body request nilainya tetap `null`.
 - Jumlah buku per halaman dan nomor halaman diganti dalam satu transisi React. Bila dipisah, terkirim permintaan untuk gabungan yang salah, mis. halaman 25 dengan 100 buku per halaman, dan pengguna berakhir di halaman terakhir, bukan halaman 1.
 - Mengganti status buku memuat ulang daftar bila buku itu tidak lagi cocok dengan filter status atau tahun, atau berpindah tempat di urutan "Terakhir selesai".
+- Buku yang dipilih disimpan bersama daftar yang dimuat (`useBookList`), sehingga ikut kosong saat daftarnya dimuat ulang. Yang dikirim ke API selalu ID buku yang dipilih, bukan filternya, agar buku yang baru ditambahkan di tab lain tidak ikut berubah atau terhapus.
+- Tinggi bilah di atas tabel sama sebelum dan sesudah kotak pertama dicentang, agar tabel tidak bergeser dan klik berikutnya tidak meleset. Setelah "Batal" atau "Hapus" di bilah itu, dan setelah "Simpan perubahan" di dialog, fokus keyboard dipindah ke tulisan di bilah, karena tombol yang baru ditekan sudah tidak ada.
 - Tanggal baca (`YYYY-MM-DD`) tidak pernah diubah ke zona waktu lokal. "Hari ini" selalu dari `localToday()`, bukan dari `toISOString()`, yang di Indonesia masih menunjukkan kemarin sampai pukul 07.00.
 - ID kategori selalu diambil dari `GET /categories`, tidak pernah ditulis di kode.
 - Teks dari pengguna ditampilkan sebagai teks biasa React, tanpa `dangerouslySetInnerHTML`. Nama, judul, dan catatan memakai `wrap-anywhere`, agar teks panjang tanpa spasi tidak melebarkan halaman.
@@ -204,7 +218,7 @@ frontend/
 
 ## 7. Pengujian
 
-`npm test` menjalankan 271 unit test (Vitest) untuk validasi form, pemeriksaan ISBN, klien API (token, timeout, 401, 413, 429, alamat API, ekspor dan impor CSV, pengambilan semua halaman), parameter daftar buku di alamat (termasuk urutan, tahun selesai, dan tanpa kategori), jumlah buku per halaman, buku yang sama dan konfirmasinya, tanggal baca, isi laporan cetak, alamat Masuk dan daftar buku terakhir, akhir sesi, konversi form buku, nama file ekspor, pemeriksaan dan pembacaan file impor, ringkasan impor, serta pilihan tema (membaca, menyimpan, memasang, dan skrip `<head>`). CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
+`npm test` menjalankan 295 unit test (Vitest) untuk validasi form, pemeriksaan ISBN, klien API (token, timeout, 401, 413, 429, alamat API, ekspor dan impor CSV, pengambilan semua halaman), parameter daftar buku di alamat (termasuk urutan, tahun selesai, dan tanpa kategori), jumlah buku per halaman, pilihan buku, ubah dan hapus banyak buku, buku yang sama dan konfirmasinya, tanggal baca, isi laporan cetak, alamat Masuk dan daftar buku terakhir, akhir sesi, konversi form buku, nama file ekspor, pemeriksaan dan pembacaan file impor, ringkasan impor, serta pilihan tema (membaca, menyimpan, memasang, dan skrip `<head>`). CI GitHub Actions menjalankan `npm run lint`, `npm test`, dan `npm run build` pada setiap pull request.
 
 Sebelum membuat PR, jalankan ketiga perintah itu, lalu uji manual:
 
@@ -221,6 +235,8 @@ Sebelum membuat PR, jalankan ketiga perintah itu, lalu uji manual:
 11. Klik setiap angka dan setiap kategori di dashboard → jumlah buku di daftarnya sama, dan filternya sudah terpilih.
 12. Buka halaman terakhir → pilih 100 buku per halaman → kembali ke halaman 1 → muat ulang, lalu buka lagi dari menu: pilihannya tetap.
 13. Tambah buku yang sudah ada dengan huruf besar/kecil berbeda → muncul peringatan → simpan → "Batal": tidak ada yang tersimpan dan isian form tetap ada.
+14. Centang satu halaman penuh → "Pilih semua" → lepas satu buku → "Ubah" menjadi "Sedang dibaca" → dialog menyebutkan tanggal yang akan terhapus → simpan: semuanya berubah kecuali buku yang dilepas.
+15. Buka halaman terakhir → centang semua bukunya → "Hapus" → "Batal" tidak menghapus apa pun, "OK" menghapus dan membuka halaman sebelumnya → centang satu buku → pindah halaman: pilihannya kosong.
 
 Hasil uji terakhir dicatat di [`docs/IMPLEMENTATION-LOG.md`](../docs/IMPLEMENTATION-LOG.md).
 

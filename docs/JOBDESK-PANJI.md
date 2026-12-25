@@ -2,8 +2,8 @@
 # Backend, Database & Integration Developer
 
 **Project:** Personal Library Management  
-**Version:** 1.17  
-**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.17 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
+**Version:** 1.18  
+**Status:** Final — Baseline Tanggung Jawab (v1.1–v1.18 menyinkronkan dengan hasil implementasi backend dan frontend; lihat Riwayat Revisi)  
 **Role:** Team Lead, Backend Developer, Database Developer, Integration Developer
 
 ---
@@ -63,6 +63,7 @@ Mengimplementasikan:
 - Get Book Detail.
 - Update Book.
 - Delete Book.
+- Ubah status dan kategori, atau hapus, banyak buku sekaligus.
 - Search berdasarkan judul atau penulis.
 - Filter status.
 - Filter kategori, termasuk buku tanpa kategori.
@@ -193,6 +194,10 @@ Base path: `/api/v1` (lokal: `http://localhost:3001/api/v1`).
 | BE-11 | Update Profile | PATCH /api/v1/auth/me | ✅ |
 | BE-12 | Change Password | POST /api/v1/auth/change-password | ✅ |
 | BE-13 | Delete Account | POST /api/v1/auth/delete-account | ✅ |
+| BE-14 | Export CSV | GET /api/v1/books/export | ✅ |
+| BE-15 | Import CSV | POST /api/v1/books/import | ✅ |
+| BE-16 | Bulk Update Books | POST /api/v1/books/bulk-update | ✅ |
+| BE-17 | Bulk Delete Books | POST /api/v1/books/bulk-delete | ✅ |
 
 Semua endpoint buku memerlukan autentikasi. `GET /categories` juga memerlukan autentikasi (dikonfirmasi tim 2026-11-15, issue #11: kategori tidak dibutuhkan sebelum login). Daftar 6 kategori seed (Fiction, Science, Technology, History, Education, Other) bersifat final.
 
@@ -243,6 +248,7 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 - Detail response.
 - Update request dan response.
 - Delete response.
+- Bulk update dan bulk delete request dan response.
 - Stats response (dashboard).
 - Export CSV response dan import CSV request/response.
 
@@ -261,11 +267,11 @@ Panji harus menyediakan dokumentasi berikut. **Status: tersedia lengkap di `docs
 
 ### Error Handling
 Gunakan HTTP status yang sesuai:
-- 200 OK — GET, login, PATCH, DELETE, impor CSV, ganti password, hapus akun
+- 200 OK — GET, login, PATCH, DELETE, impor CSV, ubah dan hapus banyak buku, ganti password, hapus akun
 - 201 Created — register, create book
 - 400 Bad Request — validasi gagal, field tidak dikenal, ID bukan UUID, kategori tidak ada, password saat ini salah
 - 401 Unauthorized — token tidak ada/tidak valid, kredensial login salah
-- 404 Not Found — buku tidak ada **atau milik user lain**
+- 404 Not Found — buku tidak ada **atau milik user lain** (dilewati saat mengubah atau menghapus banyak buku)
 - 409 Conflict — email sudah terdaftar
 - 413 Payload Too Large — body JSON lebih dari 2 MB
 - 429 Too Many Requests — percobaan login, register, ganti password, atau hapus akun melebihi batas
@@ -277,7 +283,7 @@ Rancangan awal di versi 1.0 diikuti; struktur di bawah adalah hasil implementasi
 
 ```text
 backend/
-├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV, 09 Reading Dates, 10 Account, 11 Book Details, 12 Uncategorized and Same Book
+├── bruno/                       # Koleksi Bruno: 01 Auth, 02 Categories, 03 Books, 04 Ownership, 05 Stats, 06 Hardening, 07 Sort and Search, 08 CSV, 09 Reading Dates, 10 Account, 11 Book Details, 12 Uncategorized and Same Book, 13 Bulk Changes
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/              # 20261113060551_init, 20261223165400_add_reading_dates, 20261223180500_add_token_version, 20261225055800_add_book_details
@@ -313,7 +319,7 @@ backend/
 │   │   ├── isbn.ts              # Merapikan, memeriksa, dan menulis ISBN (+ spec)
 │   │   ├── book-csv.ts          # Kolom, validasi baris, dan duplikat impor (+ spec)
 │   │   ├── csv/                 # csv.ts (RFC 4180), csv-date.ts (tanggal ISO dan spreadsheet) (+ spec)
-│   │   ├── dto/                 # optional-book-fields (dipakai create-book dan update-book), query-books (+ spec)
+│   │   ├── dto/                 # optional-book-fields (dipakai create-book dan update-book), query-books, book-ids (dipakai bulk-update-books) (+ spec)
 │   │   └── validators/          # is-isbn.ts, is-published-year.ts
 │   ├── categories/
 │   │   ├── categories.controller.ts
@@ -435,7 +441,7 @@ Urutan pengerjaan aktual: Category API dikerjakan **sebelum** Book Management, k
 
 ## 11. Testing Checklist
 
-Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 179 request / 297 tes), e2e test (`npm run test:e2e`, 144 tes), dan unit test (`npm test`, 274 tes: `AuthService`, `AccountService`, `BooksService` termasuk pencarian dan urutan, nilai `sort`, `title`, `author`, `categoryId`, dan `finishedYear`, aturan tanggal baca, aturan rating, catatan, dan data terbitan, pembaca dan penulis CSV beserta tanggalnya, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
+Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 202 request / 336 tes), e2e test (`npm run test:e2e`, 163 tes), dan unit test (`npm test`, 299 tes: `AuthService`, `AccountService`, `BooksService` termasuk pencarian, urutan, serta ubah dan hapus banyak buku, nilai `sort`, `title`, `author`, `categoryId`, dan `finishedYear`, aturan tanggal baca, aturan rating, catatan, dan data terbitan, pembaca dan penulis CSV beserta tanggalnya, `JWT_SECRET`, `JWT_EXPIRES_IN`, `AUTH_RATE_LIMIT_PER_MINUTE`, validasi token, normalisasi email, batas `page`, pemetaan error Prisma). Unit dan e2e test backend, serta lint, unit test, dan build frontend, berjalan otomatis di CI GitHub Actions (`.github/workflows/ci.yml`) pada setiap pull request ke `main`. Bukti per item ada di `docs/IMPLEMENTATION-LOG.md`.
 
 ### Authentication
 - [x] Register berhasil.
@@ -458,6 +464,7 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 179 request / 29
 - [x] Get detail berhasil.
 - [x] Update berhasil.
 - [x] Delete berhasil.
+- [x] Ubah dan hapus banyak buku sekaligus berhasil. *(status dan kategori; tanggal yang tidak lagi berlaku dihapus dan tidak ada yang diisi otomatis; ID berulang dihitung sekali; 5.000 ID diterima; ID bukan UUID atau tanpa perubahan → 400 dan tidak ada buku yang berubah)*
 - [x] Search berhasil. *(judul atau penulis; `%`, `_`, `\` dicari apa adanya)*
 - [x] Sort berhasil. *(`newest`, `title`, `author`, `finished`, `rating`; nilai lain → 400)*
 - [x] Filter berhasil. *(status, kategori, tanpa kategori, judul dan penulis yang sama, dan tahun selesai termasuk 1 Januari dan 31 Desember)*
@@ -474,6 +481,7 @@ Semua item diverifikasi dengan koleksi Bruno (`backend/bruno/`, 179 request / 29
 - [x] Pengguna A tidak dapat membaca buku pengguna B.
 - [x] Pengguna A tidak dapat mengubah buku pengguna B.
 - [x] Pengguna A tidak dapat menghapus buku pengguna B.
+- [x] Ubah dan hapus banyak buku melewati buku pengguna lain dan tidak menghitungnya.
 - [x] Ekspor hanya memuat buku milik sendiri; impor selalu masuk ke akun pemilik token.
 
 ### Category
@@ -552,3 +560,4 @@ Mulai 2026-11-15, pekerjaan yang masih terbuka dilacak sebagai GitHub Issue (#9�
 | 1.15 | 2026-12-24 | Fitur kelola akun (PRD v1.11): §2C tanggung jawab; §4 kolom `tokenVersion` dan migration baru; §5 BE-11 sampai BE-13; §6 token lama ditolak, password saat ini, dan rate limiting; §7 kontrak dan status 429; §8 file baru dan folder Bruno `10 Account`; §9 keterangan `AUTH_RATE_LIMIT_PER_MINUTE`; §11 jumlah tes dan checklist akun; §13 beberapa fitur dalam satu PR |
 | 1.16 | 2026-12-25 | Fitur rating, catatan, dan data terbitan (PRD v1.12): §2D cakupan Book Management API; §4 lima kolom dan migration baru; §7 `sort=rating`; §8 file baru dan folder Bruno `11 Book Details`; §11 jumlah tes dan checklist |
 | 1.17 | 2026-12-25 | Fitur daftar lebih praktis (PRD v1.13): §2D filter tanpa kategori serta judul dan penulis yang sama; §7 query parameter `title`, `author`, dan `categoryId=none`; §8 folder Bruno `12 Uncategorized and Same Book`; §11 jumlah tes dan checklist |
+| 1.18 | 2026-12-25 | Fitur ubah dan hapus banyak buku sekaligus (PRD v1.14): §2D cakupan Book Management API; §5 BE-16 dan BE-17, serta BE-14 dan BE-15 (ekspor dan impor CSV) yang belum tercantum; §7 kontrak; §8 file DTO dan folder Bruno `13 Bulk Changes`; §11 jumlah tes dan checklist |

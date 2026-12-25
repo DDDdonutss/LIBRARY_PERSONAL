@@ -1,10 +1,10 @@
 # API Contract
 # Personal Library Management — Backend REST API
 
-**Status:** Lengkap untuk scope PRD v1.13 — diperbarui setiap kali endpoint berubah.
+**Status:** Lengkap untuk scope PRD v1.14 — diperbarui setiap kali endpoint berubah.
 **Pemilik:** Panji (Backend). Perubahan kontrak wajib diinformasikan ke Frontend Developer.
 
-Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 179 request / 297 tes) dan e2e test (`npm run test:e2e`, 144 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 274 tes) mencakup ganti nama, ganti password, dan hapus akun (§2.5–§2.7), aturan tanggal baca, rating, catatan, dan data terbitan (§4.2), logika `GET /books/stats`, pencarian, filter tahun, kategori, judul, dan penulis, serta urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
+Setiap endpoint di dokumen ini sudah **diimplementasikan dan lolos uji** koleksi Bruno (`backend/bruno/`, 202 request / 336 tes) dan e2e test (`npm run test:e2e`, 163 tes), kecuali ditandai lain; unit dan e2e test juga berjalan otomatis di CI (GitHub Actions) pada setiap pull request. Unit test (`npm test`, 299 tes) mencakup ganti nama, ganti password, dan hapus akun (§2.5–§2.7), aturan tanggal baca, rating, catatan, dan data terbitan (§4.2), logika `GET /books/stats`, pencarian, filter tahun, kategori, judul, dan penulis, serta urutan `GET /books` (§4.4), pembacaan dan penulisan CSV (§4.9, §4.10), perubahan dan penghapusan banyak buku (§4.11, §4.12), konfigurasi `JWT_EXPIRES_IN` dan rate limiting (§2.4), validasi token (§1.3), normalisasi email, batas `page`, dan pemetaan error database (§1.5).
 
 ---
 
@@ -363,7 +363,7 @@ ID di atas hanya contoh; ID sebenarnya dibuat saat seed dan berbeda di setiap da
 
 Semua endpoint buku 🔒 membutuhkan login. Setiap user **hanya** dapat melihat dan mengelola bukunya sendiri; pemilik buku ditentukan dari token, bukan dari body request.
 
-Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`), sehingga frontend tidak bisa mengetahui keberadaan buku user lain.
+Buku milik user lain diperlakukan **sama dengan buku yang tidak ada** (`404`, atau dilewati di §4.11 dan §4.12), sehingga frontend tidak bisa mengetahui keberadaan buku user lain.
 
 ### 4.1 Objek Book
 
@@ -551,6 +551,8 @@ Contoh memberi rating dan mengosongkan catatan:
 
 Mengubah `status` bisa menghapus tanggal baca (§4.2). Mengubah buku yang sudah selesai kembali ke `READING`, misalnya, menghapus `finishedOn` tanpa peringatan dari API; frontend meminta konfirmasi lebih dulu.
 
+Untuk mengubah status atau kategori banyak buku sekaligus, lihat §4.11.
+
 ### 4.7 `DELETE /books/:id` 🔒
 
 **Response `200 OK`**
@@ -561,6 +563,8 @@ Mengubah `status` bisa menghapus tanggal baca (§4.2). Mengubah buku yang sudah 
   "id": "a3f1c2d4-5b6e-4f70-8a91-b2c3d4e5f607"
 }
 ```
+
+Untuk menghapus banyak buku sekaligus, lihat §4.12.
 
 ### 4.8 `GET /books/stats` 🔒
 
@@ -703,7 +707,67 @@ Contoh error baris:
 
 Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 karakter`, `Penulis wajib diisi`, `Penulis maksimal 150 karakter`, `Status "<nilai>" tidak dikenal (pilih Ingin dibaca, Sedang dibaca, atau Selesai dibaca)`, `Kategori "<nilai>" tidak dikenal (pilih <daftar kategori>)`, `Tanggal mulai "<nilai>" tidak dikenal (tulis TTTT-BB-HH, misalnya 2026-01-17)`, `Tanggal mulai "03/04/2026" bisa berarti 2026-04-03 atau 2026-03-04 (tulis TTTT-BB-HH)` (keduanya juga untuk `Tanggal selesai`), `Rating "<nilai>" tidak valid (tulis angka 1 sampai 5)`, `Tahun terbit "<nilai>" tidak valid (tulis angka 1000 sampai 2027)` (batas atasnya tahun depan), `Jumlah halaman "<nilai>" tidak valid (tulis angka 1 sampai 99999)`, `ISBN "<nilai>" tidak valid (tulis lengkap dengan tanda hubung, misalnya 978-979-3062-79-2)`, `Catatan maksimal 2000 karakter`, dan empat pesan aturan tanggal berbahasa Indonesia di §4.2.
 
-### 4.11 Error Endpoint Books
+### 4.11 `POST /books/bulk-update` 🔒
+
+Mengubah status, kategori, atau keduanya untuk banyak buku sekaligus. Contoh menandai dua buku sedang dibaca dan mengosongkan kategorinya:
+
+```json
+{
+  "ids": [
+    "a3f1c2d4-5b6e-4f70-8a91-b2c3d4e5f607",
+    "0c9e7b52-1d3f-4a86-9b27-6f5e4d3c2b1a"
+  ],
+  "status": "READING",
+  "categoryId": null
+}
+```
+
+| Field | Aturan |
+|---|---|
+| `ids` | Wajib, array berisi 1–5.000 ID buku (UUID). ID yang berulang dihitung sekali |
+| `status` | Opsional: `WANT_TO_READ`, `READING`, atau `COMPLETED`. Tidak boleh `null` |
+| `categoryId` | Opsional: ID kategori, atau `null` untuk mengosongkan kategori |
+
+- Minimal salah satu dari `status` dan `categoryId` harus dikirim. Field lain ditolak (§1.6), termasuk tanggal baca.
+- Status baru **menghapus tanggal baca** yang tidak lagi berlaku, seperti di `PATCH` (§4.2), dan mempertahankan yang masih berlaku. Tidak ada tanggal yang diisi: buku yang menjadi `COMPLETED` tanpa `finishedOn` tetap tanpa `finishedOn`.
+- Buku yang tidak ada **atau milik user lain** dilewati dan tidak dihitung. Bila semuanya dilewati, jawabannya tetap 200 dengan `updated: 0`, bukan 404.
+- Berhasil seluruhnya atau tidak sama sekali: permintaan yang ditolak tidak mengubah satu buku pun.
+- `updatedAt` ikut berubah, `createdAt` tidak.
+
+**Response `200 OK`**
+
+```json
+{ "message": "Buku berhasil diubah", "updated": 2 }
+```
+
+`updated` adalah jumlah buku yang ditemukan dan diubah.
+
+Pesan validasi `ids`, di endpoint ini dan di §4.12: `ids should not be empty`, `ids must be an array`, `ids must contain no more than 5000 elements`, dan `each value in ids must be a UUID`. Bila `ids` tidak dikirim, keempatnya muncul sekaligus.
+
+### 4.12 `POST /books/bulk-delete` 🔒
+
+Menghapus banyak buku sekaligus. Buku yang dihapus **tidak bisa dikembalikan**; frontend meminta konfirmasi lebih dulu.
+
+```json
+{
+  "ids": [
+    "a3f1c2d4-5b6e-4f70-8a91-b2c3d4e5f607",
+    "0c9e7b52-1d3f-4a86-9b27-6f5e4d3c2b1a"
+  ]
+}
+```
+
+Aturan `ids`, buku yang dilewati, dan "seluruhnya atau tidak sama sekali" sama dengan §4.11.
+
+**Response `200 OK`**
+
+```json
+{ "message": "Buku berhasil dihapus", "deleted": 2 }
+```
+
+`deleted` adalah jumlah buku yang ditemukan dan dihapus.
+
+### 4.13 Error Endpoint Books
 
 | Status | Kondisi | `message` |
 |---|---|---|
@@ -711,11 +775,11 @@ Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 ka
 | 400 | `:id` bukan UUID | `"Validation failed (uuid is expected)"` |
 | 400 | `categoryId` berformat UUID tetapi kategorinya tidak ada | `"Kategori tidak ditemukan"` |
 | 400 | Tanggal baca tidak cocok dengan status, di luar rentang, atau terbalik (§4.2) | array pesan, mis. `["Tanggal selesai tidak boleh sebelum tanggal mulai"]` |
-| 400 | `PATCH` dengan body kosong `{}` | `"Tidak ada data yang diubah"` |
+| 400 | `PATCH` dengan body kosong `{}`, atau `POST /books/bulk-update` tanpa `status` dan `categoryId` | `"Tidak ada data yang diubah"` |
 | 400 | Data terkait hilang saat buku disimpan (mis. kategori terhapus tepat saat itu) | `"Data terkait tidak ditemukan"` |
 | 400 | Isi CSV impor tidak bisa dipakai (§4.10) | array pesan, mis. `"Baris 3: Judul wajib diisi"` |
 | 401 | Token tidak ada atau tidak valid | `"Unauthorized"` |
-| 404 | Buku tidak ada **atau milik user lain** | `"Buku tidak ditemukan"` |
+| 404 | Buku tidak ada **atau milik user lain** (tidak berlaku di §4.11 dan §4.12) | `"Buku tidak ditemukan"` |
 | 413 | Body lebih dari 2 MB | `"request entity too large"` |
 
 ---
@@ -746,3 +810,4 @@ Pesan per baris yang mungkin muncul: `Judul wajib diisi`, `Judul maksimal 200 ka
 | 2026-12-24 | Kelola akun (PRD v1.11, FR-21 sampai FR-23). Tiga endpoint baru: `PATCH /auth/me` (§2.5), `POST /auth/change-password` (§2.6), dan `POST /auth/delete-account` (§2.7); dua yang terakhir ikut dibatasi per IP (§2.4). **Perubahan perilaku:** token yang diterbitkan sebelum password terakhir diganti dijawab 401 di semua endpoint 🔒 (§1.3). Token yang sudah ada saat pembaruan dipasang tetap berlaku. Bentuk response endpoint lain tidak berubah. Koleksi Bruno ditambah folder `10 Account` (150 request / 245 tes); jumlah tes diperbarui |
 | 2026-12-25 | Rating, catatan, dan data terbitan (PRD v1.12, FR-24 dan FR-25). Tidak ada endpoint baru. Setiap objek Book mendapat lima field baru, `rating`, `notes`, `publishedYear`, `pageCount`, dan `isbn` (§4.1), yang boleh dikirim di `POST` dan `PATCH` (§4.2). Buku yang sudah ada mendapat `null` untuk kelimanya. `GET /books` mendapat nilai `sort=rating` (§4.4). File ekspor mendapat kolom `Rating`, `Tahun terbit`, `Jumlah halaman`, `ISBN`, dan `Catatan` sebelum `Ditambahkan`, dan impor membacanya (§4.9, §4.10). **Perubahan perilaku:** kolom `Catatan` di file impor, yang sebelumnya diabaikan, kini disimpan sebagai catatan buku. Karakter NUL di teks kini dibuang; sebelumnya dijawab 500 (§1.2). Koleksi Bruno ditambah folder `11 Book Details` (165 request / 274 tes); jumlah tes diperbarui |
 | 2026-12-25 | Daftar lebih praktis (PRD v1.13, FR-26 dan FR-27). Tidak ada endpoint baru, dan bentuk response tidak berubah. `GET /books` mendapat parameter `title` dan `author`, yang dicocokkan seluruhnya, dan `categoryId` menerima `none` untuk buku tanpa kategori (§4.4). Koleksi Bruno ditambah folder `12 Uncategorized and Same Book` (179 request / 297 tes); jumlah tes diperbarui. Jumlah buku per halaman (FR-27) memakai `limit` yang sudah ada |
+| 2026-12-25 | Ubah dan hapus banyak buku sekaligus (PRD v1.14, FR-28 dan FR-29). Dua endpoint baru: `POST /books/bulk-update` (§4.11) dan `POST /books/bulk-delete` (§4.12); bagian error Books menjadi §4.13. Endpoint lain dan bentuk response-nya tidak berubah. Koleksi Bruno ditambah folder `13 Bulk Changes` (202 request / 336 tes); jumlah tes diperbarui |
