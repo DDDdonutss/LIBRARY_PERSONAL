@@ -1,0 +1,31 @@
+meta {
+  name: Delete - no books rejected
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-delete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+body:json {
+  {
+    "ids": []
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("daftar kosong ditolak", function () {
+    expect(res.body.message).to.include("ids should not be empty");
+  });
+}

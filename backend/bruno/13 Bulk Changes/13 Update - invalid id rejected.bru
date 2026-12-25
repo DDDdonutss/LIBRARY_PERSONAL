@@ -1,0 +1,35 @@
+meta {
+  name: Update - invalid id rejected
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-update
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+body:json {
+  {
+    "ids": [
+      "{{bulkUnreadId}}",
+      "bukan-uuid"
+    ],
+    "status": "COMPLETED"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("setiap id harus UUID", function () {
+    expect(res.body.message).to.include("each value in ids must be a UUID");
+  });
+}

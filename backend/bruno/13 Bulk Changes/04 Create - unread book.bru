@@ -1,0 +1,32 @@
+meta {
+  name: Create - unread book
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+body:json {
+  {
+    "title": "Cosmos",
+    "author": "Carl Sagan"
+  }
+}
+
+script:post-response {
+  bru.setVar("bulkUnreadId", res.body.id);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Get - no date is filled in
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/books/{{bulkUnreadId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tanggal mulai tidak diisi otomatis", function () {
+    expect(res.body.status).to.equal("READING");
+    expect(res.body.startedOn).to.equal(null);
+  });
+}

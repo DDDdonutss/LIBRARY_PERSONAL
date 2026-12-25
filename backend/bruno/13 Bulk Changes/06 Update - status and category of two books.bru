@@ -1,0 +1,36 @@
+meta {
+  name: Update - status and category of two books
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-update
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+body:json {
+  {
+    "ids": [
+      "{{bulkFinishedId}}",
+      "{{bulkUnreadId}}"
+    ],
+    "status": "READING",
+    "categoryId": "{{bulkCategoryId}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("dua buku diubah", function () {
+    expect(res.body).to.deep.equal({ message: "Buku berhasil diubah", updated: 2 });
+  });
+}

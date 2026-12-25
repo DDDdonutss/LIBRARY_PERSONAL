@@ -1,0 +1,35 @@
+meta {
+  name: Update - clear the category and count a repeated id once
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-update
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+body:json {
+  {
+    "ids": [
+      "{{bulkUnreadId}}",
+      "{{bulkUnreadId}}"
+    ],
+    "categoryId": null
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("id yang berulang dihitung sekali", function () {
+    expect(res.body).to.deep.equal({ message: "Buku berhasil diubah", updated: 1 });
+  });
+}

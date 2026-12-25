@@ -1,0 +1,35 @@
+meta {
+  name: Update - unknown category rejected
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-update
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+body:json {
+  {
+    "ids": [
+      "{{bulkUnreadId}}"
+    ],
+    "status": "COMPLETED",
+    "categoryId": "00000000-0000-0000-0000-000000000000"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("pesan error", function () {
+    expect(res.body.message).to.equal("Kategori tidak ditemukan");
+  });
+}

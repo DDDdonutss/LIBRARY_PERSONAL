@@ -1,0 +1,35 @@
+meta {
+  name: Delete - two books, a missing one is skipped
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-delete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+body:json {
+  {
+    "ids": [
+      "{{bulkFinishedId}}",
+      "{{bulkUnreadId}}",
+      "00000000-0000-0000-0000-000000000000"
+    ]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("dua buku dihapus", function () {
+    expect(res.body).to.deep.equal({ message: "Buku berhasil dihapus", deleted: 2 });
+  });
+}
