@@ -17,6 +17,7 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { DATE_LABELS, NO_CATEGORY_LABEL, STATUS_LABELS } from '@/lib/labels';
 import { useRememberedBookListHref } from '@/lib/navigation';
 import { DATE_FIELDS_BY_STATUS, dateLossWarning } from '@/lib/readingDates';
+import { confirmSecondCopy, isSameBook } from '@/lib/sameBook';
 import type { Book } from '@/lib/types';
 import { cardClass, dangerButtonClass } from '@/lib/ui';
 import { useCategories } from '@/lib/useCategories';
@@ -94,7 +95,8 @@ export default function BookDetailPage() {
     if (!book) return;
     setNotice('');
 
-    const changes = changedFields(book, toBookInput(values));
+    const input = toBookInput(values);
+    const changes = changedFields(book, input);
     if (Object.keys(changes).length === 0) {
       setNotice('Tidak ada perubahan.');
       return;
@@ -102,6 +104,7 @@ export default function BookDetailPage() {
 
     const warning = dateLossWarning(book, values.status);
     if (warning && !window.confirm(warning)) return;
+    if (!isSameBook(book, input) && !(await confirmSecondCopy(input))) return;
 
     const updated = await updateBook(book.id, changes);
     setDetail({ id, book: updated });

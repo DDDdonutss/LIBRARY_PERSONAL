@@ -233,6 +233,15 @@ export async function getAllBooks(query: BookListQuery): Promise<Book[]> {
   return books;
 }
 
+export async function findSameBooks({
+  title,
+  author,
+}: Pick<BookInput, 'title' | 'author'>): Promise<Book[]> {
+  const params = new URLSearchParams({ title, author });
+  const { data } = await apiFetch<BookList>(withQuery('/books', params));
+  return data;
+}
+
 export function getBook(id: string) {
   return apiFetch<Book>(`/books/${encodeURIComponent(id)}`);
 }

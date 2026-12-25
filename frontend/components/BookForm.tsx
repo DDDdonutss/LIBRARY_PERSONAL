@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { ErrorAlert } from './ErrorAlert';
 import { InputField } from './InputField';
 import { RatingField } from './RatingField';
+import { SameBookWarning } from './SameBookWarning';
 import { SuccessAlert } from './SuccessAlert';
 import { errorMessages } from '@/lib/api';
 import { NO_CATEGORY, toBookInput, withEdits, type BookFormValues } from '@/lib/bookInput';
@@ -15,6 +16,7 @@ import {
   READING_DATE_FIELDS,
   type ReadingDateField,
 } from '@/lib/readingDates';
+import { isSameBook } from '@/lib/sameBook';
 import type { BookStatus, Category } from '@/lib/types';
 import { inputClass, labelClass, primaryButtonClass } from '@/lib/ui';
 import { validateBook } from '@/lib/validation';
@@ -95,6 +97,10 @@ export function BookForm({
         maxLength={150}
         onChange={(author) => update('author', author)}
       />
+
+      {!isSameBook(values, initialValues) && (
+        <SameBookWarning title={values.title} author={values.author} />
+      )}
 
       <div>
         <label htmlFor="book-status" className={labelClass}>

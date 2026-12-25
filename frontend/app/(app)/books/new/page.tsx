@@ -7,6 +7,7 @@ import { ErrorAlert } from '@/components/ErrorAlert';
 import { createBook } from '@/lib/api';
 import { EMPTY_BOOK_VALUES, toBookInput, type BookFormValues } from '@/lib/bookInput';
 import { BOOK_LIST_PATH } from '@/lib/bookListQuery';
+import { confirmSecondCopy } from '@/lib/sameBook';
 import { cardClass } from '@/lib/ui';
 import { useCategories } from '@/lib/useCategories';
 
@@ -15,7 +16,10 @@ export default function NewBookPage() {
   const { categories, errors: categoryErrors } = useCategories();
 
   async function handleCreate(values: BookFormValues) {
-    await createBook(toBookInput(values));
+    const input = toBookInput(values);
+    if (!(await confirmSecondCopy(input))) return;
+
+    await createBook(input);
     router.push(BOOK_LIST_PATH);
   }
 

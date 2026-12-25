@@ -5,6 +5,7 @@ import {
   changePassword,
   deleteAccount,
   exportBooksCsv,
+  findSameBooks,
   getAllBooks,
   getBooks,
   importBooksCsv,
@@ -293,6 +294,22 @@ describe('getAllBooks', () => {
 
     await expect(getAllBooks(WHOLE_COLLECTION)).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('findSameBooks', () => {
+  it('mencari judul dan penulis yang persis sama dan mengembalikan bukunya', async () => {
+    stubSignedInBrowser();
+    const fetchMock = stubFetch(
+      jsonResponse(200, { data: [{ id: 'book-1', title: 'Clean Code' }], meta: { total: 1 } }),
+    );
+
+    const books = await findSameBooks({ title: 'Clean Code', author: 'Robert C. Martin' });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${API_URL}/books?title=Clean+Code&author=Robert+C.+Martin`,
+    );
+    expect(books).toEqual([{ id: 'book-1', title: 'Clean Code' }]);
   });
 });
 
