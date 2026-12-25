@@ -1,9 +1,13 @@
 import type { BookInput } from './api';
+import { yearOf } from './date';
+import { isIsbn } from './isbn';
 import { DATE_LABELS } from './labels';
 import { DATE_FIELDS_BY_STATUS, EARLIEST_READING_DATE } from './readingDates';
 import type { IsoDate } from './types';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EARLIEST_PUBLISHED_YEAR = 1000;
+const MAX_PAGE_COUNT = 99999;
 
 function validateEmail(email: string): string[] {
   if (!email) return ['Email wajib diisi.'];
@@ -86,7 +90,7 @@ export function validateBook(book: BookInput, today: IsoDate): string[] {
   if (!author) errors.push('Penulis wajib diisi.');
   else if (author.length > 150) errors.push('Penulis maksimal 150 karakter.');
 
-  return [...errors, ...validateReadingDates(book, today)];
+  return [...errors, ...validateReadingDates(book, today), ...validateDetails(book, today)];
 }
 
 function validateReadingDates(book: BookInput, today: IsoDate): string[] {
@@ -102,4 +106,27 @@ function validateReadingDates(book: BookInput, today: IsoDate): string[] {
     errors.push('Tanggal selesai tidak boleh sebelum tanggal mulai.');
   }
   return errors;
+}
+
+function validateDetails(
+  { publishedYear, pageCount, isbn, notes }: BookInput,
+  today: IsoDate,
+): string[] {
+  const nextYear = Number(yearOf(today)) + 1;
+  const errors = [
+    ...validateNumber(publishedYear, 'Tahun terbit', EARLIEST_PUBLISHED_YEAR, nextYear),
+    ...validateNumber(pageCount, 'Jumlah halaman', 1, MAX_PAGE_COUNT),
+  ];
+  if (isbn && !isIsbn(isbn)) {
+    errors.push('ISBN tidak valid. Periksa lagi 10 atau 13 angkanya.');
+  }
+  if (notes && notes.length > 2000) {
+    errors.push('Catatan maksimal 2000 karakter.');
+  }
+  return errors;
+}
+
+function validateNumber(value: number | null, label: string, min: number, max: number): string[] {
+  const isValid = value === null || (value >= min && value <= max);
+  return isValid ? [] : [`${label} harus berupa angka ${min} sampai ${max}.`];
 }

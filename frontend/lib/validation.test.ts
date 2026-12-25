@@ -126,6 +126,11 @@ describe('validateBook', () => {
     status: 'COMPLETED',
     startedOn: '2026-01-03',
     finishedOn: '2026-01-17',
+    rating: null,
+    notes: null,
+    publishedYear: null,
+    pageCount: null,
+    isbn: null,
     categoryId: null,
   };
 
@@ -160,5 +165,30 @@ describe('validateBook', () => {
     [{ finishedOn: '2026-01-02' }, 'Tanggal selesai tidak boleh sebelum tanggal mulai.'],
   ])('menolak %j', (dates, message) => {
     expect(validateBook({ ...FINISHED_BOOK, ...dates }, TODAY)).toEqual([message]);
+  });
+
+  it.each<Partial<BookInput>>([
+    { notes: 'x'.repeat(2000) },
+    { publishedYear: 1000 },
+    { publishedYear: 2027 },
+    { pageCount: 1 },
+    { pageCount: 99_999 },
+    { isbn: '9789793062792' },
+    { isbn: '080442957X' },
+  ])('menerima %j', (details) => {
+    expect(validateBook({ ...FINISHED_BOOK, ...details }, TODAY)).toEqual([]);
+  });
+
+  it.each<[string, Partial<BookInput>, string]>([
+    ['tahun sebelum 1000', { publishedYear: 999 }, 'Tahun terbit harus berupa angka 1000 sampai 2027.'],
+    ['tahun setelah tahun depan', { publishedYear: 2028 }, 'Tahun terbit harus berupa angka 1000 sampai 2027.'],
+    ['tahun yang bukan angka', { publishedYear: NaN }, 'Tahun terbit harus berupa angka 1000 sampai 2027.'],
+    ['nol halaman', { pageCount: 0 }, 'Jumlah halaman harus berupa angka 1 sampai 99999.'],
+    ['halaman terlalu banyak', { pageCount: 100_000 }, 'Jumlah halaman harus berupa angka 1 sampai 99999.'],
+    ['halaman yang bukan angka', { pageCount: NaN }, 'Jumlah halaman harus berupa angka 1 sampai 99999.'],
+    ['ISBN salah ketik', { isbn: '9789793062793' }, 'ISBN tidak valid. Periksa lagi 10 atau 13 angkanya.'],
+    ['catatan terlalu panjang', { notes: 'x'.repeat(2001) }, 'Catatan maksimal 2000 karakter.'],
+  ])('menolak %s', (_name, details, message) => {
+    expect(validateBook({ ...FINISHED_BOOK, ...details }, TODAY)).toEqual([message]);
   });
 });

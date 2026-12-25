@@ -209,6 +209,11 @@ export interface BookInput {
   status: BookStatus;
   startedOn: IsoDate | null;
   finishedOn: IsoDate | null;
+  rating: number | null;
+  notes: string | null;
+  publishedYear: number | null;
+  pageCount: number | null;
+  isbn: string | null;
   categoryId: string | null;
 }
 

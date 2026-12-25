@@ -20,6 +20,11 @@ const BOOK: Book = {
   status: 'READING',
   startedOn: '2026-01-03',
   finishedOn: null,
+  rating: 4,
+  notes: 'Bab 2 tentang nama\n\n- baca ulang',
+  publishedYear: 2008,
+  pageCount: 464,
+  isbn: '9780132350884',
   categoryId: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e',
   category: { id: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e', name: 'Technology' },
   createdAt: '2026-11-13T08:20:00.000Z',
@@ -32,26 +37,75 @@ const VALUES: BookFormValues = {
   status: 'COMPLETED',
   startedOn: '2026-01-03',
   finishedOn: '2026-01-17',
+  rating: 5,
+  notes: 'Pinjam seri keduanya',
+  publishedYear: '1965',
+  pageCount: '412',
+  isbn: '9780441172719',
   categoryId: BOOK.categoryId!,
 };
 
 describe('toBookInput', () => {
-  it('membuang spasi di awal dan akhir judul serta penulis', () => {
-    expect(toBookInput({ ...VALUES, title: '  Dune ', author: ' Frank Herbert  ' })).toEqual({
+  it('membuang spasi di awal dan akhir, dan tanda hubung ISBN', () => {
+    expect(
+      toBookInput({
+        ...VALUES,
+        title: '  Dune ',
+        author: ' Frank Herbert  ',
+        notes: '\n Pinjam seri keduanya \n',
+        publishedYear: ' 1965',
+        pageCount: '412 ',
+        isbn: ' 978-0-441-17271-9 ',
+      }),
+    ).toEqual({
       title: 'Dune',
       author: 'Frank Herbert',
       status: 'COMPLETED',
       startedOn: '2026-01-03',
       finishedOn: '2026-01-17',
+      rating: 5,
+      notes: 'Pinjam seri keduanya',
+      publishedYear: 1965,
+      pageCount: 412,
+      isbn: '9780441172719',
       categoryId: BOOK.categoryId,
     });
   });
 
-  it('kategori dan tanggal yang kosong dikirim sebagai null, bukan string kosong', () => {
+  it.each(['', '   '])('isian opsional %j dikirim sebagai null, bukan string kosong', (blank) => {
     expect(
-      toBookInput({ ...VALUES, startedOn: '', finishedOn: '', categoryId: NO_CATEGORY }),
-    ).toMatchObject({ startedOn: null, finishedOn: null, categoryId: null });
+      toBookInput({
+        ...VALUES,
+        startedOn: '',
+        finishedOn: '',
+        rating: null,
+        notes: blank,
+        publishedYear: blank,
+        pageCount: blank,
+        isbn: blank,
+        categoryId: NO_CATEGORY,
+      }),
+    ).toMatchObject({
+      startedOn: null,
+      finishedOn: null,
+      rating: null,
+      notes: null,
+      publishedYear: null,
+      pageCount: null,
+      isbn: null,
+      categoryId: null,
+    });
   });
+
+  it.each(['dua ribu', '1.200', '1e3', '-5', '12,5'])(
+    'angka %j yang tidak bisa dibaca menjadi NaN, bukan null yang menghapus isinya',
+    (text) => {
+      expect(toBookInput({ ...VALUES, publishedYear: text, pageCount: text })).toMatchObject({
+        publishedYear: NaN,
+        pageCount: NaN,
+      });
+    },
+  );
 
   it.each([
     ['READING', { startedOn: '2026-01-03', finishedOn: null }],
@@ -62,15 +116,29 @@ describe('toBookInput', () => {
 });
 
 describe('toBookFormValues', () => {
-  it('kategori dan tanggal yang tidak ada menjadi isian kosong', () => {
-    expect(toBookFormValues({ ...BOOK, categoryId: null, category: null })).toEqual({
+  it('data yang tidak ada menjadi isian kosong', () => {
+    expect(
+      toBookFormValues({
+        ...BOOK,
+        rating: null,
+        notes: null,
+        publishedYear: null,
+        pageCount: null,
+        isbn: null,
+        categoryId: null,
+        category: null,
+      }),
+    ).toEqual({
+      ...EMPTY_BOOK_VALUES,
       title: 'Clean Code',
       author: 'Robert C. Martin',
       status: 'READING',
       startedOn: '2026-01-03',
-      finishedOn: '',
-      categoryId: '',
     });
+  });
+
+  it('dikirim kembali tanpa diubah menghasilkan data yang sama', () => {
+    expect(changedFields(BOOK, toBookInput(toBookFormValues(BOOK)))).toEqual({});
   });
 });
 
@@ -162,6 +230,11 @@ describe('changedFields', () => {
     status: 'READING' as const,
     startedOn: '2026-01-03',
     finishedOn: null,
+    rating: BOOK.rating,
+    notes: BOOK.notes,
+    publishedYear: BOOK.publishedYear,
+    pageCount: BOOK.pageCount,
+    isbn: BOOK.isbn,
     categoryId: BOOK.categoryId,
   };
 
@@ -176,14 +249,19 @@ describe('changedFields', () => {
         title: 'Clean Code 2nd',
         status: 'COMPLETED',
         finishedOn: '2026-01-17',
+        rating: 5,
       }),
-    ).toEqual({ title: 'Clean Code 2nd', status: 'COMPLETED', finishedOn: '2026-01-17' });
+    ).toEqual({
+      title: 'Clean Code 2nd',
+      status: 'COMPLETED',
+      finishedOn: '2026-01-17',
+      rating: 5,
+    });
   });
 
-  it('menghapus kategori dan tanggal dikirim sebagai null', () => {
-    expect(changedFields(BOOK, { ...unchanged, startedOn: null, categoryId: null })).toEqual({
-      startedOn: null,
-      categoryId: null,
-    });
+  it('data yang dihapus dikirim sebagai null', () => {
+    const cleared = { startedOn: null, rating: null, notes: null, isbn: null, categoryId: null };
+
+    expect(changedFields(BOOK, { ...unchanged, ...cleared })).toEqual(cleared);
   });
 });
