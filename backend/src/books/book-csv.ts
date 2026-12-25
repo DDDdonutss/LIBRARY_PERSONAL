@@ -1,5 +1,6 @@
 import { maxLength } from 'class-validator';
 import { toDateOnly } from '../common/dates/date-only.js';
+import { trimText } from '../common/transforms/trim-string.js';
 import { BookStatus } from '../generated/prisma/enums.js';
 import {
   EARLIEST_PUBLISHED_YEAR,
@@ -236,7 +237,10 @@ function findColumns(header: string[]): Columns | null {
 
 function toCells(row: string[], columns: Columns): Cells {
   return Object.fromEntries(
-    COLUMN_NAMES.map((column) => [column, (row[columns[column]] ?? '').trim()]),
+    COLUMN_NAMES.map((column) => [
+      column,
+      trimText(row[columns[column]] ?? ''),
+    ]),
   ) as Cells;
 }
 

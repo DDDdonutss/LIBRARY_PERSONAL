@@ -699,6 +699,31 @@ describe('Personal Library API (e2e)', () => {
       expect(await titlesFor('100%')).toEqual(['100% Organic']);
     });
 
+    it('karakter NUL, yang ditolak PostgreSQL, dibuang dari semua teks (dulu 500)', async () => {
+      const user = await registerUser('nul');
+      const books = () =>
+        api().get(`${API}/books`).set('Authorization', bearer(user));
+
+      await api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(user))
+        .send({ title: 'Du\0ne', author: 'Frank\0 Herbert', notes: '\0Bab 1' })
+        .expect(201);
+      await api()
+        .post(`${API}/books/import`)
+        .set('Authorization', bearer(user))
+        .send({ csv: 'Judul,Penulis,Catatan\r\nEm\0ma,Jane Austen,\0' })
+        .expect(200);
+
+      const saved = await books().query({ sort: 'title' }).expect(200);
+      expect(saved.body.data).toMatchObject([
+        { title: 'Dune', author: 'Frank Herbert', notes: 'Bab 1' },
+        { title: 'Emma', author: 'Jane Austen', notes: null },
+      ]);
+      const found = await books().query({ search: 'du\0ne' }).expect(200);
+      expect(found.body.data).toMatchObject([{ title: 'Dune' }]);
+    });
+
     it('error foreign key (P2003) → 400 lewat filter global: kategori terhapus di antara pengecekan dan penyimpanan', async () => {
       const category = await prisma.category.create({
         data: { name: `E2E Race ${Date.now()}` },
