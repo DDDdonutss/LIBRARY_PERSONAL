@@ -176,6 +176,25 @@ Catatan: setiap run membuat user dan buku uji baru di database.
 
 Koleksi lengkap mengirim 22 request register dan 9 request login dalam beberapa detik, melebihi batas default `AUTH_RATE_LIMIT_PER_MINUTE` (5 per menit per IP) sehingga sebagian akan mendapat 429. Saat menjalankan koleksi lengkap, jalankan backend dengan batas lebih longgar, mis. `AUTH_RATE_LIMIT_PER_MINUTE=50` di `.env` lokal. Rate limiting sendiri diuji oleh e2e test.
 
+### Database terpisah untuk pengujian
+
+E2e test dan Bruno menulis ke database di `DATABASE_URL`, dan Bruno meninggalkan user serta buku ujinya di sana. Agar database sehari-hari tidak tersentuh, jalankan server PostgreSQL kedua di folder sementara. Server ini hanya menerima koneksi dari komputer sendiri dan tidak meminta password. Dibutuhkan PostgreSQL 15 ke atas; di Windows, programnya ada di `C:\Program Files\PostgreSQL\<versi>\bin`.
+
+```bash
+initdb -D <folder> -U postgres -A trust -E UTF8 --locale=C --locale-provider=icu --icu-locale=en-US
+pg_ctl -D <folder> -o "-p 5544" -l <folder>.log start
+createdb -h 127.0.0.1 -p 5544 -U postgres personal_library_test
+```
+
+Lalu isi `DATABASE_URL` di terminal yang sama. Nilai dari terminal didahulukan daripada `.env`, sehingga `.env` tidak perlu diubah:
+
+```bash
+export DATABASE_URL="postgresql://postgres@127.0.0.1:5544/personal_library_test?schema=public"    # Git Bash / macOS / Linux
+$env:DATABASE_URL = "postgresql://postgres@127.0.0.1:5544/personal_library_test?schema=public"   # PowerShell
+```
+
+Setelah itu jalankan `npm run db:migrate`, `npm run db:seed`, dan pengujiannya dari terminal tersebut. Bila sudah selesai, matikan dengan `pg_ctl -D <folder> stop` dan hapus foldernya.
+
 ### Collation database
 
 Tes urutan judul dan penulis (dua di e2e test dan dua di folder Bruno `07 Sort and Search`) membutuhkan database dengan collation bahasa, mis. `en_US.utf8`, seperti bawaan PostgreSQL di Windows dan Docker. Pada collation `C` keempatnya gagal, karena semua huruf besar diurutkan sebelum huruf kecil.

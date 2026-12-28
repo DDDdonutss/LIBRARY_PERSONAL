@@ -110,6 +110,7 @@ Kolom S berlaku sampai PR #51, termasuk tambahan PRD v1.10 (tanggal baca, filter
 | 40 | `feature/practical-book-list` | `1e34245` | #53 | `212bc64` | ✅ Merged 2026-12-28 lewat branch 42; daftar lebih praktis dan peringatan buku ganda (PRD v1.13). Dibuat dari branch 39 |
 | 41 | `feature/bulk-book-changes` | `3aa7d6c` | #53 | `212bc64` | ✅ Merged 2026-12-28 lewat branch 42; ubah dan hapus banyak buku sekaligus (PRD v1.14). Dibuat dari branch 40 |
 | 42 | `feature/demo-ready` | `09d6973` | #53 | `212bc64` | ✅ Merged 2026-12-28; satu PR untuk branch 39–41. Dibuat untuk fitur "Siap demo" yang belum dikerjakan, sehingga isinya branch 41 ditambah catatan PR |
+| 43 | `docs/agent-rules` | lihat PR | #54 | — | ⏳ Di-merge setelah CI lulus; aturan untuk agen AI dan catatan merge PR #53 (dokumen saja) |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge. Branch 28 dan 30–37 juga sudah tidak ada, di GitHub maupun lokal (yang terakhir dihapus pada 2026-12-24); setiap ujungnya ada di `main`. Branch 29 dipertahankan karena ujungnya di GitHub, `1f498e3` (merge PR #46), tidak ada di `main`, walaupun isinya sudah masuk lewat PR #48.
 
@@ -2528,6 +2529,37 @@ Usulan lain dari daftar yang sama dan belum dipilih: 7 isi otomatis dari ISBN de
 
 ---
 
+## 2026-12-29 — Aturan Kerja untuk Agen AI
+
+**Pelaksana:** Panji
+**Branch:** `docs/agent-rules` (dari `main` `212bc64`)
+**PR:** #54 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/54), base `main` — di-merge setelah CI lulus (dokumen saja)
+
+Team Lead akan menyerahkan pekerjaan berikutnya ke Antigravity. Kode dan cara pemasangannya sudah bisa diikuti dari repository, tetapi aturan kerja yang disepakati selama ini belum tertulis di satu tempat. Sekarang aturannya ada di `AGENTS.md` di akar repository.
+
+### Keputusan
+
+| Keputusan | Alasan |
+|---|---|
+| `AGENTS.md` di akar repository, bukan di `.agents/rules/` | Antigravity memuatnya di setiap percakapan tanpa pengaturan tambahan, dan agen lain juga mengenalnya ([dokumentasi Antigravity](https://antigravity.google/docs/rules/)) |
+| Menyuruh agen membaca `backend/AGENTS.md` dan `frontend/AGENTS.md` | Antigravity tidak memuat aturan dari subfolder, padahal keduanya memperingatkan bahwa versi NestJS dan Next.js di sini berbeda dari yang biasa dikenal agen |
+| `AGENTS.md` didahulukan daripada `MASTER-PROMPT.md` lokal | Dokumen itu dari 2026-11-15. Sesudahnya Team Lead meminta kode tanpa komentar dan pekerjaan yang tidak menunggu persetujuan di setiap langkah |
+| Status pekerjaan tidak ditulis di `AGENTS.md`, hanya ditunjuk ke "Pekerjaan Tersisa" | Aturannya jarang berubah, sedangkan status berubah di setiap PR |
+| Langkah membuat database terpisah ditulis di `backend/README.md` §5 | Tanpa itu, agen yang bekerja di folder utama akan menguji di database Team Lead |
+
+### Pemeriksaan
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Semua berkas, folder, bagian README, dan perintah npm yang disebut `AGENTS.md` | ✅ Ada di repository |
+| Ukuran `AGENTS.md` | ✅ Jauh di bawah batas Antigravity (24.000 byte per berkas) |
+| Langkah database terpisah dijalankan di PowerShell, sampai e2e test | ✅ 163/163 |
+| `DATABASE_URL` dari terminal dibandingkan dengan `.env` | ✅ Terminal didahulukan oleh e2e test, Prisma CLI, dan `npm run start:dev` |
+
+Belum dicoba di Antigravity sendiri; cara pemuatannya diambil dari dokumentasi resminya.
+
+---
+
 ## Pekerjaan Tersisa
 
 Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/LIBRARY_PERSONAL/issues); tabel ini merangkumnya.
@@ -2550,6 +2582,7 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #51 (tanggal baca, cetak laporan, dan kelola akun; PRD v1.10 dan v1.11)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-24 (`a605005`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
 | ~~Review dan merge PR #53 (rating, catatan, dan data terbitan; daftar lebih praktis dan peringatan buku ganda; ubah dan hapus banyak buku sekaligus; PRD v1.12–v1.14)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-28 (`212bc64`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
 | Security review ketiga fitur PR #53 | — | Panji (Team Lead) | ⏳ Belum dijalankan |
+| Catat merge PR #54 di `RIWAYAT-COMMIT.md` dan di tabel branch | — | Panji (Team Lead) | ⏳ Dibawa PR berikutnya |
 | Siap demo: aplikasi berjalan dengan satu perintah, ditambah data contoh (fitur no. 6 dari daftar usulan 2026-12-23) | — | Panji (Team Lead) | ⏳ Belum dikerjakan; rancangan awalnya ada di entri 2026-12-28 |
 | Hapus baris `overrides` di `backend/package.json` yang tidak diperlukan lagi setiap kali Prisma atau NestJS CLI dinaikkan (2026-12-25) | — | Panji (Team Lead) | ⏳ Cara memeriksanya ada di `backend/README.md` §2 |
 | Opsional: uji hasil cetak laporan di Firefox dan Safari | — | Panji (Team Lead) | ⏳ Baru diuji di Microsoft Edge |
