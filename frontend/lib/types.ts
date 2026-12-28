@@ -1,6 +1,6 @@
 export type BookStatus = 'WANT_TO_READ' | 'READING' | 'COMPLETED';
 
-export type BookSort = 'newest' | 'title' | 'author' | 'finished';
+export type BookSort = 'newest' | 'title' | 'author' | 'finished' | 'rating';
 
 export type IsoDate = string;
 
@@ -35,6 +35,11 @@ export interface Book {
   status: BookStatus;
   startedOn: IsoDate | null;
   finishedOn: IsoDate | null;
+  rating: number | null;
+  notes: string | null;
+  publishedYear: number | null;
+  pageCount: number | null;
+  isbn: string | null;
   categoryId: string | null;
   category: Category | null;
   createdAt: IsoDateTime;
@@ -54,6 +59,16 @@ export interface BookList {
 export interface DeleteBookResponse {
   message: string;
   id: string;
+}
+
+export interface BulkUpdateResult {
+  message: string;
+  updated: number;
+}
+
+export interface BulkDeleteResult {
+  message: string;
+  deleted: number;
 }
 
 export interface ImportResult {

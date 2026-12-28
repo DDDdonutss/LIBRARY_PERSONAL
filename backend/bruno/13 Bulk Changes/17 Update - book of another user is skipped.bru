@@ -1,0 +1,34 @@
+meta {
+  name: Update - book of another user is skipped
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-update
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherBulkToken}}
+}
+
+body:json {
+  {
+    "ids": [
+      "{{bulkUnreadId}}"
+    ],
+    "status": "COMPLETED"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tidak ada buku yang diubah", function () {
+    expect(res.body).to.deep.equal({ message: "Buku berhasil diubah", updated: 0 });
+  });
+}

@@ -10,6 +10,8 @@ export interface ReadingProgress {
   finishedOn: string | null;
 }
 
+type ReadingDates = Pick<ReadingProgress, 'startedOn' | 'finishedOn'>;
+
 export const NOT_STARTED: ReadingProgress = {
   status: BookStatus.WANT_TO_READ,
   startedOn: null,
@@ -21,13 +23,20 @@ export function changeProgress(
   change: Partial<ReadingProgress>,
 ): ReadingProgress {
   const status = change.status ?? current.status;
-  const keptStart = canHaveStartDate(status) ? current.startedOn : null;
-  const keptFinish = canHaveFinishDate(status) ? current.finishedOn : null;
+  const kept = { ...current, ...datesClearedBy(status) };
   return {
     status,
-    startedOn: change.startedOn === undefined ? keptStart : change.startedOn,
+    startedOn:
+      change.startedOn === undefined ? kept.startedOn : change.startedOn,
     finishedOn:
-      change.finishedOn === undefined ? keptFinish : change.finishedOn,
+      change.finishedOn === undefined ? kept.finishedOn : change.finishedOn,
+  };
+}
+
+export function datesClearedBy(status: BookStatus): Partial<ReadingDates> {
+  return {
+    ...(!canHaveStartDate(status) && { startedOn: null }),
+    ...(!canHaveFinishDate(status) && { finishedOn: null }),
   };
 }
 

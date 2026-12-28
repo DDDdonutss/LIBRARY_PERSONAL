@@ -68,6 +68,14 @@ describe('parseBookListQuery', () => {
     });
   });
 
+  it('categoryId=none berarti buku tanpa kategori', () => {
+    expect(parse('categoryId=none').categoryId).toBe('none');
+  });
+
+  it.each(['newest', 'title', 'author', 'finished', 'rating'])('sort=%s dipakai', (sort) => {
+    expect(parse(`sort=${sort}`).sort).toBe(sort);
+  });
+
   it.each(['', 'judul', 'TITLE'])('sort=%j yang ditolak backend diganti urutan terbaru', (sort) => {
     expect(parse(`sort=${sort}`).sort).toBe('newest');
   });
@@ -182,6 +190,7 @@ describe('isListStale', () => {
     ['tanpa filter', {}],
     ['filter status yang masih cocok', { status: 'COMPLETED' }],
     ['filter tahun yang masih cocok', { finishedYear: '2026' }],
+    ['urutan rating tertinggi', { sort: 'rating' }],
   ])('%s → buku tetap di tempatnya', (_name, filter) => {
     expect(isListStale({ ...FIRST_PAGE_UNFILTERED, ...filter }, reading, finished)).toBe(false);
   });

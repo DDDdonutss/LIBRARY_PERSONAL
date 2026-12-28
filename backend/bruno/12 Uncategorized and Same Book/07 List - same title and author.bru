@@ -1,0 +1,25 @@
+meta {
+  name: List - same title and author
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/books?title=dune&author=FRANK%20HERBERT
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("huruf besar/kecil diabaikan", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["Dune"]);
+  });
+}

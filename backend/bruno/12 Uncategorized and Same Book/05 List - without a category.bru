@@ -1,0 +1,25 @@
+meta {
+  name: List - without a category
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/books?categoryId=none
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("hanya buku tanpa kategori", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["100% Wolf"]);
+  });
+}

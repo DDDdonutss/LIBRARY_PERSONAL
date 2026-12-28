@@ -1,0 +1,25 @@
+meta {
+  name: List - percent sign is plain text
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/books?title=100%25%20Wolf
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tanda persen dicocokkan apa adanya", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal(["100% Wolf"]);
+  });
+}

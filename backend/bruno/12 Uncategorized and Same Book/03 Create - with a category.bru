@@ -1,0 +1,29 @@
+meta {
+  name: Create - with a category
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+body:json {
+  {
+    "title": "Dune",
+    "author": "Frank Herbert",
+    "categoryId": "{{shelfCategoryId}}"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

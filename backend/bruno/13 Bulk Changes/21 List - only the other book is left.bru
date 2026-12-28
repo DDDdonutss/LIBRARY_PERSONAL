@@ -1,0 +1,26 @@
+meta {
+  name: List - only the other book is left
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/books
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("buku yang tidak dipilih tetap ada dan tidak berubah", function () {
+    const books = res.body.data.map((book) => [book.title, book.status]);
+    expect(books).to.deep.equal([["Emma", "WANT_TO_READ"]]);
+  });
+}

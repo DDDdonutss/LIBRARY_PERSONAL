@@ -1,0 +1,32 @@
+meta {
+  name: Update - clear the rating and notes
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/books/{{detailsBookId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{detailsToken}}
+}
+
+body:json {
+  {
+    "rating": null,
+    "notes": null
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("hanya rating dan catatan yang kosong", function () {
+    expect(res.body).to.include({ rating: null, notes: null, publishedYear: 2005, pageCount: 529, isbn: "9789793062792" });
+  });
+}

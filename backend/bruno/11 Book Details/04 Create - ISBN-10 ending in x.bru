@@ -1,0 +1,34 @@
+meta {
+  name: Create - ISBN-10 ending in x
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{detailsToken}}
+}
+
+body:json {
+  {
+    "title": "Kamus Lama",
+    "author": "Penulis",
+    "rating": 2,
+    "isbn": "0-8044-2957-x"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("ISBN-10 disimpan dengan X besar", function () {
+    expect(res.body.isbn).to.equal("080442957X");
+  });
+}

@@ -1,5 +1,6 @@
 import {
   changeProgress,
+  datesClearedBy,
   findProgressProblems,
   NOT_STARTED,
   type ReadingProgress,
@@ -49,6 +50,16 @@ describe('changeProgress', () => {
       });
     },
   );
+});
+
+describe('datesClearedBy', () => {
+  it.each([
+    ['WANT_TO_READ', { startedOn: null, finishedOn: null }],
+    ['READING', { finishedOn: null }],
+    ['COMPLETED', {}],
+  ] as const)('%s → %j', (status, dates) => {
+    expect(datesClearedBy(status)).toEqual(dates);
+  });
 });
 
 describe('findProgressProblems', () => {

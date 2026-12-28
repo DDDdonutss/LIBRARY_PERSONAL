@@ -1,11 +1,11 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BackToBookListLink } from '@/components/BackToBookListLink';
 import { BookForm } from '@/components/BookForm';
 import { ErrorAlert } from '@/components/ErrorAlert';
-import { SuccessAlert } from '@/components/SuccessAlert';
+import { RatingStars } from '@/components/RatingStars';
 import { deleteBook, errorMessages, getBook, isBookNotFound, updateBook } from '@/lib/api';
 import {
   changedFields,
@@ -14,12 +14,19 @@ import {
   type BookFormValues,
 } from '@/lib/bookInput';
 import { formatDate, formatDateTime } from '@/lib/format';
-import { DATE_LABELS, STATUS_LABELS } from '@/lib/labels';
+import { DATE_LABELS, NO_CATEGORY_LABEL, STATUS_LABELS } from '@/lib/labels';
 import { useRememberedBookListHref } from '@/lib/navigation';
 import { DATE_FIELDS_BY_STATUS, dateLossWarning } from '@/lib/readingDates';
+import { confirmSecondCopy, isSameBook } from '@/lib/sameBook';
 import type { Book } from '@/lib/types';
 import { cardClass, dangerButtonClass } from '@/lib/ui';
 import { useCategories } from '@/lib/useCategories';
+
+interface DetailItem {
+  label: string;
+  value: ReactNode;
+  className?: string;
+}
 
 interface DetailState {
   id: string;
@@ -88,7 +95,8 @@ export default function BookDetailPage() {
     if (!book) return;
     setNotice('');
 
-    const changes = changedFields(book, toBookInput(values));
+    const input = toBookInput(values);
+    const changes = changedFields(book, input);
     if (Object.keys(changes).length === 0) {
       setNotice('Tidak ada perubahan.');
       return;
@@ -96,6 +104,7 @@ export default function BookDetailPage() {
 
     const warning = dateLossWarning(book, values.status);
     if (warning && !window.confirm(warning)) return;
+    if (!isSameBook(book, input) && !(await confirmSecondCopy(input))) return;
 
     const updated = await updateBook(book.id, changes);
     setDetail({ id, book: updated });
@@ -119,15 +128,20 @@ export default function BookDetailPage() {
     }
   }
 
-  const details = [
+  const details: DetailItem[] = [
     { label: 'Judul', value: book.title },
     { label: 'Penulis', value: book.author },
     { label: 'Status', value: STATUS_LABELS[book.status] },
     ...DATE_FIELDS_BY_STATUS[book.status].map((field) => {
       const date = book[field];
-      return { label: DATE_LABELS[field], value: date ? formatDate(date) : 'Belum diisi' };
+      return { label: DATE_LABELS[field], value: date && formatDate(date) };
     }),
-    { label: 'Kategori', value: book.category?.name ?? 'Tanpa kategori' },
+    { label: 'Rating', value: book.rating && <RatingStars rating={book.rating} /> },
+    { label: 'Kategori', value: book.category?.name ?? NO_CATEGORY_LABEL },
+    { label: 'Tahun terbit', value: book.publishedYear },
+    { label: 'Jumlah halaman', value: book.pageCount },
+    { label: 'ISBN', value: book.isbn },
+    { label: 'Catatan', value: book.notes, className: 'sm:col-span-2' },
     { label: 'Ditambahkan', value: formatDateTime(book.createdAt) },
     { label: 'Terakhir diubah', value: formatDateTime(book.updatedAt) },
   ];
@@ -140,9 +154,11 @@ export default function BookDetailPage() {
       <div className={cardClass}>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
           {details.map((item) => (
-            <div key={item.label}>
+            <div key={item.label} className={item.className}>
               <dt className="text-xs font-medium uppercase tracking-wide text-ink-faint">{item.label}</dt>
-              <dd className="mt-1 text-sm text-ink wrap-anywhere">{item.value}</dd>
+              <dd className="mt-1 whitespace-pre-wrap text-sm text-ink wrap-anywhere">
+                {item.value ?? <span className="text-ink-faint">Belum diisi</span>}
+              </dd>
             </div>
           ))}
         </dl>
@@ -153,13 +169,13 @@ export default function BookDetailPage() {
           Ubah buku
         </h2>
         <div className="space-y-4">
-          <SuccessAlert message={notice} />
           <ErrorAlert messages={categoryErrors} />
           <BookForm
             key={book.updatedAt}
             initialValues={toBookFormValues(book)}
             categories={categories}
             submitLabel="Simpan perubahan"
+            notice={notice}
             fillsDatesOnStatusChange
             onSubmit={handleSave}
           />

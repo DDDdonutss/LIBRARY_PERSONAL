@@ -5,9 +5,10 @@ import { readingDays, reportNumber, statusTotals } from '@/lib/bookReport';
 import { formatDate, formatLongDate } from '@/lib/format';
 import { STATUS_LABELS } from '@/lib/labels';
 import { APP_NAME } from '@/lib/metadata';
+import { RATINGS } from '@/lib/rating';
 import type { Book, IsoDate, User } from '@/lib/types';
 
-const COLUMNS = ['No', 'Buku', 'Status', 'Mulai', 'Selesai'];
+const COLUMNS = ['No', 'Buku', 'Rating', 'Status', 'Mulai', 'Selesai'];
 const NO_VALUE = '–';
 
 const mutedClass = 'text-xs text-paper-muted';
@@ -112,6 +113,9 @@ function BookRow({ number, book }: { number: number; book: Book }) {
         <p className="text-paper-muted">
           {[book.author, book.category?.name].filter(Boolean).join(', ')}
         </p>
+      </td>
+      <td className={cellClass}>
+        {book.rating === null ? NO_VALUE : `${book.rating}/${RATINGS.length}`}
       </td>
       <td className={cellClass}>{STATUS_LABELS[book.status]}</td>
       <td className={cellClass}>{book.startedOn ? formatDate(book.startedOn) : NO_VALUE}</td>

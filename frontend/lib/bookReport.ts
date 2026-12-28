@@ -1,5 +1,5 @@
-import type { BookListQuery } from './bookListQuery';
-import { BOOK_STATUSES, STATUS_LABELS } from './labels';
+import { WITHOUT_CATEGORY, type BookListQuery } from './bookListQuery';
+import { BOOK_STATUSES, NO_CATEGORY_LABEL, STATUS_LABELS } from './labels';
 import type { ReadingDateField } from './readingDates';
 import type { Book, BookStatus, Category, IsoDate } from './types';
 
@@ -37,7 +37,8 @@ export function describeFilters(query: BookListQuery, categories: Category[]): s
   const lines: string[] = [];
   if (query.finishedYear) lines.push(`Selesai dibaca tahun ${query.finishedYear}`);
   else if (query.status) lines.push(STATUS_LABELS[query.status]);
-  if (category) lines.push(`Kategori ${category.name}`);
+  if (query.categoryId === WITHOUT_CATEGORY) lines.push(NO_CATEGORY_LABEL);
+  else if (category) lines.push(`Kategori ${category.name}`);
   if (query.search) lines.push(`Pencarian "${query.search}"`);
   return lines;
 }

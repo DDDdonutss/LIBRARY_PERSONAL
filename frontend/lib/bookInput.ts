@@ -1,4 +1,5 @@
 import type { BookInput } from './api';
+import { normalizeIsbn } from './isbn';
 import {
   DATE_FIELDS_BY_STATUS,
   datesOnStatusChange,
@@ -9,10 +10,17 @@ import type { Book, BookStatus, IsoDate } from './types';
 
 export const NO_CATEGORY = '';
 
+const WHOLE_NUMBER_PATTERN = /^\d+$/;
+
 export interface BookFormValues extends ReadingDates {
   title: string;
   author: string;
   status: BookStatus;
+  rating: number | null;
+  notes: string;
+  publishedYear: string;
+  pageCount: string;
+  isbn: string;
   categoryId: string;
 }
 
@@ -22,6 +30,11 @@ export const EMPTY_BOOK_VALUES: BookFormValues = {
   status: 'WANT_TO_READ',
   startedOn: '',
   finishedOn: '',
+  rating: null,
+  notes: '',
+  publishedYear: '',
+  pageCount: '',
+  isbn: '',
   categoryId: NO_CATEGORY,
 };
 
@@ -35,6 +48,11 @@ export function toBookInput(values: BookFormValues): BookInput {
     status: values.status,
     startedOn: applicableDate('startedOn'),
     finishedOn: applicableDate('finishedOn'),
+    rating: values.rating,
+    notes: values.notes.trim() || null,
+    publishedYear: toWholeNumber(values.publishedYear),
+    pageCount: toWholeNumber(values.pageCount),
+    isbn: normalizeIsbn(values.isbn) || null,
     categoryId: values.categoryId === NO_CATEGORY ? null : values.categoryId,
   };
 }
@@ -46,6 +64,11 @@ export function toBookFormValues(book: Book): BookFormValues {
     status: book.status,
     startedOn: book.startedOn ?? '',
     finishedOn: book.finishedOn ?? '',
+    rating: book.rating,
+    notes: book.notes ?? '',
+    publishedYear: book.publishedYear?.toString() ?? '',
+    pageCount: book.pageCount?.toString() ?? '',
+    isbn: book.isbn ?? '',
     categoryId: book.categoryId ?? NO_CATEGORY,
   };
 }
@@ -65,12 +88,14 @@ export function statusChange(book: Book, status: BookStatus, today: IsoDate): Pa
 }
 
 export function changedFields(book: Book, input: BookInput): Partial<BookInput> {
-  const changes: Partial<BookInput> = {};
-  if (input.title !== book.title) changes.title = input.title;
-  if (input.author !== book.author) changes.author = input.author;
-  if (input.status !== book.status) changes.status = input.status;
-  if (input.startedOn !== book.startedOn) changes.startedOn = input.startedOn;
-  if (input.finishedOn !== book.finishedOn) changes.finishedOn = input.finishedOn;
-  if (input.categoryId !== book.categoryId) changes.categoryId = input.categoryId;
-  return changes;
+  const fields = Object.keys(input) as (keyof BookInput)[];
+  return Object.fromEntries(
+    fields.filter((field) => input[field] !== book[field]).map((field) => [field, input[field]]),
+  );
+}
+
+function toWholeNumber(text: string): number | null {
+  const digits = text.trim();
+  if (digits === '') return null;
+  return WHOLE_NUMBER_PATTERN.test(digits) ? Number(digits) : NaN;
 }

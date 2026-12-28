@@ -1,0 +1,35 @@
+meta {
+  name: Create - finished book
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+body:json {
+  {
+    "title": "Dune",
+    "author": "Frank Herbert",
+    "status": "COMPLETED",
+    "startedOn": "2026-01-03",
+    "finishedOn": "2026-01-17"
+  }
+}
+
+script:post-response {
+  bru.setVar("bulkFinishedId", res.body.id);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

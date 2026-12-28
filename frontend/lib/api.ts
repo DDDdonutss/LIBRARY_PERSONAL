@@ -8,6 +8,8 @@ import type {
   BookList,
   BookStats,
   BookStatus,
+  BulkDeleteResult,
+  BulkUpdateResult,
   Category,
   DeleteBookResponse,
   ImportResult,
@@ -209,8 +211,15 @@ export interface BookInput {
   status: BookStatus;
   startedOn: IsoDate | null;
   finishedOn: IsoDate | null;
+  rating: number | null;
+  notes: string | null;
+  publishedYear: number | null;
+  pageCount: number | null;
+  isbn: string | null;
   categoryId: string | null;
 }
+
+export type BulkChanges = Partial<Pick<BookInput, 'status' | 'categoryId'>>;
 
 export function getBooks(query: BookListQuery, limit?: number) {
   const params = bookListSearchParams(query);
@@ -226,6 +235,15 @@ export async function getAllBooks(query: BookListQuery): Promise<Book[]> {
     books.push(...data);
   }
   return books;
+}
+
+export async function findSameBooks({
+  title,
+  author,
+}: Pick<BookInput, 'title' | 'author'>): Promise<Book[]> {
+  const params = new URLSearchParams({ title, author });
+  const { data } = await apiFetch<BookList>(withQuery('/books', params));
+  return data;
 }
 
 export function getBook(id: string) {
@@ -247,6 +265,17 @@ export function deleteBook(id: string) {
   return apiFetch<DeleteBookResponse>(`/books/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+}
+
+export function updateBooks(ids: string[], changes: BulkChanges) {
+  return apiFetch<BulkUpdateResult>('/books/bulk-update', {
+    method: 'POST',
+    body: { ids, ...changes },
+  });
+}
+
+export function deleteBooks(ids: string[]) {
+  return apiFetch<BulkDeleteResult>('/books/bulk-delete', { method: 'POST', body: { ids } });
 }
 
 export function getStats() {

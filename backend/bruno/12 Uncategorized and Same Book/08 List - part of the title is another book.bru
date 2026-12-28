@@ -1,0 +1,25 @@
+meta {
+  name: List - part of the title is another book
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/books?title=Dun&author=Frank%20Herbert
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("judul harus sama seluruhnya", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal([]);
+  });
+}

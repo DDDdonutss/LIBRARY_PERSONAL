@@ -3,15 +3,18 @@ import {
   IsEnum,
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { trimString } from '../../common/transforms/trim-string.js';
 import { BookStatus } from '../../generated/prisma/enums.js';
+import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from '../book-limits.js';
 import { EARLIEST_READING_YEAR } from '../reading-progress.js';
 
 export const DEFAULT_PAGE_LIMIT = 10;
@@ -19,9 +22,17 @@ export const MAX_PAGE_LIMIT = 100;
 
 export const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_PAGE_LIMIT);
 
+export const WITHOUT_CATEGORY = 'none';
+
 const LAST_FOUR_DIGIT_YEAR = 9999;
 
-export const BOOK_SORTS = ['newest', 'title', 'author', 'finished'] as const;
+export const BOOK_SORTS = [
+  'newest',
+  'title',
+  'author',
+  'finished',
+  'rating',
+] as const;
 export type BookSort = (typeof BOOK_SORTS)[number];
 
 export class QueryBooksDto {
@@ -46,10 +57,25 @@ export class QueryBooksDto {
   search?: string;
 
   @IsOptional()
+  @Transform(trimString)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(MAX_TITLE_LENGTH)
+  title?: string;
+
+  @IsOptional()
+  @Transform(trimString)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(MAX_AUTHOR_LENGTH)
+  author?: string;
+
+  @IsOptional()
   @IsEnum(BookStatus)
   status?: BookStatus;
 
   @IsOptional()
+  @ValidateIf((query: QueryBooksDto) => query.categoryId !== WITHOUT_CATEGORY)
   @IsUUID()
   categoryId?: string;
 

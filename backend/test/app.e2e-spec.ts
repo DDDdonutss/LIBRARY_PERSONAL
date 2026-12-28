@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -7,6 +8,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { getJwtExpiresIn } from '../src/auth/jwt.config.js';
 import { getAuthRateLimitPerMinute } from '../src/auth/rate-limit.config.js';
+import { MAX_BOOK_IDS } from '../src/books/dto/book-ids.dto.js';
 import { MAX_PAGE } from '../src/books/dto/query-books.dto.js';
 import { CategoriesService } from '../src/categories/categories.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -52,6 +54,31 @@ describe('Personal Library API (e2e)', () => {
 
     createdUserIds.push(res.body.user.id);
     return { id: res.body.user.id, email, token: res.body.accessToken };
+  }
+
+  async function addBooks(user: TestUser, books: object[]): Promise<string[]> {
+    const ids: string[] = [];
+    for (const book of books) {
+      const res = await api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(user))
+        .send(book)
+        .expect(201);
+      ids.push(res.body.id);
+    }
+    return ids;
+  }
+
+  async function listTitles(
+    user: TestUser,
+    query: Record<string, string>,
+  ): Promise<string[]> {
+    const res = await api()
+      .get(`${API}/books`)
+      .query(query)
+      .set('Authorization', bearer(user))
+      .expect(200);
+    return res.body.data.map((book: { title: string }) => book.title);
   }
 
   beforeAll(async () => {
@@ -676,27 +703,42 @@ describe('Personal Library API (e2e)', () => {
     it('search memperlakukan %, _, dan \\ sebagai karakter biasa', async () => {
       const user = await registerUser('search');
       const titles = ['100% Organic', 'snake_case Guide', 'AC\\DC', 'Plain'];
-      for (const title of titles) {
-        await api()
-          .post(`${API}/books`)
-          .set('Authorization', bearer(user))
-          .send({ title, author: 'A' })
-          .expect(201);
-      }
+      await addBooks(
+        user,
+        titles.map((title) => ({ title, author: 'A' })),
+      );
 
-      const titlesFor = async (search: string) => {
-        const res = await api()
-          .get(`${API}/books`)
-          .query({ search })
-          .set('Authorization', bearer(user))
-          .expect(200);
-        return res.body.data.map((book: { title: string }) => book.title);
-      };
+      const titlesFor = (search: string) => listTitles(user, { search });
 
       expect(await titlesFor('%')).toEqual(['100% Organic']);
       expect(await titlesFor('_')).toEqual(['snake_case Guide']);
       expect(await titlesFor('\\')).toEqual(['AC\\DC']);
       expect(await titlesFor('100%')).toEqual(['100% Organic']);
+    });
+
+    it('karakter NUL, yang ditolak PostgreSQL, dibuang dari semua teks (dulu 500)', async () => {
+      const user = await registerUser('nul');
+      const books = () =>
+        api().get(`${API}/books`).set('Authorization', bearer(user));
+
+      await api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(user))
+        .send({ title: 'Du\0ne', author: 'Frank\0 Herbert', notes: '\0Bab 1' })
+        .expect(201);
+      await api()
+        .post(`${API}/books/import`)
+        .set('Authorization', bearer(user))
+        .send({ csv: 'Judul,Penulis,Catatan\r\nEm\0ma,Jane Austen,\0' })
+        .expect(200);
+
+      const saved = await books().query({ sort: 'title' }).expect(200);
+      expect(saved.body.data).toMatchObject([
+        { title: 'Dune', author: 'Frank Herbert', notes: 'Bab 1' },
+        { title: 'Emma', author: 'Jane Austen', notes: null },
+      ]);
+      const found = await books().query({ search: 'du\0ne' }).expect(200);
+      expect(found.body.data).toMatchObject([{ title: 'Dune' }]);
     });
 
     it('error foreign key (P2003) → 400 lewat filter global: kategori terhapus di antara pengecekan dan penyimpanan', async () => {
@@ -729,31 +771,18 @@ describe('Personal Library API (e2e)', () => {
   describe('Urutan dan pencarian penulis', () => {
     let reader: TestUser;
 
-    const titlesFor = async (query: Record<string, string>) => {
-      const res = await api()
-        .get(`${API}/books`)
-        .query(query)
-        .set('Authorization', bearer(reader))
-        .expect(200);
-      return res.body.data.map((book: { title: string }) => book.title);
-    };
+    const titlesFor = (query: Record<string, string>) =>
+      listTitles(reader, query);
 
     beforeAll(async () => {
       reader = await registerUser('sort');
-      const books = [
+      await addBooks(reader, [
         { title: 'Cosmos', author: 'carl Sagan' },
         { title: 'Dune', author: 'Frank Herbert', status: 'COMPLETED' },
         { title: 'atomic Habits', author: 'James Clear' },
         { title: 'Bumi Manusia', author: 'Pramoedya Ananta Toer' },
         { title: 'Children of Dune', author: 'Frank Herbert' },
-      ];
-      for (const book of books) {
-        await api()
-          .post(`${API}/books`)
-          .set('Authorization', bearer(reader))
-          .send(book)
-          .expect(201);
-      }
+      ]);
     });
 
     it('sort=title → judul A–Z tanpa membedakan huruf besar/kecil', async () => {
@@ -802,8 +831,117 @@ describe('Personal Library API (e2e)', () => {
         .expect(400);
 
       expect(res.body.message).toContain(
-        'sort must be one of the following values: newest, title, author, finished',
+        'sort must be one of the following values: newest, title, author, finished, rating',
       );
+    });
+  });
+
+  describe('Buku tanpa kategori dan buku yang sama', () => {
+    let reader: TestUser;
+
+    const titlesFor = (query: Record<string, string>) =>
+      listTitles(reader, { sort: 'title', ...query });
+
+    const getBooks = (query: Record<string, string>) =>
+      api()
+        .get(`${API}/books`)
+        .query(query)
+        .set('Authorization', bearer(reader));
+
+    beforeAll(async () => {
+      reader = await registerUser('same');
+      const [category] = await app.get(CategoriesService).findAll();
+      await addBooks(reader, [
+        { title: 'Dune', author: 'Frank Herbert', categoryId: category.id },
+        { title: 'Children of Dune', author: 'Frank Herbert' },
+        { title: 'Dune', author: 'Brian Herbert', status: 'READING' },
+        { title: '100% Wolf', author: 'Jayne Lyons' },
+        { title: '100 Hari di Wolf', author: 'Jayne Lyons' },
+      ]);
+    });
+
+    it('categoryId=none → hanya buku tanpa kategori, jumlahnya sama dengan statistik', async () => {
+      const res = await getBooks({ categoryId: 'none', limit: '1' }).expect(
+        200,
+      );
+      const stats = await api()
+        .get(`${API}/books/stats`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+
+      expect(res.body.data[0].category).toBeNull();
+      expect(res.body.meta.total).toBe(4);
+      expect(stats.body.byCategory).toContainEqual({
+        categoryId: null,
+        name: null,
+        count: 4,
+      });
+    });
+
+    it('categoryId=none digabung dengan pencarian dan status', async () => {
+      expect(await titlesFor({ categoryId: 'none', search: 'dune' })).toEqual([
+        'Children of Dune',
+        'Dune',
+      ]);
+      expect(
+        await titlesFor({ categoryId: 'none', status: 'READING' }),
+      ).toEqual(['Dune']);
+    });
+
+    it.each(['', 'NONE', 'bukan-uuid'])(
+      'categoryId=%j → 400',
+      async (categoryId) => {
+        const res = await getBooks({ categoryId }).expect(400);
+
+        expect(res.body.message).toEqual(['categoryId must be a UUID']);
+      },
+    );
+
+    it('title dan author → buku yang sama, huruf besar/kecil dan spasi di tepi diabaikan', async () => {
+      const res = await getBooks({
+        title: ' dune ',
+        author: 'FRANK HERBERT',
+      }).expect(200);
+
+      expect(res.body.meta.total).toBe(1);
+      expect(res.body.data[0]).toMatchObject({
+        title: 'Dune',
+        author: 'Frank Herbert',
+      });
+    });
+
+    it('sebagian judul atau penulis tidak dianggap buku yang sama', async () => {
+      expect(
+        await titlesFor({ title: 'Dun', author: 'Frank Herbert' }),
+      ).toEqual([]);
+      expect(await titlesFor({ title: 'Dune', author: 'Herbert' })).toEqual([]);
+    });
+
+    it.each([
+      ['100% Wolf', ['100% Wolf']],
+      ['100_ Wolf', []],
+    ])(
+      'title=%s dicocokkan sebagai teks biasa, bukan pola',
+      async (title, titles) => {
+        expect(await titlesFor({ title, author: 'Jayne Lyons' })).toEqual(
+          titles,
+        );
+      },
+    );
+
+    it('buku milik user lain tidak dianggap buku yang sama', async () => {
+      expect(
+        await listTitles(userB, { title: 'Dune', author: 'Frank Herbert' }),
+      ).toEqual([]);
+    });
+
+    it('title kosong → 400, bukan seluruh koleksi', async () => {
+      const res = await getBooks({
+        title: '  ',
+        author: 'Frank Herbert',
+      }).expect(400);
+
+      expect(res.body.message).toEqual(['title should not be empty']);
     });
   });
 
@@ -1001,10 +1139,8 @@ describe('Personal Library API (e2e)', () => {
     const get = (path: string) =>
       api().get(`${API}${path}`).set('Authorization', bearer(reader));
 
-    const titlesFor = async (queryString: string) => {
-      const res = await get(`/books?${queryString}`).expect(200);
-      return res.body.data.map((book: { title: string }) => book.title);
-    };
+    const titlesFor = (query: Record<string, string>) =>
+      listTitles(reader, query);
 
     beforeAll(async () => {
       reader = await registerUser('years');
@@ -1027,17 +1163,14 @@ describe('Personal Library API (e2e)', () => {
           startedOn: '2025-06-01',
         },
       ];
-      for (const book of books) {
-        await api()
-          .post(`${API}/books`)
-          .set('Authorization', bearer(reader))
-          .send({ author: 'Penulis', ...book })
-          .expect(201);
-      }
+      await addBooks(
+        reader,
+        books.map((book) => ({ author: 'Penulis', ...book })),
+      );
     });
 
     it('sort=finished → terakhir selesai dulu, buku tanpa tanggal selesai paling akhir', async () => {
-      expect(await titlesFor('sort=finished')).toEqual([
+      expect(await titlesFor({ sort: 'finished' })).toEqual([
         'Akhir 2025',
         'Awal 2025',
         'Akhir 2024',
@@ -1047,11 +1180,10 @@ describe('Personal Library API (e2e)', () => {
     });
 
     it('finishedYear hanya memuat buku yang selesai dari 1 Januari sampai 31 Desember tahun itu', async () => {
-      expect(await titlesFor('finishedYear=2025&sort=finished')).toEqual([
-        'Akhir 2025',
-        'Awal 2025',
-      ]);
-      expect(await titlesFor('finishedYear=2023')).toEqual([]);
+      expect(
+        await titlesFor({ finishedYear: '2025', sort: 'finished' }),
+      ).toEqual(['Akhir 2025', 'Awal 2025']);
+      expect(await titlesFor({ finishedYear: '2023' })).toEqual([]);
     });
 
     it('finishedYear digabung dengan filter lain dan pagination', async () => {
@@ -1079,6 +1211,386 @@ describe('Personal Library API (e2e)', () => {
       ]);
       expect(res.body.byStatus.COMPLETED).toBe(4);
     });
+  });
+
+  describe('Rating, catatan, dan detail buku', () => {
+    let reader: TestUser;
+
+    const DETAILS = {
+      rating: 5,
+      notes: 'Hadiah dari Ikal.\n\n- bab 3 paling lucu',
+      publishedYear: 2005,
+      pageCount: 529,
+      isbn: '9789793062792',
+    };
+    const NO_DETAILS = {
+      rating: null,
+      notes: null,
+      publishedYear: null,
+      pageCount: null,
+      isbn: null,
+    };
+
+    const createBook = (book: object) =>
+      api()
+        .post(`${API}/books`)
+        .set('Authorization', bearer(reader))
+        .send({ author: 'Andrea Hirata', ...book });
+
+    const updateBook = (id: string, changes: object, user = reader) =>
+      api()
+        .patch(`${API}/books/${id}`)
+        .set('Authorization', bearer(user))
+        .send(changes);
+
+    const readBook = async (id: string) => {
+      const res = await api()
+        .get(`${API}/books/${id}`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      return res.body;
+    };
+
+    const createDetailedBook = async (title: string) => {
+      const res = await createBook({ title, ...DETAILS }).expect(201);
+      return res.body.id as string;
+    };
+
+    beforeAll(async () => {
+      reader = await registerUser('details');
+    });
+
+    it('POST /books menyimpan semuanya dan mengembalikannya di semua endpoint', async () => {
+      const res = await createBook({
+        title: 'Laskar Pelangi',
+        ...DETAILS,
+        isbn: '978-979-3062-79-2',
+      }).expect(201);
+
+      expect(res.body).toMatchObject(DETAILS);
+      expect(await readBook(res.body.id)).toMatchObject(DETAILS);
+      const list = await api()
+        .get(`${API}/books?search=laskar`)
+        .set('Authorization', bearer(reader))
+        .expect(200);
+      expect(list.body.data).toMatchObject([DETAILS]);
+    });
+
+    it('POST /books tanpa data tambahan → semuanya null', async () => {
+      const res = await createBook({ title: 'Tanpa detail' }).expect(201);
+
+      expect(res.body).toMatchObject(NO_DETAILS);
+    });
+
+    it('PATCH satu data tidak mengubah yang lain, null mengosongkannya', async () => {
+      const id = await createDetailedBook('Koreksi detail');
+
+      const rated = await updateBook(id, { rating: 3 }).expect(200);
+      expect(rated.body).toMatchObject({ ...DETAILS, rating: 3 });
+
+      const cleared = await updateBook(id, NO_DETAILS).expect(200);
+      expect(cleared.body).toMatchObject(NO_DETAILS);
+    });
+
+    it('mengembalikan status tidak menghapus rating dan catatan', async () => {
+      const id = await createDetailedBook('Baca ulang');
+      await updateBook(id, { status: 'COMPLETED' }).expect(200);
+
+      const res = await updateBook(id, { status: 'WANT_TO_READ' }).expect(200);
+
+      expect(res.body).toMatchObject(DETAILS);
+    });
+
+    it.each([
+      [{ rating: 6 }, 'rating must not be greater than 5'],
+      [{ notes: ' ' }, 'notes should not be empty'],
+      [
+        { publishedYear: 999 },
+        'publishedYear must be a year from 1000 to next year',
+      ],
+      [{ pageCount: 0 }, 'pageCount must not be less than 1'],
+      [
+        { isbn: '978-979-3062-79-3' },
+        'isbn must be a valid ISBN-10 or ISBN-13',
+      ],
+    ])('%j → 400 di POST dan PATCH', async (fields, message) => {
+      const id = await createDetailedBook('Tidak berubah');
+
+      const created = await createBook({ title: 'Ditolak', ...fields });
+      const updated = await updateBook(id, fields);
+
+      expect(created.status).toBe(400);
+      expect(created.body.message).toEqual([message]);
+      expect(updated.status).toBe(400);
+      expect(updated.body.message).toEqual([message]);
+      expect(await readBook(id)).toMatchObject(DETAILS);
+    });
+
+    it('PATCH rating buku milik user lain → 404', async () => {
+      const id = await createDetailedBook('Milik sendiri');
+
+      await updateBook(id, { rating: 1 }, userB).expect(404);
+
+      expect(await readBook(id)).toMatchObject(DETAILS);
+    });
+
+    it('sort=rating → tertinggi dulu, nilai yang sama terbaru dulu, buku tanpa rating paling akhir', async () => {
+      const user = await registerUser('ratings');
+      const ratings = { Lama: 4, Terbaik: 5, Kosong: null, Baru: 4, Buruk: 1 };
+      await addBooks(
+        user,
+        Object.entries(ratings).map(([title, rating]) => ({
+          title,
+          author: 'Penulis',
+          rating,
+        })),
+      );
+
+      expect(await listTitles(user, { sort: 'rating' })).toEqual([
+        'Terbaik',
+        'Baru',
+        'Lama',
+        'Buruk',
+        'Kosong',
+      ]);
+    });
+  });
+
+  describe('Ubah dan hapus banyak buku sekaligus', () => {
+    const FINISHED = {
+      status: 'COMPLETED',
+      startedOn: '2026-01-03',
+      finishedOn: '2026-01-17',
+    };
+    let owner: TestUser;
+    let categoryId: string;
+    let dune: string;
+    let cosmos: string;
+    let emma: string;
+
+    const bulkUpdate = (user: TestUser, body: object) =>
+      api()
+        .post(`${API}/books/bulk-update`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const bulkDelete = (user: TestUser, body: object) =>
+      api()
+        .post(`${API}/books/bulk-delete`)
+        .set('Authorization', bearer(user))
+        .send(body);
+
+    const readBook = async (id: string) => {
+      const res = await api()
+        .get(`${API}/books/${id}`)
+        .set('Authorization', bearer(owner))
+        .expect(200);
+      return res.body;
+    };
+
+    const ownTitles = () => listTitles(owner, { sort: 'title' });
+
+    beforeEach(async () => {
+      owner = await registerUser('bulk');
+      [{ id: categoryId }] = await app.get(CategoriesService).findAll();
+      [dune, cosmos, emma] = await addBooks(owner, [
+        { title: 'Dune', author: 'Frank Herbert', rating: 5, ...FINISHED },
+        { title: 'Cosmos', author: 'Carl Sagan' },
+        { title: 'Emma', author: 'Jane Austen', categoryId, ...FINISHED },
+      ]);
+    });
+
+    it('bulk-update mengubah status dan kategori buku yang dipilih saja', async () => {
+      const res = await bulkUpdate(owner, {
+        ids: [dune, cosmos],
+        status: 'READING',
+        categoryId,
+      }).expect(200);
+
+      expect(res.body).toEqual({ message: 'Buku berhasil diubah', updated: 2 });
+      expect(await readBook(dune)).toMatchObject({
+        status: 'READING',
+        startedOn: '2026-01-03',
+        finishedOn: null,
+        rating: 5,
+        categoryId,
+      });
+      expect(await readBook(cosmos)).toMatchObject({
+        status: 'READING',
+        startedOn: null,
+        finishedOn: null,
+        categoryId,
+      });
+      expect(await readBook(emma)).toMatchObject(FINISHED);
+    });
+
+    it('bulk-update ke selesai dibaca tidak mengisi tanggal selesai dan tidak menimpa yang sudah ada', async () => {
+      await bulkUpdate(owner, {
+        ids: [dune, cosmos],
+        status: 'COMPLETED',
+      }).expect(200);
+
+      expect(await readBook(dune)).toMatchObject(FINISHED);
+      expect(await readBook(cosmos)).toMatchObject({
+        status: 'COMPLETED',
+        startedOn: null,
+        finishedOn: null,
+      });
+    });
+
+    it('bulk-update ke ingin dibaca menghapus kedua tanggal', async () => {
+      await bulkUpdate(owner, {
+        ids: [dune, emma],
+        status: 'WANT_TO_READ',
+      }).expect(200);
+
+      const cleared = {
+        status: 'WANT_TO_READ',
+        startedOn: null,
+        finishedOn: null,
+      };
+      expect(await readBook(dune)).toMatchObject(cleared);
+      expect(await readBook(emma)).toMatchObject(cleared);
+    });
+
+    it('bulk-update hanya kategori: status dan tanggal tetap, null mengosongkan kategori', async () => {
+      await bulkUpdate(owner, {
+        ids: [dune, emma],
+        categoryId: null,
+      }).expect(200);
+
+      expect(await readBook(emma)).toMatchObject({
+        ...FINISHED,
+        categoryId: null,
+        category: null,
+      });
+    });
+
+    it('bulk-update memperbarui waktu "terakhir diubah", bukan waktu ditambahkan', async () => {
+      const before = await readBook(cosmos);
+
+      await bulkUpdate(owner, { ids: [cosmos], status: 'READING' }).expect(200);
+
+      const after = await readBook(cosmos);
+      expect(after.createdAt).toBe(before.createdAt);
+      expect(Date.parse(after.updatedAt)).toBeGreaterThan(
+        Date.parse(before.updatedAt),
+      );
+    });
+
+    it('bulk-delete menghapus buku yang dipilih saja', async () => {
+      const res = await bulkDelete(owner, { ids: [dune, emma] }).expect(200);
+
+      expect(res.body).toEqual({
+        message: 'Buku berhasil dihapus',
+        deleted: 2,
+      });
+      expect(await ownTitles()).toEqual(['Cosmos']);
+    });
+
+    it('buku milik user lain tidak berubah, tidak terhapus, dan tidak dihitung', async () => {
+      const [other] = await addBooks(userB, [
+        { title: 'Milik B', author: 'Penulis B' },
+      ]);
+
+      const updated = await bulkUpdate(userB, {
+        ids: [dune, other],
+        status: 'READING',
+      }).expect(200);
+      const deleted = await bulkDelete(userB, { ids: [dune, other] }).expect(
+        200,
+      );
+
+      expect(updated.body.updated).toBe(1);
+      expect(deleted.body.deleted).toBe(1);
+      expect(await readBook(dune)).toMatchObject(FINISHED);
+    });
+
+    it('buku yang sudah tidak ada dilewati, dan id yang berulang dihitung sekali', async () => {
+      const ids = [dune, dune.toUpperCase(), dune, NIL_UUID];
+
+      const updated = await bulkUpdate(owner, {
+        ids,
+        status: 'READING',
+      }).expect(200);
+      const deleted = await bulkDelete(owner, { ids }).expect(200);
+      const again = await bulkDelete(owner, { ids }).expect(200);
+
+      expect(updated.body.updated).toBe(1);
+      expect(deleted.body.deleted).toBe(1);
+      expect(again.body.deleted).toBe(0);
+    });
+
+    it('5.000 id diterima dalam satu permintaan', async () => {
+      const ids = [
+        dune,
+        ...Array.from({ length: MAX_BOOK_IDS - 1 }, () => randomUUID()),
+      ];
+
+      const updated = await bulkUpdate(owner, {
+        ids,
+        status: 'READING',
+      }).expect(200);
+      const deleted = await bulkDelete(owner, { ids }).expect(200);
+
+      expect(updated.body.updated).toBe(1);
+      expect(deleted.body.deleted).toBe(1);
+      expect(await ownTitles()).toEqual(['Cosmos', 'Emma']);
+    });
+
+    it.each<[string, () => object, string]>([
+      ['ids tidak ada', () => ({}), 'ids should not be empty'],
+      ['ids kosong', () => ({ ids: [] }), 'ids should not be empty'],
+      [
+        'ids bukan UUID',
+        () => ({ ids: [dune, 'bukan-uuid'] }),
+        'each value in ids must be a UUID',
+      ],
+      [
+        'field tidak dikenal',
+        () => ({ ids: [dune], userId: userB.id }),
+        'property userId should not exist',
+      ],
+    ])(
+      '%s → 400 di kedua endpoint, tidak ada buku yang berubah',
+      async (_name, body, message) => {
+        const updated = await bulkUpdate(owner, {
+          status: 'READING',
+          ...body(),
+        }).expect(400);
+        const deleted = await bulkDelete(owner, body()).expect(400);
+
+        expect(updated.body.message).toContain(message);
+        expect(deleted.body.message).toContain(message);
+        expect(await readBook(dune)).toMatchObject(FINISHED);
+      },
+    );
+
+    it.each([
+      [{}, 'Tidak ada data yang diubah'],
+      [{ status: 'READING', categoryId: NIL_UUID }, 'Kategori tidak ditemukan'],
+    ])(
+      'bulk-update dengan %j → 400 dan tidak ada buku yang berubah',
+      async (changes, message) => {
+        const res = await bulkUpdate(owner, {
+          ids: [dune, cosmos],
+          ...changes,
+        }).expect(400);
+
+        expect(res.body.message).toBe(message);
+        expect(await readBook(dune)).toMatchObject(FINISHED);
+      },
+    );
+
+    it.each(['bulk-update', 'bulk-delete'])(
+      'POST /books/%s tanpa token → 401',
+      async (action) => {
+        await api()
+          .post(`${API}/books/${action}`)
+          .send({ ids: [dune] })
+          .expect(401);
+      },
+    );
   });
 
   describe('Ekspor dan impor CSV', () => {
@@ -1119,6 +1631,11 @@ describe('Personal Library API (e2e)', () => {
           author: 'Carl Sagan',
           status: 'READING',
           startedOn: '2026-02-10',
+          rating: 4,
+          notes: '- bab 1\n- bab 2',
+          publishedYear: 1980,
+          pageCount: 365,
+          isbn: '0394502949',
           categoryId: scienceCategoryId,
         },
         { title: '=1+1', author: 'Penulis, Anonim' },
@@ -1141,12 +1658,14 @@ describe('Personal Library API (e2e)', () => {
         'attachment; filename="koleksi-buku.csv"',
       );
       expect(lines[0]).toBe(
-        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
+        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Rating,Tahun terbit,Jumlah halaman,ISBN,Catatan,Ditambahkan,Terakhir diubah',
       );
       expect(lines[1]).toMatch(
-        /^Cosmos,Carl Sagan,Sedang dibaca,Science,2026-02-10,,2/,
+        /^Cosmos,Carl Sagan,Sedang dibaca,Science,2026-02-10,,4,1980,365,039450294-9,"'- bab 1\n- bab 2",2/,
       );
-      expect(lines[2]).toMatch(/^'=1\+1,"Penulis, Anonim",Ingin dibaca,,,,2/);
+      expect(lines[2]).toMatch(
+        /^'=1\+1,"Penulis, Anonim",Ingin dibaca,,,,,,,,,2/,
+      );
       expect(lines.slice(3)).toEqual(['']);
     });
 
@@ -1154,7 +1673,7 @@ describe('Personal Library API (e2e)', () => {
       const stranger = await registerUser('csv-stranger');
 
       expect((await exportedText(stranger)).split('\r\n')).toEqual([
-        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Ditambahkan,Terakhir diubah',
+        '\uFEFFJudul,Penulis,Status,Kategori,Tanggal mulai,Tanggal selesai,Rating,Tahun terbit,Jumlah halaman,ISBN,Catatan,Ditambahkan,Terakhir diubah',
         '',
       ]);
     });
@@ -1202,7 +1721,7 @@ describe('Personal Library API (e2e)', () => {
       });
     });
 
-    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=", tanggal baca, dan urutan barisnya', async () => {
+    it('file ekspor bisa diimpor ke akun lain apa adanya, termasuk judul berawalan "=", tanggal baca, detail buku, dan urutan barisnya', async () => {
       const copy = await registerUser('csv-copy');
 
       const res = await importCsv(copy, await exportedText(owner)).expect(200);
@@ -1230,6 +1749,11 @@ describe('Personal Library API (e2e)', () => {
           status: 'READING',
           startedOn: '2026-02-10',
           finishedOn: null,
+          rating: 4,
+          notes: '- bab 1\n- bab 2',
+          publishedYear: 1980,
+          pageCount: 365,
+          isbn: '0394502949',
         },
       ]);
     });
@@ -1322,6 +1846,8 @@ describe('Personal Library API (e2e)', () => {
       ['GET', `/books/${NIL_UUID}`],
       ['POST', '/books'],
       ['POST', '/books/import'],
+      ['POST', '/books/bulk-update'],
+      ['POST', '/books/bulk-delete'],
       ['PATCH', `/books/${NIL_UUID}`],
       ['DELETE', `/books/${NIL_UUID}`],
     ];

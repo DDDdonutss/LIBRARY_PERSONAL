@@ -26,19 +26,26 @@ export function datesOnStatusChange(
   };
 }
 
+export function lostDates(
+  book: Pick<Book, ReadingDateField>,
+  status: BookStatus,
+): [ReadingDateField, IsoDate][] {
+  return READING_DATE_FIELDS.flatMap((field): [ReadingDateField, IsoDate][] => {
+    const date = book[field];
+    return date && !DATE_FIELDS_BY_STATUS[status].includes(field) ? [[field, date]] : [];
+  });
+}
+
 export function dateLossWarning(
   book: Pick<Book, 'title' | ReadingDateField>,
   status: BookStatus,
 ): string | null {
-  const lostDates = READING_DATE_FIELDS.flatMap((field) => {
-    const date = book[field];
-    return date && !DATE_FIELDS_BY_STATUS[status].includes(field)
-      ? [`${DATE_LABELS[field].toLowerCase()} (${formatDate(date)})`]
-      : [];
-  });
-  if (lostDates.length === 0) return null;
+  const dates = lostDates(book, status).map(
+    ([field, date]) => `${DATE_LABELS[field].toLowerCase()} (${formatDate(date)})`,
+  );
+  if (dates.length === 0) return null;
 
-  return `Mengubah status "${book.title}" menjadi "${STATUS_LABELS[status]}" akan menghapus ${lostDates.join(' dan ')}. Lanjutkan?`;
+  return `Mengubah status "${book.title}" menjadi "${STATUS_LABELS[status]}" akan menghapus ${dates.join(' dan ')}. Lanjutkan?`;
 }
 
 export function readingDateSummary({ startedOn, finishedOn }: Pick<Book, ReadingDateField>): string {

@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import { AuthCard } from '@/components/AuthCard';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { SuccessAlert } from '@/components/SuccessAlert';
+import { WarningAlert } from '@/components/WarningAlert';
 import { errorMessages, login } from '@/lib/api';
 import { saveToken, useToken } from '@/lib/auth';
 import { BOOK_LIST_PATH } from '@/lib/bookListQuery';
@@ -40,12 +41,10 @@ export default function LoginPage() {
 
 function LoginNotice({ reason }: { reason: LoginReason }) {
   const message = LOGIN_NOTICES[reason];
-  if (reason !== 'expired') return <SuccessAlert message={message} />;
-
-  return (
-    <p role="status" className="rounded-md border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
-      {message}
-    </p>
+  return reason === 'expired' ? (
+    <WarningAlert>{message}</WarningAlert>
+  ) : (
+    <SuccessAlert message={message} />
   );
 }
 

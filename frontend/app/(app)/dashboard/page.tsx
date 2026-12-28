@@ -3,10 +3,16 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ErrorAlert } from '@/components/ErrorAlert';
+import { StatCard } from '@/components/StatCard';
 import { errorMessages, getStats } from '@/lib/api';
-import { bookListHref, WHOLE_COLLECTION } from '@/lib/bookListQuery';
+import {
+  bookListHref,
+  WHOLE_COLLECTION,
+  WITHOUT_CATEGORY,
+  type BookListQuery,
+} from '@/lib/bookListQuery';
 import { localToday, yearOf } from '@/lib/date';
-import { BOOK_STATUSES, STATUS_LABELS } from '@/lib/labels';
+import { BOOK_STATUSES, NO_CATEGORY_LABEL, STATUS_LABELS } from '@/lib/labels';
 import type { BookStats } from '@/lib/types';
 import { cardClass } from '@/lib/ui';
 
@@ -55,25 +61,21 @@ export default function DashboardPage() {
     return (
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-          <div className={cardClass}>
-            <p className="text-sm text-ink-muted">Total buku</p>
-            <p className="mt-2 text-3xl font-semibold text-ink">{total}</p>
-          </div>
+          <StatCard label="Total buku" count={total} href={filteredListHref({})} />
           {BOOK_STATUSES.map((status) => (
-            <div key={status} className={cardClass}>
-              <p className="text-sm text-ink-muted">{STATUS_LABELS[status]}</p>
-              <p className="mt-2 text-3xl font-semibold text-ink">{byStatus[status]}</p>
-            </div>
+            <StatCard
+              key={status}
+              label={STATUS_LABELS[status]}
+              count={byStatus[status]}
+              href={filteredListHref({ status })}
+            />
           ))}
-          <Link
-            href={bookListHref({ ...WHOLE_COLLECTION, finishedYear: currentYear })}
-            className={`${cardClass} group col-span-2 hover:border-accent lg:col-span-1`}
-          >
-            <p className="text-sm font-medium text-accent-ink group-hover:underline">
-              Selesai tahun ini
-            </p>
-            <p className="mt-2 text-3xl font-semibold text-ink">{finishedThisYear}</p>
-          </Link>
+          <StatCard
+            label="Selesai tahun ini"
+            count={finishedThisYear}
+            href={filteredListHref({ finishedYear: currentYear })}
+            className="col-span-2 lg:col-span-1"
+          />
         </div>
 
         <section className={cardClass} aria-labelledby="category-heading">
@@ -82,19 +84,23 @@ export default function DashboardPage() {
           </h2>
           <ul className="space-y-3">
             {byCategory.map((item) => {
-              const name = item.name ?? 'Tanpa kategori';
+              const categoryId = item.categoryId ?? WITHOUT_CATEGORY;
               const percent = Math.round((item.count / total) * 100);
               return (
-                <li key={item.categoryId ?? 'none'}>
-                  <div className="flex justify-between text-sm">
-                    <span className="font-medium text-ink">{name}</span>
-                    <span className="text-ink-muted">
-                      {item.count} buku ({percent}%)
-                    </span>
-                  </div>
-                  <div className="mt-1 h-2 rounded-full bg-surface-muted" aria-hidden="true">
-                    <div className="h-2 rounded-full bg-chart" style={{ width: `${percent}%` }} />
-                  </div>
+                <li key={categoryId}>
+                  <Link href={filteredListHref({ categoryId })} className="group block">
+                    <div className="flex justify-between text-sm">
+                      <span className="font-medium text-accent-ink group-hover:underline">
+                        {item.name ?? NO_CATEGORY_LABEL}
+                      </span>
+                      <span className="text-ink-muted">
+                        {item.count} buku ({percent}%)
+                      </span>
+                    </div>
+                    <div className="mt-1 h-2 rounded-full bg-surface-muted" aria-hidden="true">
+                      <div className="h-2 rounded-full bg-chart" style={{ width: `${percent}%` }} />
+                    </div>
+                  </Link>
                 </li>
               );
             })}
@@ -110,4 +116,8 @@ export default function DashboardPage() {
       {renderContent()}
     </div>
   );
+}
+
+function filteredListHref(filter: Partial<BookListQuery>): string {
+  return bookListHref({ ...WHOLE_COLLECTION, ...filter });
 }

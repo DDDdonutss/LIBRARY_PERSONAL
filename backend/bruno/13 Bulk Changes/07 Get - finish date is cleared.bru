@@ -1,0 +1,31 @@
+meta {
+  name: Get - finish date is cleared
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/books/{{bulkFinishedId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tanggal mulai tetap, tanggal selesai dihapus", function () {
+    expect(res.body.status).to.equal("READING");
+    expect(res.body.startedOn).to.equal("2026-01-03");
+    expect(res.body.finishedOn).to.equal(null);
+  });
+
+  test("kategori ikut berubah", function () {
+    expect(res.body.categoryId).to.equal(bru.getVar("bulkCategoryId"));
+  });
+}

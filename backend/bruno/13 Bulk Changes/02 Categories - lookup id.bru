@@ -1,0 +1,25 @@
+meta {
+  name: Categories - lookup id
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/categories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bulkToken}}
+}
+
+script:post-response {
+  bru.setVar("bulkCategoryId", res.body[0].id);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

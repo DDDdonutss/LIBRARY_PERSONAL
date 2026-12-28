@@ -1,7 +1,18 @@
 import { maxLength } from 'class-validator';
 import { toDateOnly } from '../common/dates/date-only.js';
+import { trimText } from '../common/transforms/trim-string.js';
 import { BookStatus } from '../generated/prisma/enums.js';
-import { MAX_AUTHOR_LENGTH, MAX_TITLE_LENGTH } from './book-limits.js';
+import {
+  EARLIEST_PUBLISHED_YEAR,
+  latestPublishedYear,
+  MAX_AUTHOR_LENGTH,
+  MAX_NOTES_LENGTH,
+  MAX_PAGE_COUNT,
+  MAX_RATING,
+  MAX_TITLE_LENGTH,
+  MIN_PAGE_COUNT,
+  MIN_RATING,
+} from './book-limits.js';
 import {
   BYTE_ORDER_MARK,
   CsvSyntaxError,
@@ -11,6 +22,7 @@ import {
   unprotectFormula,
 } from './csv/csv.js';
 import { createDateReader } from './csv/csv-date.js';
+import { hyphenateIsbn, isIsbn, normalizeIsbn } from './isbn.js';
 import {
   changeProgress,
   findProgressProblems,
@@ -22,6 +34,8 @@ export const MAX_IMPORTED_BOOKS = 500;
 const MAX_REPORTED_ERRORS = 10;
 const LINE_BREAK = '\r\n';
 const FIRST_DATA_ROW_NUMBER = 2;
+const NOT_IN_FILE = -1;
+const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 const EXPORT_COLUMNS = [
   'Judul',
@@ -30,6 +44,11 @@ const EXPORT_COLUMNS = [
   'Kategori',
   'Tanggal mulai',
   'Tanggal selesai',
+  'Rating',
+  'Tahun terbit',
+  'Jumlah halaman',
+  'ISBN',
+  'Catatan',
   'Ditambahkan',
   'Terakhir diubah',
 ];
@@ -41,7 +60,18 @@ const COLUMN_ALIASES = {
   category: ['kategori', 'category'],
   startedOn: ['tanggal mulai', 'start date'],
   finishedOn: ['tanggal selesai', 'finish date'],
+  rating: ['rating'],
+  publishedYear: ['tahun terbit', 'published year'],
+  pageCount: ['jumlah halaman', 'page count'],
+  isbn: ['isbn'],
+  notes: ['catatan', 'notes'],
 };
+
+type ColumnName = keyof typeof COLUMN_ALIASES;
+type Columns = Record<ColumnName, number>;
+type Cells = Record<ColumnName, string>;
+
+const COLUMN_NAMES = Object.keys(COLUMN_ALIASES) as ColumnName[];
 
 const STATUS_LABELS: Record<BookStatus, string> = {
   WANT_TO_READ: 'Ingin dibaca',
@@ -56,7 +86,15 @@ const STATUS_BY_NAME = new Map<string, BookStatus>(
   ]),
 );
 
-export interface ExportedBook {
+interface BookDetails {
+  rating: number | null;
+  notes: string | null;
+  publishedYear: number | null;
+  pageCount: number | null;
+  isbn: string | null;
+}
+
+export interface ExportedBook extends BookDetails {
   title: string;
   author: string;
   status: BookStatus;
@@ -72,7 +110,8 @@ export interface BookIdentity {
   author: string;
 }
 
-export interface ImportedBook extends BookIdentity, ReadingProgress {
+export interface ImportedBook
+  extends BookIdentity, ReadingProgress, BookDetails {
   categoryId: string | null;
 }
 
@@ -84,17 +123,8 @@ export interface CategoryOption {
 export type BooksCsvParseResult =
   { ok: true; books: ImportedBook[] } | { ok: false; errors: string[] };
 
-interface Columns {
-  title: number;
-  author: number;
-  status?: number;
-  category?: number;
-  startedOn?: number;
-  finishedOn?: number;
-}
-
 interface CsvRecord {
-  cells: string[];
+  cells: Cells;
   rowNumber: number;
 }
 
@@ -119,11 +149,9 @@ export function parseBooksCsv(
   }
 
   const records = dataRows
-    .map((cells, index) => ({
-      cells,
-      rowNumber: index + FIRST_DATA_ROW_NUMBER,
-    }))
-    .filter(({ cells }) => cells.some((cell) => cell.trim() !== ''));
+    .map((row, index) => ({ row, rowNumber: index + FIRST_DATA_ROW_NUMBER }))
+    .filter(({ row }) => row.some((cell) => cell.trim() !== ''))
+    .map(({ row, rowNumber }) => ({ cells: toCells(row, columns), rowNumber }));
   if (records.length === 0) {
     return failure('File CSV tidak berisi buku');
   }
@@ -131,7 +159,7 @@ export function parseBooksCsv(
     return failure(`File CSV berisi lebih dari ${MAX_IMPORTED_BOOKS} buku`);
   }
 
-  const reader = createBookReader(records, columns, categories);
+  const reader = createBookReader(records, categories);
   const books: ImportedBook[] = [];
   const errors: string[] = [];
   for (const record of records) {
@@ -172,6 +200,11 @@ function toExportFields(book: ExportedBook): string[] {
     book.category?.name ?? '',
     book.startedOn ? toDateOnly(book.startedOn) : '',
     book.finishedOn ? toDateOnly(book.finishedOn) : '',
+    book.rating?.toString() ?? '',
+    book.publishedYear?.toString() ?? '',
+    book.pageCount?.toString() ?? '',
+    book.isbn ? hyphenateIsbn(book.isbn) : '',
+    protectFormula(book.notes ?? ''),
     book.createdAt.toISOString(),
     book.updatedAt.toISOString(),
   ];
@@ -190,59 +223,56 @@ function readRows(csv: string): string[][] | null {
 
 function findColumns(header: string[]): Columns | null {
   const names = header.map((name) => name.trim().toLowerCase());
-  const indexOf = (aliases: string[]) => {
-    const index = names.findIndex((name) => aliases.includes(name));
-    return index === -1 ? undefined : index;
-  };
+  const columns = Object.fromEntries(
+    COLUMN_NAMES.map((column) => [
+      column,
+      names.findIndex((name) => COLUMN_ALIASES[column].includes(name)),
+    ]),
+  ) as Columns;
 
-  const title = indexOf(COLUMN_ALIASES.title);
-  const author = indexOf(COLUMN_ALIASES.author);
-  if (title === undefined || author === undefined) {
-    return null;
-  }
-
-  return {
-    title,
-    author,
-    status: indexOf(COLUMN_ALIASES.status),
-    category: indexOf(COLUMN_ALIASES.category),
-    startedOn: indexOf(COLUMN_ALIASES.startedOn),
-    finishedOn: indexOf(COLUMN_ALIASES.finishedOn),
-  };
+  const hasRequiredColumns =
+    columns.title !== NOT_IN_FILE && columns.author !== NOT_IN_FILE;
+  return hasRequiredColumns ? columns : null;
 }
 
-function createBookReader(
-  records: CsvRecord[],
-  columns: Columns,
-  categories: CategoryOption[],
-) {
+function toCells(row: string[], columns: Columns): Cells {
+  return Object.fromEntries(
+    COLUMN_NAMES.map((column) => [
+      column,
+      trimText(row[columns[column]] ?? ''),
+    ]),
+  ) as Cells;
+}
+
+function createBookReader(records: CsvRecord[], categories: CategoryOption[]) {
   const categoryIdByName = new Map(
     categories.map((category) => [category.name.toLowerCase(), category.id]),
   );
   const categoryChoices = listChoices(
     categories.map((category) => category.name).sort(),
   );
-  const readProgress = createProgressReader(records, columns);
+  const readProgress = createProgressReader(records);
 
   return ({
     cells,
     rowNumber,
   }: CsvRecord):
     { ok: true; book: ImportedBook } | { ok: false; errors: string[] } => {
-    const title = unprotectFormula(cellAt(cells, columns.title));
-    const author = unprotectFormula(cellAt(cells, columns.author));
+    const title = unprotectFormula(cells.title);
+    const author = unprotectFormula(cells.author);
     const { progress, progressProblems } = readProgress(cells);
-    const categoryText = cellAt(cells, columns.category);
-    const categoryId = categoryIdByName.get(categoryText.toLowerCase());
+    const { details, detailProblems } = readDetails(cells);
+    const categoryId = categoryIdByName.get(cells.category.toLowerCase());
 
     const problems = [
-      ...checkText(title, 'Judul', MAX_TITLE_LENGTH),
-      ...checkText(author, 'Penulis', MAX_AUTHOR_LENGTH),
+      ...checkRequiredText(title, 'Judul', MAX_TITLE_LENGTH),
+      ...checkRequiredText(author, 'Penulis', MAX_AUTHOR_LENGTH),
       ...progressProblems,
+      ...detailProblems,
     ];
-    if (categoryText && !categoryId) {
+    if (cells.category && !categoryId) {
       problems.push(
-        `Kategori "${categoryText}" tidak dikenal (pilih ${categoryChoices})`,
+        `Kategori "${cells.category}" tidak dikenal (pilih ${categoryChoices})`,
       );
     }
 
@@ -254,35 +284,35 @@ function createBookReader(
     }
     return {
       ok: true,
-      book: { title, author, ...progress, categoryId: categoryId ?? null },
+      book: {
+        title,
+        author,
+        ...progress,
+        ...details,
+        categoryId: categoryId ?? null,
+      },
     };
   };
 }
 
-function createProgressReader(records: CsvRecord[], columns: Columns) {
+function createProgressReader(records: CsvRecord[]) {
   const statusChoices = listChoices(Object.values(STATUS_LABELS));
   const findPossibleDates = createDateReader(
-    records.flatMap(({ cells }) => [
-      cellAt(cells, columns.startedOn),
-      cellAt(cells, columns.finishedOn),
-    ]),
+    records.flatMap(({ cells }) => [cells.startedOn, cells.finishedOn]),
   );
 
-  return (cells: string[]) => {
-    const statusText = cellAt(cells, columns.status);
-    const startText = cellAt(cells, columns.startedOn);
-    const finishText = cellAt(cells, columns.finishedOn);
-    const status = STATUS_BY_NAME.get(statusText.toLowerCase());
-    const startDates = findPossibleDates(startText);
-    const finishDates = findPossibleDates(finishText);
+  return (cells: Cells) => {
+    const status = STATUS_BY_NAME.get(cells.status.toLowerCase());
+    const startDates = findPossibleDates(cells.startedOn);
+    const finishDates = findPossibleDates(cells.finishedOn);
 
     const readingProblems = [
-      ...checkDate(startText, 'Tanggal mulai', startDates),
-      ...checkDate(finishText, 'Tanggal selesai', finishDates),
+      ...checkDate(cells.startedOn, 'Tanggal mulai', startDates),
+      ...checkDate(cells.finishedOn, 'Tanggal selesai', finishDates),
     ];
-    if (statusText && !status) {
+    if (cells.status && !status) {
       readingProblems.unshift(
-        `Status "${statusText}" tidak dikenal (pilih ${statusChoices})`,
+        `Status "${cells.status}" tidak dikenal (pilih ${statusChoices})`,
       );
     }
 
@@ -301,8 +331,43 @@ function createProgressReader(records: CsvRecord[], columns: Columns) {
   };
 }
 
-function cellAt(cells: string[], index?: number): string {
-  return index === undefined ? '' : (cells[index] ?? '').trim();
+function readDetails(cells: Cells): {
+  details: BookDetails;
+  detailProblems: string[];
+} {
+  const isbn = normalizeIsbn(cells.isbn);
+  const notes = unprotectFormula(cells.notes);
+
+  return {
+    details: {
+      rating: toNumber(cells.rating),
+      notes: notes || null,
+      publishedYear: toNumber(cells.publishedYear),
+      pageCount: toNumber(cells.pageCount),
+      isbn: isbn || null,
+    },
+    detailProblems: [
+      ...checkNumber(cells.rating, 'Rating', MIN_RATING, MAX_RATING),
+      ...checkNumber(
+        cells.publishedYear,
+        'Tahun terbit',
+        EARLIEST_PUBLISHED_YEAR,
+        latestPublishedYear(),
+      ),
+      ...checkNumber(
+        cells.pageCount,
+        'Jumlah halaman',
+        MIN_PAGE_COUNT,
+        MAX_PAGE_COUNT,
+      ),
+      ...checkIsbn(cells.isbn, isbn),
+      ...checkLength(notes, 'Catatan', MAX_NOTES_LENGTH),
+    ],
+  };
+}
+
+function toNumber(text: string): number | null {
+  return text === '' ? null : Number(text);
 }
 
 function checkDate(
@@ -322,14 +387,41 @@ function checkDate(
       ];
 }
 
-function checkText(value: string, label: string, limit: number): string[] {
-  if (value === '') {
-    return [`${label} wajib diisi`];
-  }
-  if (!maxLength(value, limit)) {
-    return [`${label} maksimal ${limit} karakter`];
-  }
-  return [];
+function checkNumber(
+  text: string,
+  label: string,
+  min: number,
+  max: number,
+): string[] {
+  const isInRange =
+    WHOLE_NUMBER_PATTERN.test(text) &&
+    Number(text) >= min &&
+    Number(text) <= max;
+  return text === '' || isInRange
+    ? []
+    : [`${label} "${text}" tidak valid (tulis angka ${min} sampai ${max})`];
+}
+
+function checkIsbn(text: string, isbn: string): string[] {
+  return isbn === '' || isIsbn(isbn)
+    ? []
+    : [
+        `ISBN "${text}" tidak valid (tulis lengkap dengan tanda hubung, misalnya 978-979-3062-79-2)`,
+      ];
+}
+
+function checkRequiredText(
+  value: string,
+  label: string,
+  limit: number,
+): string[] {
+  return value === ''
+    ? [`${label} wajib diisi`]
+    : checkLength(value, label, limit);
+}
+
+function checkLength(value: string, label: string, limit: number): string[] {
+  return maxLength(value, limit) ? [] : [`${label} maksimal ${limit} karakter`];
 }
 
 function listChoices(items: string[]): string {

@@ -1,0 +1,26 @@
+meta {
+  name: Update - without token
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-update
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "ids": [
+      "{{bulkOtherId}}"
+    ],
+    "status": "READING"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: List - book of another user is not found
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/books?title=Dune&author=Frank%20Herbert
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherShelfToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("buku milik user lain tidak terlihat", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal([]);
+  });
+}

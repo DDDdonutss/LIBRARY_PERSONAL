@@ -34,11 +34,11 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 2 — Backend Setup | ✅ Completed |
 | 3 — Database Design | ✅ Completed (schema, migration, seed kategori) |
 | 4 — Authentication | ✅ Completed (register, login, JWT strategy/guard, `/auth/me`, ganti nama, ganti password, hapus akun) |
-| 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard, ekspor dan impor CSV, tanggal baca) |
+| 5 — Book Management | ✅ Completed (CRUD, search, filter, pagination, ownership, statistik dashboard, ekspor dan impor CSV, tanggal baca, rating, catatan, dan data terbitan, filter tanpa kategori, pencarian buku yang sama, ubah dan hapus banyak buku sekaligus) |
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
-| 7 — API Testing | ✅ Completed (Bruno 150 request / 245 tes; e2e 121 tes; unit backend 199 tes; unit frontend 205 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
+| 7 — API Testing | ✅ Completed (Bruno 202 request / 336 tes; e2e 163 tes; unit backend 299 tes; unit frontend 295 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#51 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) merged 2026-12-24 (PR #51), setelah security review tanpa temuan; paket alat pengembangan yang ditandai `npm audit` diperbarui di PR #52 (2026-12-25); demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#52 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) merged 2026-12-24 (PR #51), setelah security review tanpa temuan; paket alat pengembangan yang ditandai `npm audit` diperbarui 2026-12-25 (PR #52); rating, catatan, dan data terbitan (PRD v1.12), daftar yang lebih praktis dan peringatan buku ganda (PRD v1.13), serta ubah dan hapus banyak buku sekaligus (PRD v1.14) selesai 2026-12-25 dan dibawa ke `main` lewat PR #53; demo belum) |
 
 ### Endpoint
 
@@ -56,11 +56,13 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | `GET /api/v1/books/stats` 🔒 (statistik dashboard) | ✅ | ✅ | ✅ | ✅ |
 | `GET /api/v1/books/export` 🔒 (CSV) | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/books/import` 🔒 (CSV) | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/books/bulk-update` 🔒 | ✅ | ✅ | ✅ | ❌ |
+| `POST /api/v1/books/bulk-delete` 🔒 | ✅ | ✅ | ✅ | ❌ |
 | `GET /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `PATCH /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 | `DELETE /api/v1/books/:id` 🔒 | ✅ | ✅ | ✅ | ✅ |
 
-Kolom S berlaku sampai PR #51, termasuk tambahan PRD v1.10 (tanggal baca, filter tahun, jumlah per tahun, kolom tanggal CSV) dan v1.11 (penolakan token lama setelah password diganti) di endpoint lain.
+Kolom S berlaku sampai PR #51, termasuk tambahan PRD v1.10 (tanggal baca, filter tahun, jumlah per tahun, kolom tanggal CSV) dan v1.11 (penolakan token lama setelah password diganti) di endpoint lain. Tambahan PRD v1.12 (lima field baru, `sort=rating`, dan kolom CSV-nya) dan v1.13 (`categoryId=none`, filter `title` dan `author`), serta dua endpoint baru PRD v1.14, sudah diuji, tetapi belum melewati security review.
 
 ### Branch dan Pull Request
 
@@ -103,7 +105,11 @@ Kolom S berlaku sampai PR #51, termasuk tambahan PRD v1.10 (tanggal baca, filter
 | 35 | `feature/reading-dates-and-print` | `24cad0c` | #51 | `a605005` | ✅ Merged 2026-12-24 lewat branch 37; tanggal baca dan cetak laporan (PRD v1.10) |
 | 36 | `feature/account-management` | `b8909ea` | #51 | `a605005` | ✅ Merged 2026-12-24 lewat branch 37; kelola akun (PRD v1.11) |
 | 37 | `feature/reading-dates-and-account` | `4495f38` | #51 | `a605005` | ✅ Merged 2026-12-24; satu PR untuk branch 35 dan 36 |
-| 38 | `fix/npm-advisories` | lihat PR | #52 | — | ⏳ Di-merge setelah CI lulus; memperbarui paket alat pengembangan yang ditandai `npm audit`, dan membawa dua commit dokumen sesudah merge PR #51 |
+| 38 | `fix/npm-advisories` | `cafd92c` | #52 | `11dc49c` | ✅ Merged 2026-12-25; memperbarui paket alat pengembangan yang ditandai `npm audit`, dan membawa dua commit dokumen sesudah merge PR #51 |
+| 39 | `feature/ratings-and-notes` | `23186f7` | #53 | — | ⏳ Di-merge lewat branch 42 setelah CI lulus; rating, catatan, dan data terbitan (PRD v1.12) |
+| 40 | `feature/practical-book-list` | `1e34245` | #53 | — | ⏳ Di-merge lewat branch 42 setelah CI lulus; daftar lebih praktis dan peringatan buku ganda (PRD v1.13). Dibuat dari branch 39 |
+| 41 | `feature/bulk-book-changes` | `3aa7d6c` | #53 | — | ⏳ Di-merge lewat branch 42 setelah CI lulus; ubah dan hapus banyak buku sekaligus (PRD v1.14). Dibuat dari branch 40 |
+| 42 | `feature/demo-ready` | lihat PR | #53 | — | ⏳ Di-merge setelah CI lulus; satu PR untuk branch 39–41. Dibuat untuk fitur "Siap demo" yang belum dikerjakan, sehingga isinya branch 41 ditambah catatan PR |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge. Branch 28 dan 30–37 juga sudah tidak ada, di GitHub maupun lokal (yang terakhir dihapus pada 2026-12-24); setiap ujungnya ada di `main`. Branch 29 dipertahankan karena ujungnya di GitHub, `1f498e3` (merge PR #46), tidak ada di `main`, walaupun isinya sudah masuk lewat PR #48.
 
@@ -2126,10 +2132,11 @@ Bila dua permintaan ganti password datang bersamaan dan keduanya memuat password
 
 **Pelaksana:** Panji
 **Branch:** `fix/npm-advisories` (dari `main` `a605005` ditambah dua commit dokumen, `9374269` dan `3f75485`)
-**PR:** #52 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/52), base `main` — di-merge setelah CI lulus
+**PR:** #52 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/52), base `main` — ✅ merged 2026-12-25 (`11dc49c`); CI backend dan frontend lulus di PR dan di `main`
 **Commit:**
 - `a122cb7` `build(deps): update dev tool packages flagged by npm audit`
 - `c42acd8` `docs: record the npm advisory fixes`
+- `cafd92c` `docs: record PR #52`
 
 ### Temuan
 
@@ -2177,7 +2184,7 @@ Database uji harus memakai locale bahasa, mis. `en-US`. Di locale `C`, dua e2e t
 
 ### Batasan
 
-- Pengujian di atas dijalankan di Windows. Di Linux, instalasi, lint, unit test, dan build kedua aplikasi serta type check, format, dan e2e backend diperiksa CI di PR #52.
+- Pengujian di atas dijalankan di Windows. Di Linux, instalasi, lint, unit test, dan build kedua aplikasi serta type check, format, dan e2e backend diperiksa CI, dan semuanya lulus.
 - `overrides` hanya diperlukan selama Prisma dan NestJS CLI masih mengunci versi lama; pengecekannya dicatat di "Pekerjaan Tersisa".
 
 ### Memperbarui versi yang sudah terpasang
@@ -2187,6 +2194,335 @@ Setelah `git pull`, jalankan `npm install` di `backend/` dan di `frontend/`. Tid
 ### Dokumen yang disesuaikan
 
 `backend/README.md` (§2, memeriksa celah di dependensi) dan dokumen ini. PRD, API Contract, dan jobdesk tidak berubah karena tidak ada perubahan fitur atau endpoint; `RIWAYAT-COMMIT.md` hanya memuat commit yang sudah ada di `main`.
+
+---
+
+## 2026-12-25 — Fitur: Rating, Catatan, dan Data Terbitan (PRD v1.12)
+
+**Pelaksana:** Panji
+**Branch:** `feature/ratings-and-notes` (dari `main` `11dc49c` ditambah satu commit dokumen, `0f53e72`)
+**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — di-merge setelah CI lulus; lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
+**Commit:**
+- `bcd66e4` `feat(backend): store a rating, notes, and publication details per book`
+- `7a7136b` `feat(backend): include ratings, notes, and details in CSV export and import`
+- `99e0dfb` `feat(frontend): record a rating, notes, and publication details`
+- `b6a2c50` `feat(frontend): show ratings in the book list and report, and sort by them`
+- `6603f22` `test(api): cover ratings, notes, and book details in Bruno`
+- `c3475e3` `fix(backend): drop NUL characters that PostgreSQL cannot store`
+
+Team Lead memilih fitur no. 2 ("Rating dan catatan") dari daftar usulan 2026-12-23: rating dan catatan pribadi per buku, ditambah tahun terbit, jumlah halaman, dan ISBN.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| Rating berupa bilangan bulat 1–5, dan buku tanpa rating bernilai `null`, bukan 0 | Buku yang belum dinilai tidak boleh terbaca sebagai buku yang jelek. Di urutan "Rating tertinggi", buku itu tampil paling akhir |
+| Rating dan catatan boleh diisi di semua status, dan perubahan status tidak menghapusnya | Berbeda dari tanggal baca, keduanya tetap benar di status apa pun |
+| ISBN disimpan sebagai teks tanpa tanda hubung, dalam bentuk yang diisi (10 atau 13 angka) | Nol di depan dan huruf `X` tidak hilang, dan angkanya sama dengan yang tercetak di buku |
+| Angka kontrol ISBN diperiksa di form, API, dan impor | Satu angka yang salah ketik ketahuan saat itu juga |
+| ISBN tidak harus unik | Satu judul bisa dimiliki dua kali. Duplikat saat impor tetap ditentukan oleh judul dan penulis |
+| Tahun terbit dibatasi 1000 sampai tahun depan | Buku kadang dijual sebelum tahun terbitnya. "Tahun depan" dihitung dari zona waktu paling awal, sama seperti tanggal baca |
+| File ekspor menulis ISBN dengan satu tanda hubung, dan catatan ikut diberi awalan `'` | Dicoba di Excel: ISBN-13 tanpa tanda hubung menjadi `9.78603E+12`, `0306406152` menjadi `306406152`, dan catatan yang diawali `-` menjadi `#NAME?`. Dengan tanda hubung dan awalan, semuanya utuh |
+| Impor menolak ISBN yang sudah diubah Excel, dan menyebut cara menulisnya | Angka aslinya sudah hilang, sehingga tidak bisa ditebak |
+| Impor tetap melewati buku yang sudah ada, walaupun rating atau catatannya berbeda | Menimpa catatan yang sudah ditulis berarti menghapus data tanpa peringatan |
+| Batas nilai diperiksa di DTO dan impor, bukan dengan `CHECK` di database | Sama seperti batas panjang judul dan penulis |
+| Rating di form adalah pilihan radio yang digambar sebagai bintang, dengan pilihan "Tanpa rating" | Bisa dipakai dengan keyboard dan pembaca layar tanpa kode tambahan |
+| Pesan kesalahan dan "Perubahan disimpan" dipindah ke dekat tombol simpan | Dengan lima isian baru, form lebih panjang dari layar ponsel, sehingga pesan di atas form tidak terlihat |
+| Catatan tidak ikut dicetak di laporan | Catatan bisa sepanjang 2000 karakter, dan sifatnya pribadi |
+| Karakter NUL dibuang dari semua teks, bukan ditolak | Karakter ini tidak terlihat, sehingga pesan kesalahannya hanya membingungkan |
+
+Tidak ada dependensi baru. Backend memeriksa ISBN dengan `isISBN` dari `class-validator`, yang sudah dipakai; frontend menghitung angka kontrolnya sendiri di `lib/isbn.ts`.
+
+**Perubahan perilaku impor:** kolom `Catatan`, yang sebelumnya diabaikan, kini disimpan sebagai catatan buku.
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu:
+
+| Tahap | Gagal sebelum kode ditulis |
+|---|---|
+| Penyimpanan, validasi, urutan, dan CSV (backend) | 9 unit test dan 2 file yang gagal dimuat (modul belum ada); 14 tes e2e (11 tes baru dan 3 pesan `sort` yang disesuaikan), dan grup CSV yang persiapannya gagal, sehingga 11 tesnya dilewati |
+| Form, validasi, dan urutan (frontend) | 19 unit test dan 1 file yang gagal dimuat |
+| Karakter NUL (backend) | 4 unit test dan 1 tes e2e (dijawab 500) |
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit | ✅ 263/263 (64 baru) |
+| Backend e2e | ✅ 133/133 (12 baru) |
+| Backend lint, typecheck, format, build | ✅ |
+| Frontend unit | ✅ 248/248 (43 baru) |
+| Frontend lint, typecheck, build | ✅ |
+| Bruno lengkap | ✅ 165 request, 274/274 tes (folder baru `11 Book Details`: 15 request, 29 tes) |
+| Uji mutasi: 16 aturan rating, ISBN, tahun terbit, CSV, form, dan karakter NUL dirusak satu per satu | ✅ Semuanya tertangkap unit test |
+| Migration di database yang sudah berisi 60 buku | ✅ Semua kolom lama identik sebelum dan sesudahnya (SHA-256); kelima kolom baru `null`; `prisma migrate diff` tidak menemukan perbedaan |
+| Ekspor, dibuka dan disimpan ulang oleh Excel, lalu diimpor ke akun lain | ✅ 5 buku identik: ISBN-10 dan ISBN-13, catatan beberapa baris, tanda kutip, huruf non-Latin, catatan mirip formula, dan tanggal |
+| 19 masukan ekstrem langsung ke API (karakter NUL, emoji, HTML, boolean, array, angka sangat besar, angka Arab) | ❌ 4 dijawab 500, semuanya karena karakter NUL → ✅ diperbaiki (`c3475e3`), tidak ada lagi jawaban 500. Masalah ini sudah ada di `main` untuk judul, penulis, dan pencarian |
+
+Uji browser (tema terang dan gelap, 1024 px dan 375 px; dua yang terakhir di build produksi):
+
+| Alur | Hasil |
+|---|---|
+| Menambah buku | Bintang bisa dipilih dengan klik dan tombol panah, dengan tanda fokus yang terlihat; tiga kesalahan sekaligus tampil di dekat tombol simpan |
+| Mengosongkan rating dan catatan di detail, 375 px | Hanya field yang berubah yang dikirim; "Perubahan disimpan" terlihat tanpa menggulir; halaman tidak bergeser ke samping |
+| Urutan "Rating tertinggi" | Alamat `/books?sort=rating`; buku tanpa rating tampil "–" di akhir; di 375 px tabel bergeser di dalam kotaknya sendiri |
+| Halaman Akun | Isian password, yang kini memakai komponen yang sama dengan form buku, tetap memiliki jenis, `autocomplete`, label, dan petunjuknya |
+| Mengubah status dari Daftar Buku | Yang dikirim hanya status dan tanggal selesai; rating tetap 5 dari 5 |
+| Catatan berisi `<img onerror=…>` dan 200 huruf tanpa spasi, 375 px | Tampil sebagai teks biasa dan tidak dijalankan; huruf yang panjang terlipat |
+
+Hasil cetak diperiksa sebagai PDF dari Microsoft Edge dalam tema gelap: 61 buku di 4 halaman A4, latar putih, kolom Rating berisi `5/5` sampai `1/5` lalu "–", dan judul panjang turun ke baris berikutnya.
+
+Semua uji memakai database PostgreSQL sementara yang terpisah; database lokal tidak disentuh.
+
+### Batasan
+
+- Rating dan catatan untuk buku yang sudah ada tidak bisa diisi sekaligus lewat CSV, karena impor melewati buku yang sama.
+- File ekspor bisa melebihi batas impor 1 MB bila banyak catatannya panjang; bagi filenya sebelum diimpor lagi.
+- ISBN hanya diperiksa bentuk dan angka kontrolnya, bukan apakah bukunya benar-benar ada.
+- Belum ada filter dan rata-rata rating, serta pencarian berdasarkan catatan atau ISBN (PRD §4.8).
+- Kode ditinjau sendiri oleh pelaksana. Belum ada orang lain yang meninjaunya, dan `/security-review` belum dijalankan.
+
+### Memperbarui versi yang sudah terpasang
+
+Di `backend`: hentikan server, `npm install` (sekaligus membuat ulang Prisma Client), `npm run db:migrate`, lalu jalankan lagi. Data yang ada tidak hilang.
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.12 (FR-15, §4.6, §4.8 FR-24 dan FR-25, §6.2, §7, §8.1, §8.2, §11, §12); `API-CONTRACT.md` (§1.2, §4.1–§4.4, §4.6, §4.9, §4.10, jumlah tes, riwayat); `README.md`; `backend/README.md` (urutan, jumlah tes, struktur, keamanan CSV); `frontend/README.md` (bagian Rating, catatan, dan data terbitan, halaman, CSV, struktur, aturan, pengujian); `JOBDESK-PANJI.md` v1.16; dokumen ini.
+
+---
+
+## 2026-12-25 — Fitur: Daftar Lebih Praktis dan Peringatan Buku Ganda (PRD v1.13)
+
+**Pelaksana:** Panji
+**Branch:** `feature/practical-book-list` (dari `feature/ratings-and-notes` `23186f7`, sehingga satu PR memuat kedua fitur)
+**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — di-merge setelah CI lulus; lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
+**Commit:**
+- `89ede84` `test(backend): share the helpers that add and list books`
+- `00b6627` `feat(backend): filter books without a category or with the same title and author`
+- `d7695f0` `feat(frontend): link dashboard numbers to the list and filter books without a category`
+- `a26f747` `feat(frontend): choose how many books a page shows`
+- `55d6161` `feat(frontend): warn before saving a book that is already in the collection`
+- `fe2befb` `test(api): cover the uncategorized filter and same-book search in Bruno`
+
+Team Lead memilih fitur no. 5 ("Daftar lebih praktis") dari daftar usulan 2026-12-23: angka dashboard yang bisa diklik, filter "Tanpa kategori", pilihan jumlah buku per halaman, dan peringatan buku ganda.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| Buku tanpa kategori diminta dengan `categoryId=none`, bukan parameter baru | Sebuah buku punya satu kategori atau tidak sama sekali, sehingga satu parameter cukup. `none` tidak mungkin tertukar dengan UUID |
+| Buku dianggap sama bila judul dan penulisnya sama, tanpa membedakan huruf besar/kecil | Sama dengan aturan impor CSV, sehingga form dan impor tidak pernah berbeda pendapat |
+| ISBN tidak dibandingkan | ISBN opsional, dan cetakan lain dari buku yang sama memiliki ISBN berbeda |
+| Buku yang sama dicari dengan filter baru `title` dan `author`, bukan dengan `search` | `search` mencocokkan sebagian teks, sehingga "Dune" juga menemukan "Dune Messiah", dan buku yang dicari bisa berada di halaman lain |
+| Aplikasi memperingatkan tetapi tidak melarang, dan API tetap menerimanya | Seseorang bisa memiliki dua buku yang sama, mis. dua edisi |
+| Diperingatkan dua kali: di form saat mengetik, dan sebagai konfirmasi saat menyimpan | Yang pertama mencegah pengguna mengisi form panjang untuk buku yang sudah ada. Yang kedua menangkap simpan cepat dengan Enter |
+| Tautan ke buku yang sudah ada terbuka di tab baru | Isian form tidak hilang |
+| Saat mengubah buku, pemeriksaan hanya berjalan bila judul atau penulisnya diganti | Buku ganda yang memang disengaja tidak memicu pertanyaan setiap kali ratingnya diubah |
+| Jumlah buku per halaman disimpan di browser, bukan di alamat atau di akun | Ini pilihan tampilan, seperti tema. Dengan begitu pilihannya juga berlaku saat daftar dibuka dari menu dan dashboard |
+| Pilihannya 10, 25, 50, dan 100 | 100 adalah batas `limit` di API |
+| Mengganti jumlah per halaman kembali ke halaman 1 | Nomor halaman yang lama menunjuk buku lain, atau sudah tidak ada |
+
+Tidak ada endpoint, dependensi, atau migration baru.
+
+### Masalah yang ditemukan saat pengujian
+
+| Masalah | Perbaikan |
+|---|---|
+| Prisma mengubah `equals` yang tidak peka huruf besar/kecil menjadi `ILIKE` tanpa mengamankan `%` dan `_`, sehingga judul "100% Wolf" juga cocok dengan "100 Hari di Wolf" | Kedua karakter diamankan lebih dulu (`sameText` di `books.service.ts`); dijaga unit test, e2e, dan Bruno |
+| Setelah jumlah buku per halaman dipilih dengan keyboard, fokusnya hilang, karena pilihan itu ikut diganti tulisan "Memuat…" | Jumlah buku dan pilihannya dipindah ke luar bagian yang dimuat ulang |
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu:
+
+| Tahap | Gagal sebelum kode ditulis |
+|---|---|
+| Filter tanpa kategori, judul, dan penulis (backend) | 5 unit test dan 8 tes e2e |
+| Alamat, keterangan laporan, API, jumlah per halaman, dan buku yang sama (frontend) | 3 unit test dan 2 file yang gagal dimuat (modul belum ada) |
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit | ✅ 274/274 (11 baru) |
+| Backend e2e | ✅ 144/144 (11 baru) |
+| Backend lint, typecheck, format, build | ✅ |
+| Frontend unit | ✅ 271/271 (23 baru) |
+| Frontend lint, typecheck, build | ✅ |
+| Bruno lengkap | ✅ 179 request, 297/297 tes (folder baru `12 Uncategorized and Same Book`: 14 request, 23 tes) |
+| Uji mutasi: 15 aturan filter, buku yang sama, dan jumlah per halaman dirusak satu per satu | ✅ Semuanya tertangkap unit test |
+
+Uji browser dengan akun berisi 250 buku (tema terang dan gelap, 1280 px dan 375 px):
+
+| Alur | Hasil |
+|---|---|
+| Kedua belas tautan di dashboard (5 angka dan 7 kategori, termasuk "Tanpa kategori") | Jumlah buku di daftarnya sama dengan angkanya, dan filternya sudah terpilih. Bisa dibuka dengan keyboard, dengan tanda fokus yang terlihat |
+| "Tanpa kategori" dipilih di Daftar Buku, lalu "Hapus filter" | Hanya buku tanpa kategori yang tampil; urutan tetap setelah filter dihapus |
+| Dari halaman 25 memilih 100 buku per halaman, dengan navigasi sengaja diperlambat | Satu permintaan (`limit=100`), lalu "Halaman 1 dari 3". Tanpa transisi React, sebagai pembanding, terkirim juga `page=25&limit=100` dan pengguna berakhir di halaman 3 |
+| Muat ulang, menu, dashboard, dan tombol Back setelah memilih jumlah per halaman | Pilihannya tetap berlaku |
+| Menambah buku yang sudah ada, dengan huruf besar/kecil berbeda | Peringatan muncul setengah detik setelah selesai mengetik, dengan satu permintaan, dan hilang begitu judulnya diganti |
+| Menyimpan lalu "Batal"; kemudian menekan Enter sebelum peringatan sempat muncul | Yang pertama tidak menyimpan apa pun dan isian form tetap ada; yang kedua tetap meminta konfirmasi |
+| Mengubah rating saja, huruf besar/kecil judul saja, lalu judul menjadi sama dengan buku lain | Dua yang pertama langsung tersimpan; yang ketiga memperingatkan dan meminta konfirmasi |
+| Pemeriksaan gagal karena server tidak bisa dihubungi (disimulasikan) | "Tidak dapat terhubung ke server", dan buku tidak disimpan |
+| Peringatan untuk judul 200 huruf tanpa spasi, 375 px, tema gelap | Judulnya terlipat; halaman tidak melebar |
+| Laporan cetak dari daftar "Sedang dibaca" dan "Tanpa kategori" | Keterangan filternya benar, dan isinya hanya buku tanpa kategori |
+
+Semua uji memakai database PostgreSQL sementara yang terpisah; database lokal tidak disentuh.
+
+### Batasan
+
+- Buku yang sama dengan ejaan berbeda, mis. "J.K. Rowling" dan "J. K. Rowling", tidak dikenali.
+- Buku ganda yang sudah tersimpan tidak dicari atau digabungkan.
+- Yang memperingatkan adalah aplikasi. Permintaan langsung ke API tetap bisa menyimpan buku yang sama.
+- Jumlah buku per halaman tidak ikut ke perangkat lain.
+- Kode ditinjau sendiri oleh pelaksana. Belum ada orang lain yang meninjaunya, dan `/security-review` belum dijalankan.
+
+### Memperbarui versi yang sudah terpasang
+
+Fitur ini tidak membawa migration atau paket baru. Karena branch-nya juga memuat PRD v1.12, langkahnya sama dengan entri sebelumnya: `npm install` dan `npm run db:migrate` di `backend`.
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.13 (FR-11, FR-14, §4.9 FR-26 dan FR-27, §8.2, §9, §11, §12); `API-CONTRACT.md` (§4.4, §4.8, jumlah tes, riwayat); `README.md`; `backend/README.md` (parameter `GET /books`, jumlah tes); `frontend/README.md` (bagian Buku ganda dan Jumlah buku per halaman, halaman, struktur, aturan, pengujian); `JOBDESK-PANJI.md` v1.17; dokumen ini.
+
+---
+
+## 2026-12-25 — Fitur: Ubah dan Hapus Banyak Buku Sekaligus (PRD v1.14)
+
+**Pelaksana:** Panji
+**Branch:** `feature/bulk-book-changes` (dari `feature/practical-book-list` `1e34245`, sehingga satu PR memuat ketiga fitur)
+**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — di-merge setelah CI lulus; lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
+**Commit:**
+- `f824547` `feat(backend): change or delete many books in one request`
+- `0a7ef4b` `refactor(frontend): load the book list in its own hook`
+- `b098fb7` `feat(frontend): change or delete many books at once`
+- `5ed0904` `test(api): cover bulk changes in Bruno`
+
+Team Lead memilih fitur no. 4 dari daftar usulan 2026-12-23. Masalahnya: impor bisa menambah 500 buku dalam satu langkah, tetapi mengubah atau menghapusnya harus satu per satu.
+
+### Keputusan desain
+
+| Keputusan | Alasan |
+|---|---|
+| Yang dikirim ke API adalah ID buku yang dipilih, bukan filternya | Hanya buku yang dipilih pengguna yang terkena. Dengan filter, buku yang baru ditambahkan di tab lain bisa ikut terhapus |
+| Dua endpoint `POST`, bukan `DELETE` dengan body | Arti body pada `DELETE` tidak dibakukan, dan sebagian server atau proxy menolaknya (RFC 9110 §9.3.5) |
+| Hanya status dan kategori yang bisa diubah sekaligus | Data lain (judul, penulis, rating, catatan, ISBN) hampir selalu berbeda di setiap buku |
+| Tanggal baca **tidak** diisi otomatis, berbeda dengan mengubah satu buku | Banyak buku biasanya diubah sekaligus setelah impor, dan bisa sudah lama selesai dibaca. Tanggal hari ini akan membuat "Selesai tahun ini" keliru. Dialognya menyebutkan berapa buku yang tanggalnya tetap kosong |
+| Buku yang tidak ada atau milik pengguna lain dilewati, bukan ditolak | Satu buku yang sudah dihapus di tab lain tidak menggagalkan ratusan lainnya. Keduanya dijawab sama, sehingga keberadaan buku pengguna lain tidak diketahui |
+| Satu perintah SQL per permintaan | Berhasil seluruhnya atau tidak sama sekali, tanpa transaksi terpisah |
+| Paling banyak 5.000 buku per permintaan | Sekitar 195 KB, jauh di bawah batas body 2 MB, dan di bawah 32.766 parameter per perintah yang dipakai Prisma, sehingga tetap satu perintah |
+| Pilihan dikosongkan setiap kali daftarnya dimuat ulang | Buku yang tidak lagi terlihat tidak ikut terhapus tanpa disadari. Buku di halaman lain hanya ikut lewat "Pilih semua", yang menyebutkan jumlahnya |
+| Konfirmasi hapus mengingatkan ekspor CSV; tidak ada "Urungkan" | Database tidak punya tempat sampah. File ekspor bisa diimpor kembali bila diperlukan |
+
+Tidak ada dependensi atau migration baru. Pemuatan daftar buku dipindahkan dari halamannya ke `useBookList` dalam commit terpisah, sebelum fiturnya ditambahkan.
+
+### Masalah yang ditemukan saat pengujian
+
+| Masalah | Perbaikan |
+|---|---|
+| Pesan gagal dari aksi sebelumnya, mis. "Tidak dapat terhubung ke server", tetap tampil saat aksi lain dijalankan | Setiap aksi baru membersihkan pesan sebelumnya |
+| Di baris terpilih, kontras bintang rating 2,94 (batasnya 3) dan tanda "–" 4,44 (batasnya 4,5) di tema terang | Warna latar baris terpilih dibuat lebih muda: menjadi 3,06 dan 4,62 |
+| Di layar 375 px bilahnya menjadi dua baris setelah satu halaman dipilih, dan tombolnya menempel ke tepi bawah | Diberi jarak atas dan bawah |
+
+### Pengujian
+
+Tes ditulis dan dilihat gagal lebih dulu:
+
+| Tahap | Gagal sebelum kode ditulis |
+|---|---|
+| Ubah dan hapus banyak buku (backend) | 9 unit test, serta file tes DTO dan e2e yang gagal dimuat (modul belum ada) |
+| Pilihan buku, isian dialog, dan API (frontend) | 5 unit test dan 2 file yang gagal dimuat (modul belum ada) |
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit | ✅ 299/299 (25 baru) |
+| Backend e2e | ✅ 163/163 (19 baru) |
+| Backend lint, typecheck, format, build | ✅ |
+| Frontend unit | ✅ 295/295 (24 baru) |
+| Frontend lint, typecheck, build | ✅ |
+| Bruno lengkap | ✅ 202 request, 336/336 tes (folder baru `13 Bulk Changes`: 23 request, 39 tes) |
+| Uji mutasi: 29 aturan dirusak satu per satu (13 backend, 16 frontend) | ✅ Semuanya tertangkap tes |
+
+Saat pertama kali dijalankan, dua tes urutan di `07 Sort and Search` gagal, karena database sementaranya dibuat dengan collation `C`. Dua tes e2e yang sama juga gagal di collation itu. Di database dengan collation `en-US` semuanya lolos; kebutuhan ini kini tertulis di `backend/README.md` §5.
+
+Uji browser dengan akun berisi 250 buku (tema terang dan gelap, 1280 px dan 375 px):
+
+| Alur | Hasil |
+|---|---|
+| Mencentang satu buku, beberapa buku, lalu satu halaman | Posisi tabel tidak bergeser saat kotak pertama dicentang, di kedua lebar layar. Kotak di judul kolom menunjukkan "sebagian" |
+| "Pilih semua 250 buku", lalu melepas satu buku | 249 buku dipilih, dan buku yang dilepas tidak ikut berubah |
+| Mencentang di tengah daftar panjang, lalu menghapus | Bilahnya menempel di atas layar, posisi gulir tetap, dan "3 buku dihapus." langsung terlihat |
+| Dialog "Ubah 249 buku" ke "Sedang dibaca" | "Tanggal baca 83 buku akan dihapus…" dan "Tanggal mulai 249 buku tetap kosong…" |
+| Menyimpan tanpa memilih status atau kategori | "Pilih status atau kategori yang baru.", tanpa permintaan ke server |
+| "Batal" dan Esc di dialog | Pilihan buku tetap, dan fokus kembali ke tombol "Ubah". Saat sedang menyimpan, Esc pertama diabaikan; bila ditekan lagi, browser memaksa dialognya tertutup dan hasilnya tetap dilaporkan |
+| Menghapus semua buku di halaman terakhir (halaman 25) | "Batal" tidak menghapus apa pun; "OK" membuka halaman 24 dengan pesan "10 buku dihapus." |
+| Mengisi kategori semua buku "Tanpa kategori" hanya dengan keyboard | "49 buku diubah." tetap terlihat walaupun daftarnya menjadi kosong, dan fokus berada di pesan itu |
+| Server tidak bisa dihubungi (disimulasikan) saat memilih semua, mengubah, dan menghapus | Pesannya tampil dan pilihannya tidak hilang |
+| Berpindah halaman, mengganti filter atau jumlah per halaman, dan tombol Back | Pilihan kosong |
+| Mengganti status satu buku yang sedang dipilih | Pilihannya tetap, dan dialog memakai tanggalnya yang baru |
+| 4.900 buku | "Pilih semua" 0,85 detik, dan menyimpan perubahannya 0,2 detik. Di API, mengubah 5.000 buku membutuhkan 0,14 detik |
+| 5.100 buku | "Maksimal 5000 buku sekaligus. Persempit dengan filter." |
+| Impor CSV, laporan cetak, dan jumlah buku per halaman setelah pemuatan daftar dipindahkan | Tetap berjalan |
+| Build produksi (`next build` dan `next start`): memilih 92 buku, melepas satu, mengubah 91, lalu menghapus satu | Berjalan. Isi database cocok, dan tidak ada tanggal yang terisi sendiri |
+
+Semua uji memakai database PostgreSQL sementara yang terpisah; database lokal tidak disentuh.
+
+### Batasan
+
+- Buku yang dihapus tidak bisa dikembalikan, kecuali dengan mengimpor file CSV yang diekspor sebelumnya. Waktu ditambahkannya menjadi waktu impor.
+- Tanggal baca, rating, catatan, dan data terbitan tidak bisa diubah sekaligus. Tanggal selesai buku lama diisi satu per satu, atau disertakan di file CSV saat bukunya diimpor.
+- "Pilih semua" hanya untuk daftar yang berisi paling banyak 5.000 buku.
+- Baru diuji di browser berbasis Chromium, belum di Firefox dan Safari.
+- Kode ditinjau sendiri oleh pelaksana. Belum ada orang lain yang meninjaunya, dan `/security-review` belum dijalankan.
+
+### Memperbarui versi yang sudah terpasang
+
+Fitur ini tidak membawa migration atau paket baru. Karena branch-nya juga memuat PRD v1.12, langkahnya sama dengan entri PRD v1.12: `npm install` dan `npm run db:migrate` di `backend`.
+
+### Dokumen yang disesuaikan
+
+`PRD.md` v1.14 (§4.6, §4.10 FR-28 dan FR-29, §8.2, §9, §11, §12); `API-CONTRACT.md` (§4.11 dan §4.12, error Books menjadi §4.13, jumlah tes, riwayat); `README.md`; `backend/README.md` (endpoint, jumlah tes, collation database untuk tes); `frontend/README.md` (bagian Ubah dan hapus banyak buku, halaman, struktur, aturan, pengujian); `JOBDESK-PANJI.md` v1.18; dokumen ini.
+
+---
+
+## 2026-12-28 — Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR
+
+**Pelaksana:** Panji
+**Branch:** `feature/demo-ready` (dari `feature/bulk-book-changes` `3aa7d6c`)
+**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), base `main` — di-merge setelah CI lulus
+**Commit:** commit di ketiga entri sebelumnya, commit dokumennya (`23186f7`, `1e34245`, `3aa7d6c`), catatan merge PR #52 (`0f53e72`), dan commit dokumen untuk entri ini
+
+Team Lead meminta pekerjaan yang sudah selesai dibawa ke `main`. Ketiga fitur dibuat bertumpuk (setiap branch dari branch sebelumnya), sehingga satu PR memuat semuanya. Nama branch-nya berasal dari fitur berikutnya, "Siap demo", yang belum dikerjakan; tidak ada kodenya di PR ini.
+
+### Pengujian ulang sebelum PR
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Backend unit dan e2e | ✅ 299/299 dan 163/163 |
+| Frontend unit | ✅ 295/295 |
+| Lint, typecheck, format, dan build backend; lint, typecheck, dan build frontend | ✅ |
+| Bruno lengkap | ✅ 202 request, 336/336 tes |
+| Kode ubah dan hapus banyak buku dibaca ulang | ✅ Setiap perintah dibatasi ke buku milik pengguna yang masuk |
+| Server baru dengan database yang belum menerima migration `20261225055800_add_book_details` | Daftar akun, login, statistik, dan kategori tetap berjalan; `GET /books` dan `POST /books` menjawab 500 |
+
+Semua uji memakai database PostgreSQL sementara yang terpisah; database lokal tidak disentuh. `/security-review` belum dijalankan untuk ketiga fitur ini.
+
+### Membatalkan satu fitur saja
+
+Tombol "Revert" di halaman PR membatalkan ketiga fitur sekaligus. Fitur terakhir, ubah dan hapus banyak buku, bisa dibatalkan sendiri dengan `git revert 5ed0904 b098fb7 0a7ef4b f824547`. Sudah dicoba di salinan repository: tidak ada konflik, dan kodenya kembali sama dengan sebelum fitur itu. Membatalkan dua fitur lainnya sendiri-sendiri belum dicoba. Dokumen perlu disesuaikan sendiri.
+
+### Memperbarui versi yang sudah terpasang
+
+Sama dengan entri PRD v1.12: di `backend`, hentikan server, `npm install`, `npm run db:migrate`, lalu jalankan lagi.
+
+### Fitur berikutnya: Siap demo (belum dikerjakan)
+
+Fitur no. 6 dari daftar usulan 2026-12-23: aplikasi berjalan dengan satu perintah, ditambah data contoh, karena pemasangan masih manual dan akun baru selalu kosong. Rancangan awal di bawah ini belum disetujui dan bisa diubah:
+
+- `npm run db:demo` di `backend` membuat satu akun demo berisi sekitar 30–40 buku dari semua status dan kategori. Tanggal bacanya dihitung dari hari perintah itu dijalankan, sehingga "Selesai tahun ini" selalu terisi. Akun demo yang sudah ada dibiarkan, kecuali diminta membuat ulang.
+- `compose.yaml` dan dua `Dockerfile` menjalankan database, migration, data contoh, backend, dan frontend sekaligus. Port hanya terbuka di komputer sendiri, dan tidak ada rahasia yang disimpan di repository.
+- Satu perintah lain untuk komputer tanpa Docker.
+- Job CI yang menyalakan susunan Docker itu lalu masuk dengan akun demo.
+
+Usulan lain dari daftar yang sama dan belum dipilih: 7 isi otomatis dari ISBN dengan sampul, 8 catatan peminjaman (di luar scope PRD), 9 aplikasi online, dan 10 dokumentasi Swagger.
 
 ---
 
@@ -2210,6 +2546,9 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`7b7cc68`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` lewat PR #49 |
 | ~~Review dan merge PR #50 (perbaikan open redirect di halaman Masuk)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`236412e`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
 | ~~Review dan merge PR #51 (tanggal baca, cetak laporan, dan kelola akun; PRD v1.10 dan v1.11)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-24 (`a605005`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
+| Review dan merge PR #53 (rating, catatan, dan data terbitan; daftar lebih praktis dan peringatan buku ganda; ubah dan hapus banyak buku sekaligus; PRD v1.12–v1.14) | — | Panji (Team Lead) | ⏳ Di-merge setelah CI lulus |
+| Security review ketiga fitur PR #53 | — | Panji (Team Lead) | ⏳ Belum dijalankan |
+| Siap demo: aplikasi berjalan dengan satu perintah, ditambah data contoh (fitur no. 6 dari daftar usulan 2026-12-23) | — | Panji (Team Lead) | ⏳ Belum dikerjakan; rancangan awalnya ada di entri 2026-12-28 |
 | Hapus baris `overrides` di `backend/package.json` yang tidak diperlukan lagi setiap kali Prisma atau NestJS CLI dinaikkan (2026-12-25) | — | Panji (Team Lead) | ⏳ Cara memeriksanya ada di `backend/README.md` §2 |
 | Opsional: uji hasil cetak laporan di Firefox dan Safari | — | Panji (Team Lead) | ⏳ Baru diuji di Microsoft Edge |
 | Opsional: tolak ganti password bila password sudah berubah sejak diperiksa (security review 2026-12-24) | — | Panji (Team Lead) | ⏳ Bukan celah; hanya terasa bila dua permintaan datang bersamaan |

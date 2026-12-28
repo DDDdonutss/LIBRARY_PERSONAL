@@ -1,0 +1,33 @@
+meta {
+  name: Register other bulk user
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Other Bulk User",
+    "email": "{{otherBulkEmail}}",
+    "password": "password123"
+  }
+}
+
+script:pre-request {
+  bru.setVar("otherBulkEmail", `bulk.other.${Date.now()}@example.com`);
+}
+
+script:post-response {
+  bru.setVar("otherBulkToken", res.body.accessToken);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

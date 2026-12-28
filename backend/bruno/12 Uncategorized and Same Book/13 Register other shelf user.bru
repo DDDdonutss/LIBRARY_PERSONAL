@@ -1,0 +1,33 @@
+meta {
+  name: Register other shelf user
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Other Shelf User",
+    "email": "{{otherShelfEmail}}",
+    "password": "password123"
+  }
+}
+
+script:pre-request {
+  bru.setVar("otherShelfEmail", `otherShelf.${Date.now()}@example.com`);
+}
+
+script:post-response {
+  bru.setVar("otherShelfToken", res.body.accessToken);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

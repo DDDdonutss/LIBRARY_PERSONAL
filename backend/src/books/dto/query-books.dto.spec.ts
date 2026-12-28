@@ -35,7 +35,7 @@ describe('QueryBooksDto.sort', () => {
     expect(plainToInstance(QueryBooksDto, {}).sort).toBe('newest');
   });
 
-  it.each(['newest', 'title', 'author', 'finished'])(
+  it.each(['newest', 'title', 'author', 'finished', 'rating'])(
     'sort=%s diterima',
     async (sort) => {
       await expect(invalidProperties({ sort })).resolves.toEqual([]);
@@ -66,4 +66,48 @@ describe('QueryBooksDto.finishedYear', () => {
       ]);
     },
   );
+});
+
+describe('QueryBooksDto.categoryId', () => {
+  it.each(['2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e', 'none'])(
+    'categoryId=%s diterima',
+    async (categoryId) => {
+      await expect(invalidProperties({ categoryId })).resolves.toEqual([]);
+    },
+  );
+
+  it.each(['', 'null', 'NONE', 'bukan-uuid'])(
+    'categoryId=%j ditolak',
+    async (categoryId) => {
+      await expect(invalidProperties({ categoryId })).resolves.toEqual([
+        'categoryId',
+      ]);
+    },
+  );
+});
+
+describe('QueryBooksDto.title dan author', () => {
+  it('di-trim, sama seperti saat buku disimpan', () => {
+    const query = plainToInstance(QueryBooksDto, {
+      title: '  Dune ',
+      author: ' Frank Herbert  ',
+    });
+
+    expect(query).toMatchObject({ title: 'Dune', author: 'Frank Herbert' });
+  });
+
+  it('panjang maksimal sama dengan batas judul dan penulis buku', async () => {
+    await expect(
+      invalidProperties({ title: 'a'.repeat(200), author: 'a'.repeat(150) }),
+    ).resolves.toEqual([]);
+    await expect(
+      invalidProperties({ title: 'a'.repeat(201), author: 'a'.repeat(151) }),
+    ).resolves.toEqual(['title', 'author']);
+  });
+
+  it('kosong atau hanya spasi ditolak, bukan diabaikan', async () => {
+    await expect(
+      invalidProperties({ title: '', author: '   ' }),
+    ).resolves.toEqual(['title', 'author']);
+  });
 });

@@ -1,0 +1,33 @@
+meta {
+  name: Delete - book of another user is skipped
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/books/bulk-delete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherBulkToken}}
+}
+
+body:json {
+  {
+    "ids": [
+      "{{bulkUnreadId}}"
+    ]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("tidak ada buku yang dihapus", function () {
+    expect(res.body).to.deep.equal({ message: "Buku berhasil dihapus", deleted: 0 });
+  });
+}

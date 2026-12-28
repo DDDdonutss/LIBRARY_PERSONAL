@@ -1,6 +1,12 @@
 import type { FormEvent } from 'react';
-import { hasActiveFilters, type BookListQuery } from '@/lib/bookListQuery';
-import { BOOK_SORTS, BOOK_STATUSES, SORT_LABELS, STATUS_LABELS } from '@/lib/labels';
+import { hasActiveFilters, WITHOUT_CATEGORY, type BookListQuery } from '@/lib/bookListQuery';
+import {
+  BOOK_SORTS,
+  BOOK_STATUSES,
+  NO_CATEGORY_LABEL,
+  SORT_LABELS,
+  STATUS_LABELS,
+} from '@/lib/labels';
 import type { BookSort, BookStatus, Category } from '@/lib/types';
 import { inputClass, labelClass, secondaryButtonClass } from '@/lib/ui';
 
@@ -83,6 +89,7 @@ export function BookFilters({
           className={inputClass}
         >
           <option value="">Semua kategori</option>
+          <option value={WITHOUT_CATEGORY}>{NO_CATEGORY_LABEL}</option>
           {categories?.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}

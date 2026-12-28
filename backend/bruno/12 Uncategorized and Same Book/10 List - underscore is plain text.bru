@@ -1,0 +1,25 @@
+meta {
+  name: List - underscore is plain text
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/books?title=100_%20Wolf
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{shelfToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("garis bawah bukan pengganti karakter lain", function () {
+    expect(res.body.data.map((book) => book.title)).to.deep.equal([]);
+  });
+}
