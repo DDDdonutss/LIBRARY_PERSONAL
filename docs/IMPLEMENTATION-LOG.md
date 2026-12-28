@@ -38,7 +38,7 @@ Simbol: ✅ selesai · ⚠️ selesai dengan catatan · ❌ belum · — tidak b
 | 6 — Category API | ✅ Completed — daftar 6 kategori final dan `GET /categories` wajib login (issue #11, PR #19) |
 | 7 — API Testing | ✅ Completed (Bruno 202 request / 336 tes; e2e 163 tes; unit backend 299 tes; unit frontend 295 tes; backend dan frontend diperiksa otomatis di CI GitHub Actions) |
 | 8 — Frontend Integration | ✅ Completed — issue #29–#34 selesai lewat PR #35–#40 (merged 2026-11-21); alur lengkap diuji end-to-end di browser — lihat entri 2026-11-21 |
-| 9 — Finalization | ⏳ In Progress (PR #1–#52 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) merged 2026-12-24 (PR #51), setelah security review tanpa temuan; paket alat pengembangan yang ditandai `npm audit` diperbarui 2026-12-25 (PR #52); rating, catatan, dan data terbitan (PRD v1.12), daftar yang lebih praktis dan peringatan buku ganda (PRD v1.13), serta ubah dan hapus banyak buku sekaligus (PRD v1.14) selesai 2026-12-25 dan dibawa ke `main` lewat PR #53; demo belum) |
+| 9 — Finalization | ⏳ In Progress (PR #1–#53 di-merge, dan seluruh isinya ada di `main`; security review dan code review dijalankan, temuan review ditutup; ObserveModule dihapus (#18, issue #10 ditutup ulang 2026-11-17); kategori final (#19); audit kode menyeluruh 2026-11-17 → hardening #22 (PR #24), token user terhapus #15 (PR #25), dan rate limiting #14 (PR #26) merged; unit test dan CI #23 (PR #27) merged; deskripsi tugas frontend #12 dilengkapi 2026-11-17 lalu dipecah menjadi #29–#34 (2026-11-21); frontend selesai dan di-merge (PR #35–#40) beserta tes Bruno tambahan (PR #41), lalu #12 ditutup lewat PR #42; audit menyeluruh, perbaikan, clean code, serta urutan dan pencarian penulis merged 2026-12-19 (PR #45); ekspor dan impor CSV (PR #46) dan mode gelap (PR #47) merged 2026-12-20 ke branch base-nya, lalu masuk `main` lewat PR #48 (merged 2026-12-23); security review `main` 2026-12-23 menemukan satu open redirect (MEDIUM) di halaman Masuk, ditutup lewat PR #50 (merged 2026-12-23); tanggal baca dan cetak laporan (PRD v1.10) serta kelola akun (PRD v1.11) merged 2026-12-24 (PR #51), setelah security review tanpa temuan; paket alat pengembangan yang ditandai `npm audit` diperbarui 2026-12-25 (PR #52); rating, catatan, dan data terbitan (PRD v1.12), daftar yang lebih praktis dan peringatan buku ganda (PRD v1.13), serta ubah dan hapus banyak buku sekaligus (PRD v1.14) merged 2026-12-28 (PR #53); demo belum) |
 
 ### Endpoint
 
@@ -106,10 +106,11 @@ Kolom S berlaku sampai PR #51, termasuk tambahan PRD v1.10 (tanggal baca, filter
 | 36 | `feature/account-management` | `b8909ea` | #51 | `a605005` | ✅ Merged 2026-12-24 lewat branch 37; kelola akun (PRD v1.11) |
 | 37 | `feature/reading-dates-and-account` | `4495f38` | #51 | `a605005` | ✅ Merged 2026-12-24; satu PR untuk branch 35 dan 36 |
 | 38 | `fix/npm-advisories` | `cafd92c` | #52 | `11dc49c` | ✅ Merged 2026-12-25; memperbarui paket alat pengembangan yang ditandai `npm audit`, dan membawa dua commit dokumen sesudah merge PR #51 |
-| 39 | `feature/ratings-and-notes` | `23186f7` | #53 | — | ⏳ Di-merge lewat branch 42 setelah CI lulus; rating, catatan, dan data terbitan (PRD v1.12) |
-| 40 | `feature/practical-book-list` | `1e34245` | #53 | — | ⏳ Di-merge lewat branch 42 setelah CI lulus; daftar lebih praktis dan peringatan buku ganda (PRD v1.13). Dibuat dari branch 39 |
-| 41 | `feature/bulk-book-changes` | `3aa7d6c` | #53 | — | ⏳ Di-merge lewat branch 42 setelah CI lulus; ubah dan hapus banyak buku sekaligus (PRD v1.14). Dibuat dari branch 40 |
-| 42 | `feature/demo-ready` | lihat PR | #53 | — | ⏳ Di-merge setelah CI lulus; satu PR untuk branch 39–41. Dibuat untuk fitur "Siap demo" yang belum dikerjakan, sehingga isinya branch 41 ditambah catatan PR |
+| 39 | `feature/ratings-and-notes` | `23186f7` | #53 | `212bc64` | ✅ Merged 2026-12-28 lewat branch 42; rating, catatan, dan data terbitan (PRD v1.12) |
+| 40 | `feature/practical-book-list` | `1e34245` | #53 | `212bc64` | ✅ Merged 2026-12-28 lewat branch 42; daftar lebih praktis dan peringatan buku ganda (PRD v1.13). Dibuat dari branch 39 |
+| 41 | `feature/bulk-book-changes` | `3aa7d6c` | #53 | `212bc64` | ✅ Merged 2026-12-28 lewat branch 42; ubah dan hapus banyak buku sekaligus (PRD v1.14). Dibuat dari branch 40 |
+| 42 | `feature/demo-ready` | `09d6973` | #53 | `212bc64` | ✅ Merged 2026-12-28; satu PR untuk branch 39–41. Dibuat untuk fitur "Siap demo" yang belum dikerjakan, sehingga isinya branch 41 ditambah catatan PR |
+| 43 | `docs/agent-rules` | lihat PR | #54 | — | ⏳ Di-merge setelah CI lulus; aturan untuk agen AI dan catatan merge PR #53 (dokumen saja) |
 
 Branch 1–5 dibuat bertumpuk (setiap branch dari branch sebelumnya) dan di-merge berurutan dengan **"Create a merge commit"** — bukan squash/rebase — sehingga setiap PR hanya menampilkan commit miliknya. Branch 6 dibuat dari `main` setelah merge PR 5; branch 7 dari branch 6; branch 8 dari `main` setelah merge PR 7. Mulai branch 10, branch untuk pekerjaan yang punya issue dibuat dengan `gh issue develop` sehingga tertaut ke issue tersebut. Branch 1–18 dihapus dari GitHub dan dari lokal pada 2026-11-21 setelah di-merge; commit-nya tetap ada di `main`, dan halaman setiap PR menyediakan tombol "Restore branch". Branch 19–24 adalah branch tertaut issue #29–#34: dibuat dari `main` `c7154b3`, lalu disamakan dengan `main` terbaru sebelum setiap tahap. Branch 19–27 dihapus setelah masing-masing di-merge. Branch 28 dan 30–37 juga sudah tidak ada, di GitHub maupun lokal (yang terakhir dihapus pada 2026-12-24); setiap ujungnya ada di `main`. Branch 29 dipertahankan karena ujungnya di GitHub, `1f498e3` (merge PR #46), tidak ada di `main`, walaupun isinya sudah masuk lewat PR #48.
 
@@ -2201,7 +2202,7 @@ Setelah `git pull`, jalankan `npm install` di `backend/` dan di `frontend/`. Tid
 
 **Pelaksana:** Panji
 **Branch:** `feature/ratings-and-notes` (dari `main` `11dc49c` ditambah satu commit dokumen, `0f53e72`)
-**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — di-merge setelah CI lulus; lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
+**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — ✅ merged 2026-12-28 (`212bc64`); lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
 **Commit:**
 - `bcd66e4` `feat(backend): store a rating, notes, and publication details per book`
 - `7a7136b` `feat(backend): include ratings, notes, and details in CSV export and import`
@@ -2295,7 +2296,7 @@ Di `backend`: hentikan server, `npm install` (sekaligus membuat ulang Prisma Cli
 
 **Pelaksana:** Panji
 **Branch:** `feature/practical-book-list` (dari `feature/ratings-and-notes` `23186f7`, sehingga satu PR memuat kedua fitur)
-**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — di-merge setelah CI lulus; lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
+**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — ✅ merged 2026-12-28 (`212bc64`); lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
 **Commit:**
 - `89ede84` `test(backend): share the helpers that add and list books`
 - `00b6627` `feat(backend): filter books without a category or with the same title and author`
@@ -2389,7 +2390,7 @@ Fitur ini tidak membawa migration atau paket baru. Karena branch-nya juga memuat
 
 **Pelaksana:** Panji
 **Branch:** `feature/bulk-book-changes` (dari `feature/practical-book-list` `1e34245`, sehingga satu PR memuat ketiga fitur)
-**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — di-merge setelah CI lulus; lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
+**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), bersama dua fitur lainnya — ✅ merged 2026-12-28 (`212bc64`); lihat entri "Rating, Daftar Praktis, dan Ubah Banyak Buku dalam Satu PR"
 **Commit:**
 - `f824547` `feat(backend): change or delete many books in one request`
 - `0a7ef4b` `refactor(frontend): load the book list in its own hook`
@@ -2487,8 +2488,8 @@ Fitur ini tidak membawa migration atau paket baru. Karena branch-nya juga memuat
 
 **Pelaksana:** Panji
 **Branch:** `feature/demo-ready` (dari `feature/bulk-book-changes` `3aa7d6c`)
-**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), base `main` — di-merge setelah CI lulus
-**Commit:** commit di ketiga entri sebelumnya, commit dokumennya (`23186f7`, `1e34245`, `3aa7d6c`), catatan merge PR #52 (`0f53e72`), dan commit dokumen untuk entri ini
+**PR:** #53 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/53), base `main` — ✅ merged 2026-12-28 (`212bc64`); CI backend dan frontend lulus di PR dan di `main`
+**Commit:** commit di ketiga entri sebelumnya, commit dokumennya (`23186f7`, `1e34245`, `3aa7d6c`), catatan merge PR #52 (`0f53e72`), dan commit dokumen untuk entri ini (`09d6973`)
 
 Team Lead meminta pekerjaan yang sudah selesai dibawa ke `main`. Ketiga fitur dibuat bertumpuk (setiap branch dari branch sebelumnya), sehingga satu PR memuat semuanya. Nama branch-nya berasal dari fitur berikutnya, "Siap demo", yang belum dikerjakan; tidak ada kodenya di PR ini.
 
@@ -2504,6 +2505,8 @@ Team Lead meminta pekerjaan yang sudah selesai dibawa ke `main`. Ketiga fitur di
 | Server baru dengan database yang belum menerima migration `20261225055800_add_book_details` | Daftar akun, login, statistik, dan kategori tetap berjalan; `GET /books` dan `POST /books` menjawab 500 |
 
 Semua uji memakai database PostgreSQL sementara yang terpisah; database lokal tidak disentuh. `/security-review` belum dijalankan untuk ketiga fitur ini.
+
+Salinan baru dari GitHub juga dijalankan dengan mengikuti README, dari `npm install` sampai `npm run start:dev` dan `npm run dev`: kedua aplikasi menyala, lalu daftar akun, login, menambah buku, dan mengubah banyak buku berjalan. Instalasi tidak mengubah satu file pun di repository.
 
 ### Membatalkan satu fitur saja
 
@@ -2523,6 +2526,37 @@ Fitur no. 6 dari daftar usulan 2026-12-23: aplikasi berjalan dengan satu perinta
 - Job CI yang menyalakan susunan Docker itu lalu masuk dengan akun demo.
 
 Usulan lain dari daftar yang sama dan belum dipilih: 7 isi otomatis dari ISBN dengan sampul, 8 catatan peminjaman (di luar scope PRD), 9 aplikasi online, dan 10 dokumentasi Swagger.
+
+---
+
+## 2026-12-29 — Aturan Kerja untuk Agen AI
+
+**Pelaksana:** Panji
+**Branch:** `docs/agent-rules` (dari `main` `212bc64`)
+**PR:** #54 (https://github.com/DDDdonutss/LIBRARY_PERSONAL/pull/54), base `main` — di-merge setelah CI lulus (dokumen saja)
+
+Team Lead akan menyerahkan pekerjaan berikutnya ke Antigravity. Kode dan cara pemasangannya sudah bisa diikuti dari repository, tetapi aturan kerja yang disepakati selama ini belum tertulis di satu tempat. Sekarang aturannya ada di `AGENTS.md` di akar repository.
+
+### Keputusan
+
+| Keputusan | Alasan |
+|---|---|
+| `AGENTS.md` di akar repository, bukan di `.agents/rules/` | Antigravity memuatnya di setiap percakapan tanpa pengaturan tambahan, dan agen lain juga mengenalnya ([dokumentasi Antigravity](https://antigravity.google/docs/rules/)) |
+| Menyuruh agen membaca `backend/AGENTS.md` dan `frontend/AGENTS.md` | Antigravity tidak memuat aturan dari subfolder, padahal keduanya memperingatkan bahwa versi NestJS dan Next.js di sini berbeda dari yang biasa dikenal agen |
+| `AGENTS.md` didahulukan daripada `MASTER-PROMPT.md` lokal | Dokumen itu dari 2026-11-15. Sesudahnya Team Lead meminta kode tanpa komentar dan pekerjaan yang tidak menunggu persetujuan di setiap langkah |
+| Status pekerjaan tidak ditulis di `AGENTS.md`, hanya ditunjuk ke "Pekerjaan Tersisa" | Aturannya jarang berubah, sedangkan status berubah di setiap PR |
+| Langkah membuat database terpisah ditulis di `backend/README.md` §5 | Tanpa itu, agen yang bekerja di folder utama akan menguji di database Team Lead |
+
+### Pemeriksaan
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Semua berkas, folder, bagian README, dan perintah npm yang disebut `AGENTS.md` | ✅ Ada di repository |
+| Ukuran `AGENTS.md` | ✅ Jauh di bawah batas Antigravity (24.000 byte per berkas) |
+| Langkah database terpisah dijalankan di PowerShell, sampai e2e test | ✅ 163/163 |
+| `DATABASE_URL` dari terminal dibandingkan dengan `.env` | ✅ Terminal didahulukan oleh e2e test, Prisma CLI, dan `npm run start:dev` |
+
+Belum dicoba di Antigravity sendiri; cara pemuatannya diambil dari dokumentasi resminya.
 
 ---
 
@@ -2546,8 +2580,9 @@ Sumber utama pelacakan adalah **GitHub Issues** (https://github.com/DDDdonutss/L
 | ~~Review dan merge PR #48 (ekspor dan impor CSV serta mode gelap ke `main`)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`7b7cc68`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` lewat PR #49 |
 | ~~Review dan merge PR #50 (perbaikan open redirect di halaman Masuk)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-23 (`236412e`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
 | ~~Review dan merge PR #51 (tanggal baca, cetak laporan, dan kelola akun; PRD v1.10 dan v1.11)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-24 (`a605005`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
-| Review dan merge PR #53 (rating, catatan, dan data terbitan; daftar lebih praktis dan peringatan buku ganda; ubah dan hapus banyak buku sekaligus; PRD v1.12–v1.14) | — | Panji (Team Lead) | ⏳ Di-merge setelah CI lulus |
+| ~~Review dan merge PR #53 (rating, catatan, dan data terbitan; daftar lebih praktis dan peringatan buku ganda; ubah dan hapus banyak buku sekaligus; PRD v1.12–v1.14)~~ | — | Panji (Team Lead) | ✅ Merged 2026-12-28 (`212bc64`); commit-commitnya dicatat di `RIWAYAT-COMMIT.md` |
 | Security review ketiga fitur PR #53 | — | Panji (Team Lead) | ⏳ Belum dijalankan |
+| Catat merge PR #54 di `RIWAYAT-COMMIT.md` dan di tabel branch | — | Panji (Team Lead) | ⏳ Dibawa PR berikutnya |
 | Siap demo: aplikasi berjalan dengan satu perintah, ditambah data contoh (fitur no. 6 dari daftar usulan 2026-12-23) | — | Panji (Team Lead) | ⏳ Belum dikerjakan; rancangan awalnya ada di entri 2026-12-28 |
 | Hapus baris `overrides` di `backend/package.json` yang tidak diperlukan lagi setiap kali Prisma atau NestJS CLI dinaikkan (2026-12-25) | — | Panji (Team Lead) | ⏳ Cara memeriksanya ada di `backend/README.md` §2 |
 | Opsional: uji hasil cetak laporan di Firefox dan Safari | — | Panji (Team Lead) | ⏳ Baru diuji di Microsoft Edge |

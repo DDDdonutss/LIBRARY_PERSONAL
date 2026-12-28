@@ -29,7 +29,8 @@ Rincian progres dan bukti pengujian: [`docs/IMPLEMENTATION-LOG.md`](docs/IMPLEME
 personal-library-management/
 ├── backend/   # REST API NestJS — lihat backend/README.md
 ├── frontend/  # Aplikasi Next.js — lihat frontend/README.md
-└── docs/      # Dokumentasi proyek
+├── docs/      # Dokumentasi proyek
+└── AGENTS.md  # Aturan untuk agen AI, mis. Antigravity
 ```
 
 ## Quick Start (Backend)
@@ -70,6 +71,7 @@ Buka `http://localhost:3000` (port ini wajib karena CORS backend hanya mengizink
 | [`docs/JOBDESK-PANJI.md`](docs/JOBDESK-PANJI.md) | Tanggung jawab backend, database, dan integrasi |
 | [`docs/IMPLEMENTATION-LOG.md`](docs/IMPLEMENTATION-LOG.md) | Riwayat implementasi, verifikasi, dan keputusan teknis |
 | [`docs/RIWAYAT-COMMIT.md`](docs/RIWAYAT-COMMIT.md) | Penjelasan setiap commit di `main` dalam bahasa Indonesia, per PR |
+| [`AGENTS.md`](AGENTS.md) | Aturan kerja untuk agen AI: izin, berkas yang dijaga, kode, commit, dokumen, dan pemeriksaan |
 
 
 ## Alur Kontribusi
